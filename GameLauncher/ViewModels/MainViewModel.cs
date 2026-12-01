@@ -266,7 +266,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (_lfg.IsHosting) throw new InvalidOperationException("Close your current room before starting a watch party.");
             await _lfg.HostAsync(req.Title, "Watch Party", true);
             _partyOwnsRoom = _directParty = true;
-            var (port, pin) = StreamHostService.StartParty();
+            var (port, pin) = StreamHostService.StartParty(req.AllowControl);
             return (_lfg.HostedRoomId, null, port, pin);
         }
         catch (Exception ex)

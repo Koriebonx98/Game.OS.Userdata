@@ -19,6 +19,8 @@ public sealed class WatchPartyRequest
     public string Episode { get; init; } = "";
     public IReadOnlyList<string> Friends { get; init; } = Array.Empty<string>();
     public bool WaitForAccept { get; init; }
+    /// <summary>Guests may control the game with their own controller (play together) instead of only watching.</summary>
+    public bool AllowControl { get; init; }
     /// <summary>Set by the "Start now" entry to stop waiting and play immediately.</summary>
     public volatile bool StartNow;
     public System.Threading.CancellationTokenSource Cancel { get; } = new();

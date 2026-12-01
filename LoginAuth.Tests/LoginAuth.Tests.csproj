@@ -36,6 +36,7 @@
     <Compile Include="../GameLauncher/Services/GameServerService.cs" />
     <Compile Include="../GameLauncher/Services/PeerPartyService.cs" />
     <Compile Include="../GameLauncher/Services/ProfileSavesService.cs" />
+    <Compile Include="../GameLauncher/Services/PadState.cs" />
     <Compile Include="../GameLauncher/Services/FriendIpService.cs" />
     <Compile Include="../GameLauncher/GameOsClient.cs" />
     <Compile Include="../GameLauncher/Models/Models.cs" />
