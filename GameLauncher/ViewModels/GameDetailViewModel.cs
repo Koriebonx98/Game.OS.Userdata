@@ -3479,11 +3479,8 @@ public partial class GameDetailViewModel : ViewModelBase
                     psi.Arguments = PeerPartyService.BuildArguments(saved, exePath, exeArgs, StoreAccountsService.CurrentUser);
                     psi.UseShellExecute = false;
                     foreach (var kv in PeerPartyService.BuildEnvironment(saved)) psi.Environment[kv.Key] = kv.Value;
-                    if (saved.SplitScreen.Enabled)
-                    {
-                        SplitScreenControlService.Begin();
-                        psi.Environment[SplitScreenControlService.EnvName] = SplitScreenControlService.Dir;
-                    }
+                    SplitScreenControlService.Begin();
+                    psi.Environment[SplitScreenControlService.EnvName] = SplitScreenControlService.Dir;
                     var kept = new List<(string User, int Player)>();
                     if (saved.SplitScreen.Enabled)
                         for (int p = 2; p <= Math.Clamp(saved.SplitScreen.Players, 2, 4); p++)

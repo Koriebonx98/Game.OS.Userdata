@@ -386,6 +386,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     public BrowserViewModel   BrowserVm        { get; }
     public DownloadsViewModel DownloadsVm      { get; }
     public GameDetailViewModel DetailVm        { get; }
+    private bool _guideBlocking;
     public QuickMenuViewModel  QuickMenuVm     { get; }
 
     // ── Navigation state ───────────────────────────────────────────────────
@@ -575,9 +576,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     public bool IsHome        => ActivePage == "dashboard";
-    /// <summary>The PS6 dashboard fits the viewport exactly, so the page scroll bar is hidden there.</summary>
+    /// <summary>The console dashboards fit the viewport exactly, so the page scroll bar is hidden there.</summary>
     public Avalonia.Controls.Primitives.ScrollBarVisibility PageVerticalScrollBar =>
-        IsHome && string.Equals(SettingsVm.DesignTheme, "PS6", StringComparison.OrdinalIgnoreCase)
+        IsHome && DashboardCatalog.Normalise(SettingsVm.DesignTheme) is not ("Default" or DashboardCatalog.Xb360Kinetic)
             ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
             : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
     public bool IsLibrary     => ActivePage == "library";
@@ -780,7 +781,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         };
         BrowserVm.DownloadRequested += (url, referer, cookie) => DownloadsVm.BeginDownload(url, referer, cookie);
         DownloadsVm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DownloadsViewModel.IsPromptOpen)) RefreshBrowserSuspend(); };
-        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(ShowQuickMenu) or nameof(ShowDetail)) RefreshBrowserSuspend(); };
+        PropertyChanged += (_, e) => { if (e.PropertyName is nameof(ShowQuickMenu) or nameof(ShowDetail)) RefreshBrowserSuspend();
+            if (e.PropertyName == nameof(ShowQuickMenu) && (ShowQuickMenu || DetailVm.IsGameRunning || _guideBlocking))
+            {
+                _guideBlocking = ShowQuickMenu && DetailVm.IsGameRunning;
+                Services.SplitScreenControlService.GuideOpen(_guideBlocking);
+            }
+        };
         DetailVm       = new GameDetailViewModel();
         QuickMenuVm    = new QuickMenuViewModel();
 
