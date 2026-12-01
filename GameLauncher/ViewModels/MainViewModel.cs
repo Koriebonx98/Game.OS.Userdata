@@ -299,8 +299,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 var watchInvite = new GameInvite
                 {
                     GameName = req.Title, Kind = "watch", RoomId = info.Room, RelayUrl = info.Relay,
-                    Platform = streamPort != null ? "Watch Party" : "",
-                    StreamPort = streamPort, StreamPin = streamPin,
+                    Platform = streamPort != null ? (req.AllowControl ? "Play together" : "Watch Party") : "",
+                    StreamPort = streamPort, StreamPin = streamPin, Control = req.AllowControl,
+                    ConnectionType = req.AllowControl ? "Play together" : "Watch Party",
                     MediaType = req.MediaType, Season = req.Season, Episode = req.Episode,
                 };
                 if (_directParty) _lfg?.PrepareInvite(watchInvite);
@@ -6724,7 +6725,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private static string InviteNotifDetail(GameInvite i) =>
         i.StreamPort.HasValue || string.Equals(i.Kind, "watch", StringComparison.OrdinalIgnoreCase)
-            ? $"Watch party: {i.GameName}"
+            ? (i.Control ? $"Play together: {i.GameName} (use your controller)" : $"Watch party: {i.GameName}")
             : $"Invited you to play {i.GameName}";
 
     private List<QuickNotificationVm> BuildQuickNotifications()
@@ -6735,8 +6736,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             bool watch = i.StreamPort.HasValue || string.Equals(i.Kind, "watch", StringComparison.OrdinalIgnoreCase);
             list.Add(new QuickNotificationVm
             {
-                Id = InviteNotifId(i), Glyph = watch ? "📺" : "🎮", Source = i,
-                Title = watch ? $"{i.From} started a watch party" : $"{i.From} invited you",
+                Id = InviteNotifId(i), Glyph = watch && !i.Control ? "📺" : "🎮", Source = i,
+                Title = i.Control ? $"{i.From} invited you to play together" : watch ? $"{i.From} started a watch party" : $"{i.From} invited you",
                 Detail = InviteNotifDetail(i),
             });
         }
