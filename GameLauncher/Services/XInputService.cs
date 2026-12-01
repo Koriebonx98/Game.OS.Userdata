@@ -78,6 +78,8 @@ internal sealed class XInputService
     /// Falls back to no-op if the DLL is unavailable.
     /// </summary>
     public Action? OnGuide { get; set; }
+    /// <summary>Guide held for about 0.7 s (the power menu).</summary>
+    public Action? OnGuideHold { get; set; }
     /// <summary>Start + Select (Back) pressed together — the only input accepted while Game OS is blocked.</summary>
     public Action? OnStartSelect { get; set; }
     /// <summary>
@@ -131,6 +133,8 @@ internal sealed class XInputService
     private bool   _ltLatched;
     private bool   _rtLatched;
     private bool   _guideLatched;
+    private long   _guideDownAt;
+    private bool   _guideHoldFired;
     private bool   _comboLatched;
 
     private int    _connectedIndex  = -1;   // cached slot of the connected controller
@@ -217,11 +221,18 @@ internal sealed class XInputService
         bool guideDown = (b & GuideMask) != 0;
         if (guideDown)
         {
+            if (!_guideLatched) { _guideDownAt = Environment.TickCount64; _guideHoldFired = false; }
             FireStick(true, ref _guideLatched, OnGuide);
+            if (!_guideHoldFired && Environment.TickCount64 - _guideDownAt >= 700)
+            {
+                _guideHoldFired = true;
+                OnGuideHold?.Invoke();
+            }
             _latchedButtons = b;
             return;
         }
         _guideLatched = false;
+        _guideHoldFired = false;
 
         // Share works over a running game too; the buttons of the chord are swallowed while it is held.
         if (ProcessShare(b))

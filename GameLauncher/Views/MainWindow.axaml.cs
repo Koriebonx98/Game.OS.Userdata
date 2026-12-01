@@ -1545,6 +1545,13 @@ public partial class MainWindow : Window
 
         // Guide toggles the quick menu from anywhere (also over a running game, split screen included).
         _xinput.OnGuide = ToggleQuickMenuFromPad;
+        // Holding Guide: the guide opens on its power menu (power options + split-screen controls).
+        _xinput.OnGuideHold = () =>
+        {
+            if (_boundVm == null) return;
+            if (_quickMenuWindow?.IsVisible != true && !_boundVm.ShowQuickMenu) ToggleQuickMenuFromPad();
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _boundVm.QuickMenuVm.ShowPowerMenu());
+        };
 
         // Share (Back + Y): tap = screenshot, hold = start / stop recording, saved to the game's Media folder.
         string SharePlatform() => _boundVm?.DetailVm is { IsGameRunning: true } d1 && !string.IsNullOrWhiteSpace(d1.RunningPlatform) ? d1.RunningPlatform : "PC";
