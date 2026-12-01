@@ -959,12 +959,43 @@ namespace GameLauncher.Models
         [JsonPropertyName("duringLaunch")]public List<LaunchEntry> DuringLaunch { get; set; } = new();
         /// <summary>Apps/scripts to run <b>after</b> the game exits.</summary>
         [JsonPropertyName("postLaunch")]  public List<LaunchEntry> PostLaunch   { get; set; } = new();
-        /// <summary>
-        /// Optional mod-client configuration for this game (e.g. iw4x, Plutonium, T7x).
-        /// When set and <see cref="ModClientConfig.Enabled"/> is true, the launcher
-        /// substitutes the mod-client exe for the game exe and appends the connect argument.
-        /// </summary>
+        /// <summary>Legacy mod-client settings; only read to migrate a server file into <see cref="Servers"/> and never saved again.</summary>
         [JsonPropertyName("modClient")]   public ModClientConfig?  ModClient    { get; set; }
+        /// <summary>Dedicated servers/scripts the launcher starts when a room is hosted. Saved with a name and on/off switch.</summary>
+        [JsonPropertyName("servers")]     public List<GameServerEntry> Servers  { get; set; } = new();
+        /// <summary>"Other services": run the game through PeerParty so its online services (Steam/Epic/EOS lobbies, invites, friends) work between copies.</summary>
+        [JsonPropertyName("otherServices")] public bool OtherServices { get; set; }
+        /// <summary>PeerParty split-screen setup used when launching this game.</summary>
+        [JsonPropertyName("splitScreen")] public SplitScreenSettings SplitScreen { get; set; } = new();
+    }
+
+    /// <summary>A saved dedicated-server script/exe for a game, with an on/off switch.</summary>
+    public class GameServerEntry
+    {
+        [JsonPropertyName("id")]      public string Id      { get; set; } = Guid.NewGuid().ToString("N");
+        [JsonPropertyName("name")]    public string Name    { get; set; } = "";
+        [JsonPropertyName("enabled")] public bool   Enabled { get; set; } = true;
+        /// <summary>.bat/.cmd/.ps1/.exe to run.</summary>
+        [JsonPropertyName("file")]    public string File    { get; set; } = "";
+        /// <summary>Arguments / commands; <c>$IP</c>/<c>{IP}</c> become the room's temporary virtual LAN address and <c>$PORT</c> the port.</summary>
+        [JsonPropertyName("args")]    public string Args    { get; set; } = "";
+        /// <summary>Port the server listens on; 0 = unknown.</summary>
+        [JsonPropertyName("port")]    public int    Port    { get; set; }
+    }
+
+    /// <summary>PeerParty split-screen options: 2–4 copies of the game in one window, each with its own controller or keyboard.</summary>
+    public class SplitScreenSettings
+    {
+        [JsonPropertyName("enabled")] public bool Enabled { get; set; }
+        [JsonPropertyName("players")] public int  Players { get; set; } = 2;
+        /// <summary>horizontal, vertical, top2, bottom2 or grid.</summary>
+        [JsonPropertyName("layout")]  public string Layout { get; set; } = "horizontal";
+        /// <summary>Monitor the window opens on (1 = main, 2.. left to right).</summary>
+        [JsonPropertyName("monitor")] public int Monitor { get; set; } = 1;
+        /// <summary>What each player plays with, in player order: "auto", "kbm" (keyboard and mouse) or "pad" (controller). Index 0 is player 1.</summary>
+        [JsonPropertyName("inputs")]  public List<string> Inputs { get; set; } = new() { "auto", "auto", "auto", "auto" };
+        /// <summary>Controllers only: the keyboard and mouse never reach the games.</summary>
+        [JsonPropertyName("noKbm")]   public bool NoKbm { get; set; }
     }
 
     /// <summary>

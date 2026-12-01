@@ -73,7 +73,7 @@ class Program
 
     static async Task<int> Main(string[] args)
     {
-        if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan()) ? 0 : 1;
+        if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan() & TestPeerPartyArguments()) ? 0 : 1;
         if (args.Contains("--local-account-tests")) return TestLocalAccounts() ? 0 : 1;
         if (args.Contains("--room-tests")) return TestRoomConnections() ? 0 : 1;
         Banner();
@@ -207,6 +207,21 @@ class Program
         finally { File.Delete(settingsPath); }
         Console.WriteLine("  PASS: automatic, virtual-LAN and server modes report an unavailable adapter.");
         return true;
+    }
+
+    static bool TestPeerPartyArguments()
+    {
+        Section("PeerParty launch arguments");
+        var plain = new GameSettings();
+        bool ok = !PeerPartyService.WantsWrap(plain);
+        var split = new GameSettings { OtherServices = true, SplitScreen = new SplitScreenSettings { Enabled = true, Players = 2, Layout = "grid", Monitor = 2, Inputs = new List<string> { "kbm", "bogus" }, NoKbm = false } };
+        string args = PeerPartyService.BuildArguments(split, "C:\\g\\game.exe", "-x");
+        ok &= PeerPartyService.WantsWrap(split)
+            && args == "--split-screen --instances 2 --layout grid --monitor 2 --inputs kbm,auto \"C:\\g\\game.exe\" -x";
+        ok &= PeerPartyService.BuildArguments(new GameSettings { OtherServices = true }, "g.exe", null) == "\"g.exe\"";
+        var legacy = new GameSettings { ModClient = new ModClientConfig { Enabled = true, ServerFile = "srv.bat", ServerPort = 28960 } };
+        Pass(ok, "split-screen and plain wrapping build the expected command line");
+        return ok;
     }
 
     static bool TestEmulatorLan()

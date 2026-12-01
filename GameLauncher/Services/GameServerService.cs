@@ -9,13 +9,22 @@ using GameLauncher.Models;
 
 namespace GameLauncher.Services
 {
-    /// <summary>Runs a game's dedicated-server file (e.g. an iw6-mod server .bat) while its Group/LFG room is hosted.</summary>
+    /// <summary>Runs a game's saved servers (scripts/exes switched on in Game Settings) while its Group/LFG room is hosted.</summary>
     public static class GameServerService
     {
         private static readonly ConcurrentDictionary<string, Process> Running = new(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, string> ServerAddresses = new(StringComparer.OrdinalIgnoreCase);
 
-        public static bool IsRunning(string game) => Running.TryGetValue(game, out var p) && !p.HasExited;
+        private static string Key(string game, string id) => game + "\u001f" + id;
+
+        private static System.Collections.Generic.List<GameServerEntry> Enabled(string game) =>
+            GameSettingsService.Load(game).Servers.Where(e => e.Enabled && !string.IsNullOrWhiteSpace(e.File)).ToList();
+
+        /// <summary>True when the game has at least one saved server switched on.</summary>
+        public static bool HasEnabled(string game) => Enabled(game).Count > 0;
+
+        public static bool IsRunning(string game) =>
+            Running.Any(kv => kv.Key.StartsWith(game + "\u001f", StringComparison.OrdinalIgnoreCase) && !kv.Value.HasExited);
 
         private static bool PortOpen(int port)
         {
@@ -27,76 +36,92 @@ namespace GameLauncher.Services
             catch { return false; }
         }
 
-        /// <summary>Server process is alive and, when a port is configured, listening on it.</summary>
+        private static bool EntryReady(string game, GameServerEntry e) =>
+            Running.TryGetValue(Key(game, e.Id), out var p) && !p.HasExited && (e.Port <= 0 || PortOpen(e.Port));
+
+        /// <summary>Every enabled server is alive and, when a port is configured, listening on it.</summary>
         public static bool IsReady(string game)
         {
-            if (!IsRunning(game)) return false;
-            int port = GameSettingsService.Load(game).ModClient?.ServerPort ?? 0;
-            return port <= 0 || PortOpen(port);
+            var list = Enabled(game);
+            return list.Count > 0 && list.All(e => EntryReady(game, e));
         }
 
-        /// <summary>Waits until the server listens on its port (or, with no port set, survives a short startup grace).</summary>
+        /// <summary>Waits until the enabled servers listen on their ports (or, with no port set, survive a short startup grace).</summary>
         public static async Task<bool> WaitUntilReadyAsync(string game, TimeSpan timeout)
         {
-            int port = GameSettingsService.Load(game).ModClient?.ServerPort ?? 0;
+            var list = Enabled(game);
             var end = DateTime.UtcNow + timeout;
-            if (port <= 0) { await Task.Delay(TimeSpan.FromSeconds(4)); return IsRunning(game); }
+            if (list.All(e => e.Port <= 0)) { await Task.Delay(TimeSpan.FromSeconds(4)); return IsRunning(game); }
             while (DateTime.UtcNow < end)
             {
                 if (!IsRunning(game)) return false;
-                if (PortOpen(port)) return true;
+                if (list.All(e => EntryReady(game, e))) return true;
                 await Task.Delay(500);
             }
             return false;
         }
 
-        /// <summary>Starts the configured server for the game. Returns false when none is configured/available.</summary>
+        /// <summary>Starts every enabled server for the game. Returns false when none is enabled or one failed to start.</summary>
         public static bool TryStart(string game, string address, out string message, bool force = false)
         {
             message = "";
-            var mc = GameSettingsService.Load(game).ModClient;
-            if (mc == null || !(mc.AutoStartServer || force) || string.IsNullOrWhiteSpace(mc.ServerFile)) return false;
-            if (!File.Exists(mc.ServerFile)) { message = "Server file not found: " + mc.ServerFile; return false; }
-            if (IsRunning(game))
+            var list = Enabled(game);
+            if (list.Count == 0) return false;
+            var messages = new System.Collections.Generic.List<string>();
+            bool ok = true;
+            foreach (var e in list)
             {
-                if (!ServerAddresses.TryGetValue(game, out var runningAddress)
+                ok &= TryStartOne(game, e, address, out var m);
+                messages.Add($"{e.Name}: {m}");
+            }
+            message = string.Join("; ", messages);
+            return ok;
+        }
+
+        private static bool TryStartOne(string game, GameServerEntry e, string address, out string message)
+        {
+            string key = Key(game, e.Id);
+            if (!File.Exists(e.File)) { message = "file not found"; return false; }
+            if (Running.TryGetValue(key, out var existing) && !existing.HasExited)
+            {
+                if (!ServerAddresses.TryGetValue(key, out var runningAddress)
                     || !string.Equals(runningAddress, address, StringComparison.OrdinalIgnoreCase))
-                {
-                    message = "Server is already running with a different address; stop it and start the room again.";
-                    return false;
-                }
-                message = "Server already running";
+                { message = "already running with a different address; stop it and start the room again"; return false; }
+                message = "already running";
                 return true;
             }
             try
             {
-                string args = RoomConnectionService.ExpandAddress(mc.ServerArgs ?? "", address)
-                    .Replace("$PORT", mc.ServerPort.ToString(), StringComparison.OrdinalIgnoreCase);
-                string ext = Path.GetExtension(mc.ServerFile).ToLowerInvariant();
+                string args = RoomConnectionService.ExpandAddress(e.Args ?? "", address)
+                    .Replace("$PORT", e.Port.ToString(), StringComparison.OrdinalIgnoreCase);
+                string ext = Path.GetExtension(e.File).ToLowerInvariant();
                 var psi = ext == ".ps1"
                     ? new ProcessStartInfo(OperatingSystem.IsWindows() ? "powershell.exe" : "pwsh",
-                        $"-NoProfile -ExecutionPolicy Bypass -File \"{mc.ServerFile}\" {args}")
+                        $"-NoProfile -ExecutionPolicy Bypass -File \"{e.File}\" {args}")
                     : ext is ".bat" or ".cmd" && OperatingSystem.IsWindows()
-                    ? new ProcessStartInfo("cmd.exe", $"/c \"{mc.ServerFile}\" {args}")
-                    : new ProcessStartInfo(mc.ServerFile, args);
-                psi.WorkingDirectory = Path.GetDirectoryName(mc.ServerFile) ?? "";
+                    ? new ProcessStartInfo("cmd.exe", $"/c \"{e.File}\" {args}")
+                    : new ProcessStartInfo(e.File, args);
+                psi.WorkingDirectory = Path.GetDirectoryName(e.File) ?? "";
                 psi.UseShellExecute = ext is not (".exe" or ".bat" or ".cmd" or ".ps1");
                 var proc = Process.Start(psi);
-                if (proc == null) { message = "Could not start the server"; return false; }
-                Running[game] = proc;
-                ServerAddresses[game] = address;
-                message = "Dedicated server started";
+                if (proc == null) { message = "could not start"; return false; }
+                Running[key] = proc;
+                ServerAddresses[key] = address;
+                message = "started";
                 return true;
             }
-            catch (Exception ex) { message = "Could not start the server: " + ex.Message; return false; }
+            catch (Exception ex) { message = "could not start: " + ex.Message; return false; }
         }
 
         public static void Stop(string game)
         {
-            ServerAddresses.TryRemove(game, out _);
-            if (!Running.TryRemove(game, out var p)) return;
-            try { if (!p.HasExited) p.Kill(true); } catch { }
-            p.Dispose();
+            foreach (var key in Running.Keys.Where(k => k.StartsWith(game + "\u001f", StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                ServerAddresses.TryRemove(key, out _);
+                if (!Running.TryRemove(key, out var p)) continue;
+                try { if (!p.HasExited) p.Kill(true); } catch { }
+                p.Dispose();
+            }
         }
     }
 }
