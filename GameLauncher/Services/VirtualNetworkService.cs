@@ -88,6 +88,9 @@ namespace GameLauncher.Services
                     if (!Netsh($"interface ip set address name=\"{AdapterName}\" static {s.Ip} 255.255.255.0"))
                     { Status = "Could not assign the virtual IP (administrator rights needed)"; Stop(); return false; }
                     Netsh($"interface ipv4 set subinterface \"{AdapterName}\" mtu=1280 store=active");
+                    // Goldberg-style emulators and LAN games announce with 255.255.255.255 plus per-adapter broadcasts;
+                    // Windows sends the limited broadcast out of the lowest-metric adapter, so make this one win (like Radmin VPN).
+                    Netsh($"interface ipv4 set interface \"{AdapterName}\" metric=1");
                     InterfaceName = AdapterName;
                 }
                 else

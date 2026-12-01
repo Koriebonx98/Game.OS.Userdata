@@ -4794,6 +4794,13 @@ public partial class GameDetailViewModel : ViewModelBase
         await RefreshLfg();
     }
 
+    [RelayCommand]
+    private void OpenPeerParty()
+    {
+        PeerPartyService.TryLaunch(out var msg);
+        LfgStatus = msg;
+    }
+
     [RelayCommand] private System.Threading.Tasks.Task StartLfg()   => StartRoomAsync(false);
     [RelayCommand] private System.Threading.Tasks.Task StartGroup() => StartRoomAsync(true);
 
