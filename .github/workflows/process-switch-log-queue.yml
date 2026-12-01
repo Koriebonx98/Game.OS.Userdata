@@ -1,0 +1,41 @@
+# Process Switch Log Queue (hourly)
+#
+# The launcher queues de-identified Ryujinx play reports after a Switch session
+# (switch-log-queue/<user>/<titleId>__<hash>.json in the private data repo).
+# This job records new report shapes in 'Switch Ach/Observed/', adds unknown code strings to
+# 'Switch Ach/Translate.txt' (Auto-discovered section) and commits, so every player receives them.
+#
+# Required secret: DATA_REPO_TOKEN (Contents: read/write on Game.OS.Private.Data)
+
+name: Process Switch Log Queue
+
+on:
+  schedule:
+    - cron: "40 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: process-switch-log-queue
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Process queue
+        id: run
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: python3 .github/scripts/process_switch_log_queue.py
+      - name: Commit results
+        if: steps.run.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Switch Ach"
+          git commit -m "Switch Ach: add data discovered from queued game logs"
+          git push

@@ -1,0 +1,68 @@
+{
+  "Items": [
+    {
+      "Name": "Meet Cappy",
+      "ApiName": "",
+      "Description": "Meet Cappy",
+      "UrlUnlocked": "Empty",
+      "DateUnlocked": "0001-01-01T00:00:00",
+      "IsHidden": false,
+      "Percent": 100.0,
+      "CategoryOrder": 1,
+      "CategoryIcon": "",
+      "Category": "Cap Kingdom",
+      "ParentCategory": "Story",
+      "CategoryRpcs3": "",
+      "NoRarety": false
+    },
+    {
+      "Name": "A Power Moon Is Born",
+      "ApiName": "",
+      "Description": "Collect a story Power Moon",
+      "UrlUnlocked": "Empty",
+      "DateUnlocked": "0001-01-01T00:00:00",
+      "IsHidden": false,
+      "Percent": 100.0,
+      "CategoryOrder": 2,
+      "CategoryIcon": "",
+      "Category": "Story",
+      "ParentCategory": "Story",
+      "CategoryRpcs3": "",
+      "NoRarety": false
+    },
+    {
+      "Name": "Music Collector",
+      "ApiName": "",
+      "Description": "Collect a music note",
+      "UrlUnlocked": "Empty",
+      "DateUnlocked": "0001-01-01T00:00:00",
+      "IsHidden": false,
+      "Percent": 100.0,
+      "CategoryOrder": 3,
+      "CategoryIcon": "",
+      "Category": "Collectibles",
+      "ParentCategory": "Story",
+      "CategoryRpcs3": "",
+      "NoRarety": false
+    }
+  ],
+  "ItemsStats": [],
+  "ShowStats": false,
+  "IsEmulators": false,
+  "EstimateTime": {
+    "DataCount": 0,
+    "EstimateTimeMin": 0,
+    "EstimateTimeMax": 0
+  },
+  "IsManual": false,
+  "IsIgnored": false,
+  "SourcesLink": {
+    "Name": "Github",
+    "GameName": "Super Mario Odyssey",
+    "Url": ""
+  },
+  "RAgameID": 0,
+  "DateLastRefresh": "0001-01-01T00:00:00",
+  "Id": "0100000000010000",
+  "Name": "Super Mario Odyssey"
+}

@@ -475,6 +475,10 @@ class Program
         if (!switchLogParsePassed) passed = false;
         Console.WriteLine();
 
+        Console.WriteLine("📋 Switch play reports (Odyssey / upload sanitising):");
+        if (!TestSwitchPlayReports()) passed = false;
+        Console.WriteLine();
+
         // ── LUDUSAVI APPROVAL + PROCESS FLOW ─────────────────────────────────
         Console.WriteLine("☁ Ludusavi confirmation and process flow:");
         Console.WriteLine("───────────────────────────────────────────────────────────────");
@@ -1817,6 +1821,35 @@ class Program
     /// Verifies that the race result (Course, Driver, Rank, FinishReason) is extracted, and
     /// then that the achievement detector correctly unlocks the "Test" achievement.
     /// </summary>
+    private static bool TestSwitchPlayReports()
+    {
+        string? dir = AppContext.BaseDirectory;
+        string? log = null;
+        while (dir != null && (log = Path.Combine(dir, "Switch Ach", "Super mario met cappy.. noagame os ach unlock.log")) != null && !File.Exists(log))
+            dir = Path.GetDirectoryName(dir);
+        if (dir == null) { Console.WriteLine("  ❌ Cappy sample log not found"); return false; }
+
+        var reports = GameLauncher.Services.SwitchPlayReportService.ReadAll(log!);
+        bool ok = reports.Any(r => r.Room == "demo_event") && reports.Any(r => r.Room == "complete_main_scenario_event");
+        Console.WriteLine(ok ? "  ✅ Parsed demo_event + complete_main_scenario_event reports" : "  ❌ Reports not parsed");
+
+        var list = new List<GameLauncher.Models.Achievement>
+        {
+            new() { Name = "Meet Cappy", Description = "Meet Cappy" },
+            new() { Name = "A Power Moon Is Born", Description = "Collect a story Power Moon" },
+        };
+        var unlocks = GameLauncher.Services.SwitchAchievementDetectorService.DetectReportUnlocks(
+            "Super Mario Odyssey", reports, new GameLauncher.Services.SwitchAchievementDetectorService.SessionState(), null, list);
+        bool cappy = unlocks.Contains("Meet Cappy") && unlocks.Contains("A Power Moon Is Born");
+        Console.WriteLine(cappy ? "  ✅ Odyssey log unlocks Meet Cappy + story moon" : "  ❌ Odyssey unlocks missing: " + string.Join(",", unlocks));
+
+        var demo = reports.First(r => r.Room == "demo_event").Data!;
+        var clean = GameLauncher.Services.SwitchPlayReportService.Sanitize((System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(demo.ToJsonString())!);
+        bool stripped = !clean.ContainsKey("save_data_id");
+        Console.WriteLine(stripped ? "  ✅ Personal ids stripped before upload" : "  ❌ save_data_id still present");
+        return ok && cappy && stripped;
+    }
+
     private static bool TestSwitchLogParsing()
     {
         bool passed = true;
