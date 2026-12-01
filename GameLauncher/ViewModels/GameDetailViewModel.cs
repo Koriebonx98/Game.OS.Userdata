@@ -3395,7 +3395,7 @@ public partial class GameDetailViewModel : ViewModelBase
                     psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";
                 }
                 else if (PeerPartyService.WantsWrap(saved))
-                    SettingsStatus = LfgStatus = "PeerParty is unavailable here (Windows builds only), so the game launched normally.";
+                    SettingsStatus = LfgStatus = "Other services and split screen need the Windows build, so the game launched normally.";
                 gameProc = System.Diagnostics.Process.Start(psi);
 
                 if (gameProc != null)
@@ -4768,13 +4768,6 @@ public partial class GameDetailViewModel : ViewModelBase
         catch (Exception ex) { LfgStatus = "Could not start: " + ex.Message; }
         IsLfgBusy = false;
         await RefreshLfg();
-    }
-
-    [RelayCommand]
-    private void OpenPeerParty()
-    {
-        PeerPartyService.TryLaunch(out var msg);
-        LfgStatus = msg;
     }
 
     [RelayCommand] private System.Threading.Tasks.Task StartLfg()   => StartRoomAsync(false);

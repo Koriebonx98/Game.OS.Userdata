@@ -44,28 +44,5 @@ namespace GameLauncher.Services
             if (!string.IsNullOrWhiteSpace(gameArgs)) parts.Add(gameArgs);
             return string.Join(" ", parts);
         }
-
-        public static bool TryLaunch(out string message)
-        {
-            message = "";
-            if (!IsAvailable)
-            {
-                message = OperatingSystem.IsWindows() ? "PeerParty is not bundled with this build." : "PeerParty only supports Windows.";
-                return false;
-            }
-            try
-            {
-                if (Process.GetProcessesByName("peerparty").Length > 0) { message = "PeerParty is already running."; return true; }
-                Process.Start(new ProcessStartInfo(ExePath) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(ExePath)! });
-                message = "PeerParty started — share the same session with your friends.";
-                return true;
-            }
-            catch (Exception ex)
-            {
-                message = "Could not start PeerParty: " + ex.Message;
-                DevLogService.Log("[PeerParty] " + message);
-                return false;
-            }
-        }
     }
 }

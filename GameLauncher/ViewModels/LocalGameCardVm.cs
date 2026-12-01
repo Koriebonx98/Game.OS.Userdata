@@ -94,24 +94,24 @@ public partial class LocalGameCardVm : ViewModelBase
     public string KindLabel =>
         SourceRom    != null ? "ROM"         :
         SourceGame   != null ? "Installed"   :
-        SourceRepack != null ? (SourceRepack.IsInstalledGame ? "Installed" : "Not Installed") :
+        SourceRepack != null ? (SourceRepack.IsInstalledGame ? "Installed" : "Ready to Install") :
         // A game found locally is never "Cloud"; non-PC entries with no local copy show "Cloud"
         IsInstalledLocal ? "Installed" :
-        !string.Equals(Platform, "PC", System.StringComparison.OrdinalIgnoreCase) ? "Cloud" : "Not Installed";
+        "Cloud";
 
     public string KindBackground =>
         SourceRom    != null ? "#1f3a6e" :
         SourceGame   != null ? "#1a5e34" :
-        SourceRepack != null ? (SourceRepack.IsInstalledGame ? "#1a5e34" : "#3d1a1a") :
+        SourceRepack != null ? (SourceRepack.IsInstalledGame ? "#1a5e34" : "#3d2f0a") :
         IsInstalledLocal ? "#1a5e34" :
-        !string.Equals(Platform, "PC", System.StringComparison.OrdinalIgnoreCase) ? "#1a3a6e" : "#3d1a1a";
+        "#1a3a6e";
 
     public string KindForeground =>
         SourceRom    != null ? "#58a6ff" :
         SourceGame   != null ? "#3fb950" :
-        SourceRepack != null ? (SourceRepack.IsInstalledGame ? "#3fb950" : "#f85149") :
+        SourceRepack != null ? (SourceRepack.IsInstalledGame ? "#3fb950" : "#d29922") :
         IsInstalledLocal ? "#3fb950" :
-        !string.Equals(Platform, "PC", System.StringComparison.OrdinalIgnoreCase) ? "#0ea5e9" : "#f85149";
+        "#0ea5e9";
 
     /// <summary>Comma-separated region tags for ROM entries (e.g. "Europe, USA"). Empty for non-ROM cards.</summary>
     public string RegionsLabel =>

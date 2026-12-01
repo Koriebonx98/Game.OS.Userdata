@@ -78,8 +78,6 @@ internal sealed class XInputService
     /// Falls back to no-op if the DLL is unavailable.
     /// </summary>
     public Action? OnGuide { get; set; }
-    /// <summary>True while PeerParty is running; Guide then needs Start or Back held as well.</summary>
-    public Func<bool>? PeerPartyRunning { get; set; }
     /// <summary>Start + Select (Back) pressed together — the only input accepted while Game OS is blocked.</summary>
     public Action? OnStartSelect { get; set; }
     /// <summary>
@@ -190,13 +188,11 @@ internal sealed class XInputService
         ushort b = gp.wButtons;
 
         // Guide is handled first so it works regardless of IsBlocked (game running / launcher unfocused).
-        // Normally Guide alone; while PeerParty runs it owns Guide, so Guide + Start (or Guide + Back) is required.
+        // Guide always opens the Game OS quick menu, including while split screen / other services run.
         bool guideDown = (b & GuideMask) != 0;
         if (guideDown)
         {
-            bool peerParty = PeerPartyRunning?.Invoke() == true;
-            bool chord = !peerParty || (b & (StartMask | BackMask)) != 0;
-            FireStick(chord, ref _guideLatched, OnGuide);
+            FireStick(true, ref _guideLatched, OnGuide);
             _latchedButtons = b;
             return;
         }
