@@ -3065,7 +3065,8 @@ public partial class GameDetailViewModel : ViewModelBase
     private bool _serverStarting;
 
     private bool NeedsServerFirst(Models.ModClientConfig? mc) =>
-        mc is { Enabled: true, AutoStartServer: true } && !string.IsNullOrWhiteSpace(mc.ServerFile)
+        mc is { Enabled: true } && (mc.AutoStartServer || GameServerService.IsRunning(Title))
+        && !string.IsNullOrWhiteSpace(mc.ServerFile)
         && !string.IsNullOrWhiteSpace(mc.ClientExe) && System.IO.File.Exists(mc.ClientExe)
         && string.IsNullOrEmpty(Lfg?.JoinedEndpoint) && Lfg?.InCrossplayRoom != true && !GameServerService.IsReady(Title);
 
@@ -3079,7 +3080,7 @@ public partial class GameDetailViewModel : ViewModelBase
         try
         {
             SettingsStatus = LfgStatus = "Starting dedicated server…";
-            if (!GameServerService.TryStart(Title, ServerAddress(), out var msg))
+            if (!GameServerService.TryStart(Title, ServerAddress(), out var msg, force: GameServerService.IsRunning(Title)))
             { SettingsStatus = LfgStatus = string.IsNullOrEmpty(msg) ? "Dedicated server did not start." : msg; return; }
             if (!await GameServerService.WaitUntilReadyAsync(Title, TimeSpan.FromSeconds(45)))
             { SettingsStatus = LfgStatus = "The dedicated server did not open its port, so the game was not launched. Check the server file and port."; return; }
@@ -3104,6 +3105,13 @@ public partial class GameDetailViewModel : ViewModelBase
 
         // Load saved settings to get the preferred exe path / arguments
         var saved = GameSettingsService.Load(Title);
+
+        if (Lfg?.IsVirtualLanFor(Title, Platform) == true && Lfg.VirtualLanInterfaceId == null)
+        {
+            SettingsStatus = LfgStatus = "The Game.OS virtual network adapter is unavailable. Reconnect before launching.";
+            NotificationService.ShowDeveloperNotification("Virtual LAN unavailable", LfgStatus);
+            return;
+        }
 
         // A dedicated server must be up (IP:port listening) before the mod client tries to connect to it.
         if (!_serverStarting && NeedsServerFirst(saved.ModClient))
@@ -3188,8 +3196,17 @@ public partial class GameDetailViewModel : ViewModelBase
                     string emulatorFileName = Path.GetFileName(emuSettings.EmulatorPath) ?? "";
                     bool isSwitchRyujinx = IsSwitch
                         && emulatorFileName.StartsWith("ryujinx", StringComparison.OrdinalIgnoreCase);
-                    if (isSwitchRyujinx && Lfg?.VirtualLanInterfaceId is { } lanId)
-                        EmulatorLanService.TrySetRyujinxLanInterface(emuSettings.EmulatorPath, lanId);
+                    if (isSwitchRyujinx && Lfg?.IsVirtualLanFor(Title, Platform) == true)
+                    {
+                        string? lanId = Lfg.VirtualLanInterfaceId;
+                        string error = "The Game.OS virtual network adapter could not be found.";
+                        if (lanId == null || !EmulatorLanService.TrySetRyujinxLanInterface(emuSettings.EmulatorPath, lanId, out error))
+                        {
+                            SettingsStatus = LfgStatus = error;
+                            NotificationService.ShowDeveloperNotification("Ryujinx LAN setup failed", error);
+                            return;
+                        }
+                    }
                     bool readSwitchLog = isSwitchRyujinx && AppSettingsService.Load().ReadSwitchLog;
 
                     if (isSwitchRyujinx)
@@ -3269,7 +3286,7 @@ public partial class GameDetailViewModel : ViewModelBase
         {
             // Joined rooms connect to the host's temp address; a host with a running dedicated server connects to its own.
             string roomAddr = Lfg?.JoinedEndpoint ?? "", roomGame = Lfg?.JoinedGame ?? "", roomPlat = Lfg?.JoinedPlatform ?? "";
-            if (roomAddr.Length == 0 && mc.AutoStartServer && !string.IsNullOrWhiteSpace(mc.ServerFile) && GameServerService.IsReady(Title))
+            if (roomAddr.Length == 0 && !string.IsNullOrWhiteSpace(mc.ServerFile) && GameServerService.IsReady(Title))
             { roomAddr = ServerAddress(); roomGame = Title; roomPlat = Platform; }
             // A blank connection falls back to the community-reported recipe for this game + client exe.
             string connectTemplate = mc.ConnectArgTemplate;

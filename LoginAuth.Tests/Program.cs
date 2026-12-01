@@ -44,6 +44,7 @@ class Program
 
     static async Task<int> Main(string[] args)
     {
+        if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan()) ? 0 : 1;
         if (args.Contains("--room-tests")) return TestRoomConnections() ? 0 : 1;
         Banner();
         bool allPassed = true;
@@ -96,6 +97,8 @@ class Program
         // ── 15. Free metadata resolver (title cleaning, Steam/SteamGridDB/TheGamesDB parsing) ──
         allPassed &= TestMetadataResolver();
         allPassed &= TestRoomConnections();
+        allPassed &= await TestVirtualLanRequiredAsync();
+        allPassed &= TestEmulatorLan();
 
         // ── Summary ───────────────────────────────────────────────────────────
         Console.WriteLine();
@@ -105,6 +108,7 @@ class Program
             Colour(ConsoleColor.Green,
                 "  ✅  ALL TESTS PASSED — C# login logic matches web frontend exactly!");
         }
+
         else
         {
             Colour(ConsoleColor.Red,
@@ -112,6 +116,100 @@ class Program
         }
         Console.WriteLine("═══════════════════════════════════════════════════════════════════");
         return allPassed ? 0 : 1;
+    }
+
+    static async Task<bool> TestVirtualLanRequiredAsync()
+    {
+        Section("Virtual LAN required for automatic rooms");
+        using (var vpn = new VirtualNetworkService())
+        {
+            if (vpn.Start(new BackendApiService.VpnSession { Subnet = 1, Vip = 2, Ip = "10.77.1.1" })
+                || vpn.Status != "Invalid virtual network session")
+            {
+                Console.WriteLine("  FAIL: inconsistent virtual network session was accepted.");
+                return false;
+            }
+        }
+        if (VirtualNetworkService.IsSupported)
+        {
+            Console.WriteLine("  Skipped: a supported adapter requires an interactive network test.");
+            return true;
+        }
+
+        using var client = new GameOsClient();
+        using var lfg = new LfgService(client);
+        foreach (var mode in new[] { LfgMode.Auto, LfgMode.Lan })
+        {
+            try
+            {
+                await lfg.HostAsync("LAN regression test", "PC", true, mode: mode);
+                Console.WriteLine($"  FAIL: {mode} created a room without a virtual LAN.");
+                return false;
+            }
+            catch (InvalidOperationException ex) when (ex.Message.StartsWith("Virtual LAN unavailable:", StringComparison.Ordinal))
+            {
+                if (lfg.IsHosting) return false;
+            }
+        }
+        string title = "lan-test-" + Guid.NewGuid().ToString("N");
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(title)))[..8];
+        string settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "GameOS", "GameSettings", $"{title}_{hash}.settings.json");
+        try
+        {
+            GameSettingsService.Save(new GameSettings
+            {
+                GameTitle = title,
+                ModClient = new ModClientConfig { ServerFile = typeof(Program).Assembly.Location }
+            });
+            if (!File.Exists(settingsPath)) throw new IOException("Could not write temporary game settings.");
+            try
+            {
+                await lfg.HostAsync(title, "PC", true, mode: LfgMode.Server);
+                Console.WriteLine("  FAIL: server mode started without a virtual LAN.");
+                return false;
+            }
+            catch (InvalidOperationException ex) when (ex.Message.StartsWith("Virtual LAN unavailable:", StringComparison.Ordinal))
+            {
+                if (lfg.IsHosting || GameServerService.IsRunning(title)) return false;
+            }
+        }
+        finally { File.Delete(settingsPath); }
+        Console.WriteLine("  PASS: automatic, virtual-LAN and server modes report an unavailable adapter.");
+        return true;
+    }
+
+    static bool TestEmulatorLan()
+    {
+        Section("Ryujinx virtual LAN configuration");
+        byte[] ip = { 0x45, 0, 0, 0 };
+        byte[] macPacket = UnixVirtualAdapter.EncodePacket(ip, 0, true);
+        if (!macPacket.SequenceEqual(new byte[] { 0, 0, 0, 2, 0x45, 0, 0, 0 })
+            || !ip.SequenceEqual(UnixVirtualAdapter.DecodePacket(macPacket, macPacket.Length, true) ?? Array.Empty<byte>())
+            || !ip.SequenceEqual(UnixVirtualAdapter.DecodePacket(ip, ip.Length, false) ?? Array.Empty<byte>())
+            || UnixVirtualAdapter.DecodePacket(new byte[] { 0, 0, 0, 30, 0x60 }, 5, true) != null)
+            return false;
+        string root = Path.Combine(Path.GetTempPath(), "gameos-lan-test-" + Guid.NewGuid().ToString("N"));
+        string portable = Path.Combine(root, "portable");
+        string config = Path.Combine(portable, "Config.json");
+        Directory.CreateDirectory(portable);
+        try
+        {
+            string exe = Path.Combine(root, "Ryujinx.exe");
+            if (EmulatorLanService.TrySetRyujinxLanInterface(exe, "adapter-id", out var missing)
+                || !missing.Contains("Config.json", StringComparison.Ordinal)) return false;
+            File.WriteAllText(config, "{\"multiplayer_lan_interface_id\":\"old\",\"multiplayer_mode\":2}");
+            if (!EmulatorLanService.TrySetRyujinxLanInterface(exe, "adapter-id", out _)) return false;
+            using var json = JsonDocument.Parse(File.ReadAllText(config));
+            if (json.RootElement.GetProperty("multiplayer_lan_interface_id").GetString() != "adapter-id"
+                || json.RootElement.GetProperty("multiplayer_mode").GetInt32() != 2) return false;
+            File.WriteAllText(config, "{broken");
+            if (EmulatorLanService.TrySetRyujinxLanInterface(exe, "adapter-id", out _)
+                || File.ReadAllText(config) != "{broken") return false;
+            Console.WriteLine("  PASS: updates the portable adapter, preserves settings and reports missing or corrupt configuration.");
+            return true;
+        }
+        finally { Directory.Delete(root, true); }
     }
 
     static bool TestRoomConnections()

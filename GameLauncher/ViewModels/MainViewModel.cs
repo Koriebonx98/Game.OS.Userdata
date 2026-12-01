@@ -92,7 +92,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         try
         {
             if (!_lfg.IsHosting)
-                await _lfg.HostAsync(game, platform, true, hostAddress: DetailVm.LfgHostAddress,
+                await _lfg.HostAsync(game, platform, true,
+                    hostAddress: string.Equals(DetailVm.Title, game, StringComparison.OrdinalIgnoreCase) ? DetailVm.LfgHostAddress : null,
                     mode: string.Equals(DetailVm.Title, game, StringComparison.OrdinalIgnoreCase) ? DetailVm.SelectedLfgMode : LfgMode.Auto);
             else if (!string.Equals(_lfg.HostedGame, game, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(_lfg.HostedPlatform, platform, StringComparison.OrdinalIgnoreCase))
@@ -122,7 +123,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (invite.IsWatchParty) return;
             DetailVm.LfgStatus = $"Joined {invite.From}'s room. {_lfg.ConnectionInfo}.";
             NotificationService.ShowDeveloperNotification($"Joined {invite.From}'s room",
-                "Connected over the Game.OS virtual network. Press Play to connect automatically.");
+                "The virtual network is connecting. Use the game's configured connection or join manually.");
             return;
         }
         await _lfg.JoinAsync(new LfgRoom
@@ -655,10 +656,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         return web.TrimEnd('/') + "/" + path + "?" + query;
     }
 
-    private void TryLaunchAcceptedInvite(GameInvite invite)
+    private async Task TryLaunchAcceptedInvite(GameInvite invite)
     {
         if (invite == null || string.IsNullOrWhiteSpace(invite.GameName))
             return;
+
+        if (invite.IsP2pLan && (_lfg == null || !await _lfg.WaitForDirectHostAsync(TimeSpan.FromSeconds(30))))
+            throw new InvalidOperationException("The virtual LAN could not reach the host. Check the network and ask for another invitation.");
 
         if (invite.IsWatchParty)
         {
