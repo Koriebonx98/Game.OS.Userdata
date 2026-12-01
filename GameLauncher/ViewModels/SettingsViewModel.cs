@@ -707,6 +707,7 @@ public partial class SettingsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsEmulatorSection))]
     [NotifyPropertyChangedFor(nameof(IsPlaytimeSection))]
     [NotifyPropertyChangedFor(nameof(IsSyncSection))]
+    [NotifyPropertyChangedFor(nameof(IsSavesSection))]
     [NotifyPropertyChangedFor(nameof(IsAccountSection))]
     [NotifyPropertyChangedFor(nameof(IsCustomiseSection))]
     [NotifyPropertyChangedFor(nameof(IsDesignSection))]
@@ -725,6 +726,20 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsEmulatorSection      => SelectedSection == "emulator";
     public bool IsPlaytimeSection      => SelectedSection == "playtime";
     public bool IsSyncSection          => SelectedSection == "sync";
+    public bool IsSavesSection         => SelectedSection == "saves";
+
+    // ── Save manager ──
+    private readonly List<SaveManagerRow> _allSaveRows = new();
+    public ObservableCollection<SaveManagerRow> SaveRows { get; } = new();
+    [ObservableProperty] private string _saveSearch = "";
+    partial void OnSaveSearchChanged(string value) => RefreshSaveRows();
+    private void RefreshSaveRows()
+    {
+        SaveRows.Clear();
+        foreach (var r in _allSaveRows.Where(r => string.IsNullOrWhiteSpace(SaveSearch)
+                     || r.Title.Contains(SaveSearch, StringComparison.OrdinalIgnoreCase)))
+            SaveRows.Add(r);
+    }
     public bool IsAccountSection       => SelectedSection == "account";
     public bool IsCustomiseSection     => SelectedSection == "customise";
     public bool IsDesignSection        => SelectedSection == "design";
@@ -989,6 +1004,12 @@ public partial class SettingsViewModel : ViewModelBase
         if (IsLocalAccount) { ActivateUsername = profile.Username; ActivateStatus = ""; }
         AccountEmail      = !string.IsNullOrEmpty(profile.Email) ? profile.Email : "—";
         AccountGamesCount = library.Count;
+        _allSaveRows.Clear();
+        _allSaveRows.AddRange(library
+            .GroupBy(g => (g.Platform ?? "") + "|" + g.Title, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+            .OrderBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new SaveManagerRow(g.Title, g.Platform ?? "PC", () => AccountUsername)));
+        RefreshSaveRows();
         if (DateTime.TryParse(profile.CreatedAt, System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.RoundtripKind, out var dt))
             AccountMemberSince = dt.ToString("MMMM d, yyyy");

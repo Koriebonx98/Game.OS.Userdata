@@ -118,6 +118,7 @@ public partial class DashboardViewModel : ViewModelBase
     public void Load(UserProfile profile, List<Game> library, List<Achievement> achievements,
                      IReadOnlyList<LocalGameCardVm>? localCards = null)
     {
+        var snap = PlaytimeService.TakeSnapshot();
         Profile           = profile;
         _libraryGames     = library;
         _allAchievements  = achievements;
@@ -145,8 +146,8 @@ public partial class DashboardViewModel : ViewModelBase
                 string key = $"{c.Platform.ToLowerInvariant()}||{c.EffectiveTitle.ToLowerInvariant()}";
                 if (cloudKeys.Contains(key)) continue; // already counted via the library entry
                 // Use the larger of local and cloud playtime so cross-device sessions are counted.
-                int localMins = PlaytimeService.GetTotalMinutes(c.Platform, c.EffectiveTitle);
-                int cloudMins = PlaytimeService.GetCloudMinutes(c.Platform, c.EffectiveTitle);
+                int localMins = snap.LocalMinutes(c.Platform, c.EffectiveTitle);
+                int cloudMins = snap.CloudMinutes(c.Platform, c.EffectiveTitle);
                 totalMinutes += Math.Max(localMins, cloudMins);
             }
         }
@@ -155,7 +156,7 @@ public partial class DashboardViewModel : ViewModelBase
         // so the total playtime stat includes cross-device sessions for all tracked games.
         {
             var countedKeys = BuildGameKeySet(library, localCards);
-            foreach (var (platform, title, minutes, _) in PlaytimeService.GetAllCloudTotals()
+            foreach (var (platform, title, minutes, _) in snap.CloudTotals
                 .Where(t => t.Minutes > 0))
             {
                 if (!countedKeys.Contains($"{platform.ToLowerInvariant()}||{title.ToLowerInvariant()}"))
@@ -247,7 +248,7 @@ public partial class DashboardViewModel : ViewModelBase
         // Step 2 — merge activity-log entries (all devices) with any cloud-library games
         // that have playtime but pre-date the activity log, then sort globally by the
         // cloud last-played timestamp so the order is identical to the website.
-        var cloudEntries = PlaytimeService.GetAllCloudTotals()
+        var cloudEntries = snap.CloudTotals
             .Where(t => t.Minutes > 0 && !string.IsNullOrEmpty(t.LastPlayed))
             .ToList();
 
@@ -281,7 +282,7 @@ public partial class DashboardViewModel : ViewModelBase
             // Prefer a locally-installed card (can be launched directly).
             if (localCardMap.TryGetValue(key, out var localCard))
             {
-                int localMins = PlaytimeService.GetTotalMinutes(platform, title);
+                int localMins = snap.LocalMinutes(platform, title);
                 localCard.PlaytimeLabel = FormatMinutes(Math.Max(localMins, minutes));
                 RecentLocalGames.Add(localCard);
                 continue;
@@ -297,6 +298,7 @@ public partial class DashboardViewModel : ViewModelBase
                     CoverUrl        = cloudGame.CoverUrl,
                     CoverGradient   = cloudGame.CoverGradient ?? DefaultCloudCardGradient,
                     SourceCloudGame = cloudGame,
+                    IsInstalledLocal = false,
                 };
                 card.PlaytimeLabel = FormatMinutes(Math.Max(cloudGame.PlaytimeMinutes, minutes));
                 RecentLocalGames.Add(card);
@@ -318,6 +320,7 @@ public partial class DashboardViewModel : ViewModelBase
                 Platform        = platform,
                 CoverGradient   = DefaultCloudCardGradient,
                 SourceCloudGame = syntheticGame,
+                IsInstalledLocal = false,
             };
             activityCard.PlaytimeLabel = FormatMinutes(minutes);
             RecentLocalGames.Add(activityCard);
@@ -328,14 +331,14 @@ public partial class DashboardViewModel : ViewModelBase
         if (localCards != null && RecentLocalGames.Count < MaxRecentGames)
         {
             foreach (var c in localCards
-                .Where(c => PlaytimeService.GetTotalMinutes(c.Platform, c.EffectiveTitle) > 0
+                .Where(c => snap.LocalMinutes(c.Platform, c.EffectiveTitle) > 0
                          && !addedKeys.Contains(
                              $"{c.Platform.ToLowerInvariant()}||{c.EffectiveTitle.ToLowerInvariant()}"))
-                .OrderByDescending(c => PlaytimeService.GetLastPlayedAt(c.Platform, c.EffectiveTitle))
+                .OrderByDescending(c => snap.LocalLastPlayed(c.Platform, c.EffectiveTitle))
                 .Take(MaxRecentGames - RecentLocalGames.Count))
             {
                 c.PlaytimeLabel = FormatMinutes(
-                    PlaytimeService.GetTotalMinutes(c.Platform, c.EffectiveTitle));
+                    snap.LocalMinutes(c.Platform, c.EffectiveTitle));
                 RecentLocalGames.Add(c);
                 addedKeys.Add($"{c.Platform.ToLowerInvariant()}||{c.EffectiveTitle.ToLowerInvariant()}");
             }
@@ -354,7 +357,7 @@ public partial class DashboardViewModel : ViewModelBase
         if (localCards != null)
         {
             foreach (var c in localCards
-                .OrderByDescending(c => PlaytimeService.GetLastPlayedAt(c.Platform, c.EffectiveTitle))
+                .OrderByDescending(c => snap.LocalLastPlayed(c.Platform, c.EffectiveTitle))
                 .ThenBy(c => c.EffectiveTitle)
                 .Take(MaxLibraryGames))
             {
@@ -384,11 +387,11 @@ public partial class DashboardViewModel : ViewModelBase
         if (localCards != null)
         {
             foreach (var c in localCards.Where(c =>
-                PlaytimeService.GetTotalMinutes(c.Platform, c.EffectiveTitle) > 0
-                || PlaytimeService.GetCloudMinutes(c.Platform, c.EffectiveTitle) > 0))
+                snap.LocalMinutes(c.Platform, c.EffectiveTitle) > 0
+                || snap.CloudMinutes(c.Platform, c.EffectiveTitle) > 0))
             {
-                var localAt = PlaytimeService.GetLastPlayedAt(c.Platform, c.EffectiveTitle);
-                var cloudAt = PlaytimeService.GetCloudLastPlayedAt(c.Platform, c.EffectiveTitle);
+                var localAt = snap.LocalLastPlayed(c.Platform, c.EffectiveTitle);
+                var cloudAt = snap.CloudLastPlayed(c.Platform, c.EffectiveTitle);
                 var t = localAt >= cloudAt ? localAt : cloudAt;
                 if (t > lastLocalTime) { lastLocalTime = t; lastLocal = c; }
             }
@@ -401,7 +404,7 @@ public partial class DashboardViewModel : ViewModelBase
         DateTime lastActivityTime = DateTime.MinValue;
         {
             var libAndLocalKeys = BuildGameKeySet(library, localCards);
-            foreach (var (platform, title, minutes, lastPlayed) in PlaytimeService.GetAllCloudTotals()
+            foreach (var (platform, title, minutes, lastPlayed) in snap.CloudTotals
                 .Where(t => t.Minutes > 0 && !string.IsNullOrEmpty(t.LastPlayed)))
             {
                 if (libAndLocalKeys.Contains(

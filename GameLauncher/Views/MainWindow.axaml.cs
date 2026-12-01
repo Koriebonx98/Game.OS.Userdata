@@ -818,7 +818,7 @@ public partial class MainWindow : Window
 
     // ── Settings page navigation ──────────────────────────────────────────
     private static readonly string[] _settingsSections =
-        ["app", "account", "notifications", "emulator", "playtime", "downloads", "sync",
+        ["app", "account", "notifications", "emulator", "playtime", "downloads", "sync", "saves",
          "design", "customise", "media", "network", "controller", "browser",
          "system", "developer", "about"];
 
@@ -1545,9 +1545,7 @@ public partial class MainWindow : Window
         }
         _xinput.OnStartSelect = ToggleQuickMenuFromPad;
 
-        // Guide toggles the quick menu from anywhere (also over a running game). While PeerParty is
-        // running it keeps Guide for its own overlay, so Game OS needs Guide + Start (or Back).
-        _xinput.PeerPartyRunning = () => System.Diagnostics.Process.GetProcessesByName("peerparty").Length > 0;
+        // Guide toggles the quick menu from anywhere (also over a running game, split screen included).
         _xinput.OnGuide = ToggleQuickMenuFromPad;
 
         // Share button → Win+Alt+PrintScreen screenshot (Xbox app / Game Bar)

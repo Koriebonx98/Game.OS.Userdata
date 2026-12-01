@@ -2129,13 +2129,25 @@ public partial class GameDetailViewModel : ViewModelBase
     public bool IsSettingsTabDuring => SettingsTab == 2;
     public bool IsSettingsTabAfter  => SettingsTab == 3;
     public bool ShowOnlineSection => SettingsTab == 4 && !IsRom;
+    public bool ShowRomOnlineSection => SettingsTab == 4 && IsRom;
+    public string RomOnlineText => EmulatorLanService.IsSupported(SelectedRomEmulatorPath())
+        ? "Online play uses the Game.OS virtual LAN. When you host or join a room for this game, the emulator's network adapter is set to the virtual LAN before it launches. No relay, no extra setup."
+        : "This emulator has no LAN adapter setting Game.OS can change yet (Ryujinx and Yuzu-family emulators are set automatically). Start or join a room, then pick the Game.OS virtual adapter in the emulator's network settings.";
+    private string SelectedRomEmulatorPath()
+    {
+        var saved = GameSettingsService.Load(Title);
+        var e = string.IsNullOrWhiteSpace(saved.PreferredEmulatorName)
+            ? EmulatorSettingsService.Load(Platform)
+            : EmulatorSettingsService.LoadByName(Platform, saved.PreferredEmulatorName);
+        return e.EmulatorPath ?? "";
+    }
     public string SettingsTabTitle => SettingsTab switch
     {
         0 => "Game · launch file, files and folders",
         1 => "Before launch · runs before the game starts",
         2 => "During launch · runs alongside the game",
         3 => "After launch · runs when the game exits",
-        _ => IsRom ? "Online · not available for ROM games" : "Online · servers, other services and split screen",
+        _ => IsRom ? "Online · virtual LAN for emulators" : "Online · servers, other services and split screen",
     };
     partial void OnSettingsTabChanged(int value)
     {
@@ -2144,6 +2156,8 @@ public partial class GameDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsSettingsTabDuring));
         OnPropertyChanged(nameof(IsSettingsTabAfter));
         OnPropertyChanged(nameof(ShowOnlineSection));
+        OnPropertyChanged(nameof(ShowRomOnlineSection));
+        OnPropertyChanged(nameof(RomOnlineText));
         OnPropertyChanged(nameof(SettingsTabTitle));
     }
     [RelayCommand]
@@ -3207,14 +3221,15 @@ public partial class GameDetailViewModel : ViewModelBase
                     string emulatorFileName = Path.GetFileName(emuSettings.EmulatorPath) ?? "";
                     bool isSwitchRyujinx = IsSwitch
                         && emulatorFileName.StartsWith("ryujinx", StringComparison.OrdinalIgnoreCase);
-                    if (isSwitchRyujinx && Lfg?.IsVirtualLanFor(Title, Platform) == true)
+                    if (Lfg?.IsVirtualLanFor(Title, Platform) == true && EmulatorLanService.IsSupported(emuSettings.EmulatorPath))
                     {
+                        // Point the emulator at the virtual LAN adapter before it starts
                         string? lanId = Lfg.VirtualLanInterfaceId;
                         string error = "The Game.OS virtual network adapter could not be found.";
-                        if (lanId == null || !EmulatorLanService.TrySetRyujinxLanInterface(emuSettings.EmulatorPath, lanId, out error))
+                        if (lanId == null || !EmulatorLanService.TryApplyVirtualLan(emuSettings.EmulatorPath, lanId, out error))
                         {
                             SettingsStatus = LfgStatus = error;
-                            NotificationService.ShowDeveloperNotification("Ryujinx LAN setup failed", error);
+                            NotificationService.ShowDeveloperNotification("Emulator LAN setup failed", error);
                             return;
                         }
                     }
@@ -3374,13 +3389,14 @@ public partial class GameDetailViewModel : ViewModelBase
                     && exePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
                 if (viaPeerParty)
                 {
+                    PeerPartyService.PrepareHeadless();
                     psi.FileName = PeerPartyService.ExePath;
                     psi.Arguments = PeerPartyService.BuildArguments(saved, exePath, exeArgs);
                     psi.UseShellExecute = false;
                     psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";
                 }
                 else if (PeerPartyService.WantsWrap(saved))
-                    SettingsStatus = LfgStatus = "PeerParty is unavailable here (Windows builds only), so the game launched normally.";
+                    SettingsStatus = LfgStatus = "Other services and split screen need the Windows build, so the game launched normally.";
                 gameProc = System.Diagnostics.Process.Start(psi);
 
                 if (gameProc != null)
@@ -4755,13 +4771,6 @@ public partial class GameDetailViewModel : ViewModelBase
         await RefreshLfg();
     }
 
-    [RelayCommand]
-    private void OpenPeerParty()
-    {
-        PeerPartyService.TryLaunch(out var msg);
-        LfgStatus = msg;
-    }
-
     [RelayCommand] private System.Threading.Tasks.Task StartLfg()   => StartRoomAsync(false);
     [RelayCommand] private System.Threading.Tasks.Task StartGroup() => StartRoomAsync(true);
 
@@ -4852,6 +4861,45 @@ public partial class GameDetailViewModel : ViewModelBase
         Services.GameSettingsService.Save(gs);
         CustomSavePath = gs.CustomSavePath ?? "";
         LudusaviSyncStatus = HasCustomSavePath ? $"Custom save location set: {CustomSavePath}" : "Custom save location cleared.";
+    }
+
+    // ── Archive this game into a Game OS repack (.gosrepack) ──
+    [ObservableProperty] private bool   _isArchiving;
+    [ObservableProperty] private double _archiveProgress;
+    [ObservableProperty] private string _archiveStatus = "";
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task ArchiveToRepack()
+    {
+        if (IsArchiving) return;
+        string source;
+        if (IsRom)
+        {
+            var saved = Services.GameSettingsService.Load(Title);
+            source = !string.IsNullOrEmpty(saved.RomPath) ? saved.RomPath
+                   : _driveInstances.Count > 0 ? _driveInstances[Math.Clamp(SelectedDriveIndex, 0, _driveInstances.Count - 1)].ExecutablePath ?? "" : "";
+        }
+        else
+            source = _driveInstances.Count > 0 ? _driveInstances[Math.Clamp(SelectedDriveIndex, 0, _driveInstances.Count - 1)].FolderPath ?? "" : "";
+        if (string.IsNullOrEmpty(source) || !(Directory.Exists(source) || File.Exists(source)))
+        {
+            ArchiveStatus = "Nothing installed to archive for this game.";
+            return;
+        }
+        string dest = Services.GameOsRepackService.DefaultDestination(source, Title);
+        IsArchiving = true; ArchiveProgress = 0; ArchiveStatus = "Archiving…";
+        try
+        {
+            var progress = new Progress<double>(p => ArchiveProgress = p);
+            await Services.GameOsRepackService.CreateAsync(source, Title, dest, progress);
+            ArchiveStatus = "✓ Saved " + dest + " — it now shows as Ready to Install.";
+        }
+        catch (Exception ex)
+        {
+            Services.DevLogService.Log($"[GameOsRepack] {source}: {ex}");
+            ArchiveStatus = "Archive failed: " + ex.Message;
+        }
+        finally { IsArchiving = false; }
     }
 
     [RelayCommand] private void MenuChooseSaveFolder() => BrowseCustomSaveRequested?.Invoke(true,  p => SaveCustomSavePath(p));

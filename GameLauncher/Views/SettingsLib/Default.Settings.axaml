@@ -81,6 +81,13 @@
                         <TextBlock Text="Downloads" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <Button Classes="settings-nav-item" Classes.active="{Binding IsSavesSection}"
+                        HorizontalAlignment="Stretch" Command="{Binding SelectSectionCommand}" CommandParameter="saves">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="💾" FontSize="15" Width="20" TextAlignment="Center" VerticalAlignment="Center"/>
+                        <TextBlock Text="Save Manager" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
                 <Button Classes="settings-nav-item" Classes.active="{Binding IsSyncSection}"
                         HorizontalAlignment="Stretch" Command="{Binding SelectSectionCommand}" CommandParameter="sync">
                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -1911,6 +1918,35 @@
                                    VerticalAlignment="Center"
                                    IsVisible="{Binding IsSaveSuccess}"/>
                     </StackPanel>
+                </StackPanel>
+
+                <!-- ── Save Manager ── -->
+                <StackPanel IsVisible="{Binding IsSavesSection}" Spacing="0">
+                    <TextBlock Text="Save Manager" Classes="page-title" Margin="0,0,0,4"/>
+                    <TextBlock Text="Back up or restore the saves of any game in your library. Use the D-pad and A to pick a game."
+                               Classes="page-subtitle" Margin="0,0,0,16"/>
+                    <TextBox Text="{Binding SaveSearch}" Watermark="Search games" Margin="0,0,0,12"
+                             Background="#0d1117" Foreground="White" BorderBrush="#30363d" CornerRadius="6" Padding="10,8"/>
+                    <ItemsControl ItemsSource="{Binding SaveRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#161b22" CornerRadius="10" Padding="16,10" Margin="0,0,0,8">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Platform}" FontSize="11" Foreground="#8b949e"/>
+                                            <TextBlock Text="{Binding Status}" FontSize="11" Foreground="#58a6ff"
+                                                       IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="btn-secondary" Margin="8,0" MinHeight="44"
+                                                Command="{Binding BackupCommand}" IsEnabled="{Binding !Busy}" Content="☁  Backup"/>
+                                        <Button Grid.Column="2" Classes="btn-secondary" MinHeight="44"
+                                                Command="{Binding RestoreCommand}" IsEnabled="{Binding !Busy}" Content="↙  Restore"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
 
                 <!-- ── Downloads ── -->

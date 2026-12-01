@@ -1043,6 +1043,30 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- ── Archive into a Game OS repack ── -->
+                        <Border Background="#21262d" CornerRadius="8" Padding="16,12"
+                                IsVisible="{Binding IsSettingsTabGame}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="📦  Archive to Game OS repack" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                                <TextBlock Text="Packs this game's folder or ROM into a fast, Game OS-only repack (.gosrepack) in your Repacks folder. Install it later like any repack."
+                                           FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                                <Button Classes="btn-secondary" Command="{Binding ArchiveToRepackCommand}"
+                                        IsEnabled="{Binding !IsArchiving}" Content="📦  Create repack"/>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding ArchiveProgress}" IsVisible="{Binding IsArchiving}"/>
+                                <TextBlock Text="{Binding ArchiveStatus}" FontSize="11" Foreground="#58a6ff" TextWrapping="Wrap"
+                                           IsVisible="{Binding ArchiveStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ── Online (ROM games: emulator virtual LAN) ── -->
+                        <Border Background="#21262d" CornerRadius="8" Padding="16,12"
+                                IsVisible="{Binding ShowRomOnlineSection}">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="🌐  Virtual LAN" FontSize="13" FontWeight="Bold" Foreground="#d29922"/>
+                                <TextBlock Text="{Binding RomOnlineText}" FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- ── Online (PC games only) ── -->
                         <Border Background="#21262d" CornerRadius="8" Padding="16,12"
                                 IsVisible="{Binding ShowOnlineSection}">
@@ -1088,8 +1112,8 @@
                                 <Border Height="1" Background="#30363d" Margin="0,6"/>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel Spacing="2">
-                                        <TextBlock Text="🌐  Other services (PeerParty)" FontSize="13" FontWeight="Bold" Foreground="White"/>
-                                        <TextBlock Text="Launches the game through PeerParty so Steam/Epic/EOS lobbies and LAN games find each other over the Game OS virtual LAN. Windows only."
+                                        <TextBlock Text="🌐  Other services" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                                        <TextBlock Text="Lets the game\'s online services work: Game OS launches it with the online helper so Steam/Epic/EOS lobbies and LAN games find each other over the Game OS virtual LAN. Windows only."
                                                    FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding OtherServicesEnabled}" OnContent="On" OffContent="Off"/>
@@ -1099,7 +1123,7 @@
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel Spacing="2">
                                         <TextBlock Text="🎮  Split screen (test)" FontSize="13" FontWeight="Bold" Foreground="White"/>
-                                        <TextBlock Text="Runs several copies of the game on one PC through PeerParty. Choose the layout, monitor and what each player uses."
+                                        <TextBlock Text="Runs several copies of the game on one PC. Choose the layout, monitor and what each player uses."
                                                    FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding SplitEnabled}" OnContent="On" OffContent="Off"/>

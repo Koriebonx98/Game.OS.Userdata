@@ -1898,10 +1898,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 StartOfflineReconnectTimer();
         }
 
-        var localCards = GetDashboardCards();
-
-        DevLogService.Log($"[MainViewModel] Local game cards found: {localCards.Count}. Loading child view models…");
-        DashboardVm.Load(profile, library, achievements, localCards);
+        // Card/playtime preparation runs off the UI thread; the dashboard is populated once it is ready
+        // (a newer scheduled reload supersedes this one).
+        DevLogService.Log("[MainViewModel] Loading child view models…");
+        ScheduleDashboardReload(0);
         LibraryVm.Load(library);
         StoreVm.Load(GameCatalog.Store, library, profile, _client, isAdmin);
         ProfileVm.Load(profile, library, achievements, isAdmin);
@@ -2558,23 +2558,30 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         ScheduleDashboardReload();
     }
 
-    private int _dashboardReloadPending;
+    private CancellationTokenSource? _dashboardReloadCts;
 
     /// <summary>
-    /// Coalesces bursts of dashboard refresh requests (scanner, cloud playtime, enrichment)
-    /// into a single Load on the UI thread, avoiding repeated multi-second rebuilds.
+    /// Coalesces bursts of dashboard refresh requests (scanner, cloud playtime, enrichment).
+    /// Each request supersedes the previous one (trailing-edge debounce), so a stream of scanner
+    /// updates results in a single rebuild that reflects all of them; stale rebuilds are dropped.
+    /// Card collection is prepared off the UI thread; only the Load itself runs on the UI thread.
     /// </summary>
-    private void ScheduleDashboardReload()
+    private void ScheduleDashboardReload(int delayMs = 750)
     {
-        if (System.Threading.Interlocked.Exchange(ref _dashboardReloadPending, 1) == 1) return;
+        var cts = new CancellationTokenSource();
+        Interlocked.Exchange(ref _dashboardReloadCts, cts)?.Cancel();
+        var ct = cts.Token;
         _ = Task.Run(async () =>
         {
-            await Task.Delay(750).ConfigureAwait(false);
-            System.Threading.Interlocked.Exchange(ref _dashboardReloadPending, 0);
+            try { if (delayMs > 0) await Task.Delay(delayMs, ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return; }
             var cards = GetDashboardCards();
+            if (ct.IsCancellationRequested) return;
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                DashboardVm.Load(_profile, _library, _achievements, cards),
-                Avalonia.Threading.DispatcherPriority.Background);
+            {
+                if (!ct.IsCancellationRequested)
+                    DashboardVm.Load(_profile, _library, _achievements, cards);
+            }, Avalonia.Threading.DispatcherPriority.Background);
         });
     }
 
@@ -4655,6 +4662,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             // Re-apply Steam cached games so they are never lost on reconnect.
             ReapplySteamCachedGames(games);
 
+            // Prepare dashboard cards here (background thread) so the UI thread only applies them.
+            var preparedCards = GetDashboardCards();
             // Update in-memory state and save fresh cache on UI thread
             var capturedProfile = profile;
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -4664,8 +4673,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 _achievements = achievements;
                 IsOfflineMode = false;
 
-                var localCards = GetDashboardCards();
-                DashboardVm.Load(_profile, _library, _achievements, localCards);
+                DashboardVm.Load(_profile, _library, _achievements, preparedCards);
                 LibraryVm.Load(_library);
                 StoreVm.Load(GameCatalog.Store, _library, _profile, _client, _client.IsAdmin);
                 ProfileVm.Load(_profile, _library, _achievements, _client.IsAdmin);

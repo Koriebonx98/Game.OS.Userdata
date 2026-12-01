@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -8,6 +9,68 @@ namespace GameLauncher.Services
     /// <summary>Points emulator LAN play at the Game.OS virtual LAN adapter so room members find each other.</summary>
     public static class EmulatorLanService
     {
+        /// <summary>True for emulators whose LAN adapter Game.OS can set before launch (Ryujinx/Ryubing, Yuzu family).</summary>
+        public static bool IsSupported(string emulatorPath) => Kind(emulatorPath) != null;
+
+        private static string? Kind(string emulatorPath)
+        {
+            string n = Path.GetFileNameWithoutExtension(emulatorPath ?? "").ToLowerInvariant();
+            if (n.StartsWith("ryujinx") || n.StartsWith("ryubing")) return "ryujinx";
+            if (n.StartsWith("yuzu") || n.StartsWith("eden") || n.StartsWith("suyu") || n.StartsWith("sudachi") || n.StartsWith("citron")) return "yuzu";
+            return null;
+        }
+
+        /// <summary>Points the emulator at the virtual LAN adapter. Returns true (with no error) when the emulator has no LAN setting to change.</summary>
+        public static bool TryApplyVirtualLan(string emulatorPath, string interfaceId, out string error)
+        {
+            error = "";
+            switch (Kind(emulatorPath))
+            {
+                case "ryujinx": return TrySetRyujinxLanInterface(emulatorPath, interfaceId, out error);
+                case "yuzu": return TrySetYuzuNetworkInterface(emulatorPath, interfaceId, out error);
+                default: return true;
+            }
+        }
+
+        /// <summary>Sets Yuzu-family "network_interface" (adapter name) in qt-config.ini, portable "user" folder first, then AppData.</summary>
+        private static bool TrySetYuzuNetworkInterface(string emulatorPath, string interfaceId, out string error)
+        {
+            error = "";
+            try
+            {
+                string? name = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                    .FirstOrDefault(n => n.Id == interfaceId)?.Name;
+                if (name == null) { error = "The Game.OS virtual network adapter could not be found."; return false; }
+                string dir = Path.GetDirectoryName(emulatorPath) ?? "";
+                string emu = Path.GetFileNameWithoutExtension(emulatorPath);
+                var candidates = new[]
+                {
+                    Path.Combine(dir, "user", "config", "qt-config.ini"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), emu, "config", "qt-config.ini"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "yuzu", "config", "qt-config.ini"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "eden", "config", "qt-config.ini"),
+                };
+                string? file = candidates.FirstOrDefault(File.Exists);
+                if (file == null) { error = emu + " qt-config.ini not found. Open the emulator once, then try again."; return false; }
+                var lines = File.ReadAllLines(file).ToList();
+                int svc = lines.FindIndex(l => l.Trim().Equals("[Services]", StringComparison.OrdinalIgnoreCase));
+                if (svc < 0) { lines.Add("[Services]"); svc = lines.Count - 1; }
+                int end = lines.FindIndex(svc + 1, l => l.TrimStart().StartsWith("["));
+                if (end < 0) end = lines.Count;
+                                for (int i = end - 1; i > svc; i--)
+                    if (lines[i].StartsWith("network_interface")) lines.RemoveAt(i);
+                lines.InsertRange(svc + 1, new[] { "network_interface\\default=false", "network_interface=" + name });
+                File.WriteAllLines(file, lines);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = "Could not configure the emulator: " + ex.Message;
+                DevLogService.Log("[EmulatorLan] " + error);
+                return false;
+            }
+        }
+
         /// <summary>Sets Ryujinx's "multiplayer_lan_interface_id" in its Config.json (portable folder first, then AppData).</summary>
         public static bool TrySetRyujinxLanInterface(string emulatorPath, string interfaceId, out string error)
         {
