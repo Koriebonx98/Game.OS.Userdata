@@ -4,7 +4,7 @@
         x:Class="GameLauncher.Views.IntroWindow"
         Title=""
         Background="Black"
-        WindowState="Maximized"
+        WindowState="FullScreen"
         SystemDecorations="None"
         CanResize="False"
         Topmost="True"

@@ -914,6 +914,23 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Offline account activation -->
+                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20"
+                            IsVisible="{Binding IsLocalAccount}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Activate your account" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="This is an offline account stored on this PC. Activate it to create your Game.OS account; your local library and playtime are synced to it. If the username is taken you'll be asked to pick another."
+                                       FontSize="12" Foreground="#8b949e" TextWrapping="Wrap"/>
+                            <TextBox Text="{Binding ActivateUsername}" Watermark="Username"/>
+                            <TextBox Text="{Binding ActivateEmail}" Watermark="Email"/>
+                            <TextBox Text="{Binding ActivatePassword}" PasswordChar="●" Watermark="Password (8+ characters)"/>
+                            <TextBox Text="{Binding ActivateConfirm}" PasswordChar="●" Watermark="Confirm password"/>
+                            <TextBlock Text="{Binding ActivateStatus}" FontSize="12" Foreground="#d29922" TextWrapping="Wrap"/>
+                            <Button Content="Activate and sync" Classes="btn-primary" HorizontalAlignment="Left"
+                                    Command="{Binding ActivateAccountCommand}" IsEnabled="{Binding !IsActivating}"/>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Placeholder actions card -->
                     <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
                         <StackPanel Spacing="16">

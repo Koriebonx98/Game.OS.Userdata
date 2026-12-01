@@ -41,12 +41,9 @@ public partial class LoginViewModel : ViewModelBase
     private List<string> FocusOrder()
     {
         var l = new List<string>();
-        if (ShowRegister) l.AddRange(new[] { "user", "email", "pass", "confirm", "submit", "toggle" });
-        else
-        {
-            if (SavedAccounts.Count > 0) l.Add("accounts");
-            l.AddRange(new[] { "user", "pass", "remember", "submit", "toggle" });
-        }
+        if (IsPickerVisible) { l.Add("accounts"); return l; }
+        if (ShowRegister) l.AddRange(new[] { "user", "email", "pass", "confirm", "submit", "offline", "toggle" });
+        else l.AddRange(new[] { "user", "pass", "remember", "submit", "offline", "toggle" });
         return l;
     }
 
@@ -55,6 +52,21 @@ public partial class LoginViewModel : ViewModelBase
     {
         if (Keyboard.IsOpen) return Keyboard.HandleKey(name);
         if (IsLoading) return true;
+        if (IsPickerVisible)
+        {
+            switch (name)
+            {
+                case "Left": case "Right":
+                    FocusId = "accounts";
+                    SelectedAccountIndex = Math.Clamp(SelectedAccountIndex, 0, Math.Max(0, Tiles.Count - 1));
+                    SelectedAccountIndex = (SelectedAccountIndex + (name == "Right" ? 1 : -1) + Tiles.Count) % Tiles.Count;
+                    return true;
+                case "A": FocusId = "accounts"; Activate("accounts"); return true;
+                case "Y": ShowAccountForm = true; if (!ShowRegister) ToggleFormCommand.Execute(null); FocusId = "user"; return true;
+                case "Up": case "Down": FocusId = "accounts"; return true;
+            }
+            return name is "X" or "B";
+        }
         var order = FocusOrder();
         int idx = order.IndexOf(FocusId);
         switch (name)
@@ -67,20 +79,62 @@ public partial class LoginViewModel : ViewModelBase
                 if (idx < 0) { FocusId = order[0]; return true; }
                 Activate(FocusId);
                 return true;
+            case "B":
+                if (HasAccountTiles) { BackToAccounts(); }
+                return true;
             case "Y": ToggleFormCommand.Execute(null); FocusId = "user"; return true;
         }
-        if (FocusId == "accounts" && name is "Left" or "Right" && SavedAccounts.Count > 0)
-        {
-            SelectedAccountIndex = (SelectedAccountIndex + (name == "Right" ? 1 : -1) + SavedAccounts.Count) % SavedAccounts.Count;
-            return true;
-        }
-        return name is "Left" or "Right" or "X" or "B";
+        return name is "Left" or "Right" or "X";
     }
 
-    [NotifyPropertyChangedFor(nameof(SelectedAccountName))]
+    private void BackToAccounts()
+    {
+        ShowAccountForm = false;
+        ShowRegister = false;
+        ErrorMessage = "";
+        FocusId = "accounts";
+    }
+
+    /// <summary>True when there is at least one saved or offline account to pick from.</summary>
+    public bool HasAccountTiles => SavedAccounts.Count + OfflineCachedProfiles.Count > 0;
+
+    /// <summary>True once the user chose the "Add account" tile (reveals the sign-in / register form).</summary>
+    [NotifyPropertyChangedFor(nameof(IsPickerVisible), nameof(IsFormVisible))]
+    [ObservableProperty] private bool _showAccountForm;
+
+    /// <summary>"Who's playing?" tile row is shown.</summary>
+    public bool IsPickerVisible => HasAccountTiles && !ShowAccountForm;
+    public bool IsFormVisible => !IsPickerVisible;
+
+    /// <summary>Tiles for saved accounts, offline profiles, then the trailing "Add account" tile.</summary>
+    public ObservableCollection<AccountTile> Tiles { get; } = new();
+
+    private void RebuildTiles()
+    {
+        Tiles.Clear();
+        foreach (var s in SavedAccounts)
+            Tiles.Add(new AccountTile { Name = s.Username, Color = s.AvatarColor, Session = s });
+        foreach (var o in OfflineCachedProfiles)
+            Tiles.Add(new AccountTile { Name = o, Color = "#5a3a12", IsOffline = true });
+        Tiles.Add(new AccountTile { Name = "Add account", Color = "#30363d", IsAdd = true });
+        if (SelectedAccountIndex >= Tiles.Count) SelectedAccountIndex = 0;
+        UpdateTileSelection();
+        OnPropertyChanged(nameof(HasAccountTiles));
+        OnPropertyChanged(nameof(IsPickerVisible));
+        OnPropertyChanged(nameof(IsFormVisible));
+        OnPropertyChanged(nameof(SelectedAccountName));
+    }
+
+    private void UpdateTileSelection()
+    {
+        for (int i = 0; i < Tiles.Count; i++) Tiles[i].IsSelected = i == SelectedAccountIndex;
+    }
+
+    partial void OnSelectedAccountIndexChanged(int value) => UpdateTileSelection();
+
     [ObservableProperty] private int _selectedAccountIndex;
     public string SelectedAccountName =>
-        SavedAccounts.Count == 0 ? "" : $"◀  {SavedAccounts[Math.Clamp(SelectedAccountIndex, 0, SavedAccounts.Count - 1)].Username}  ▶  (A to sign in)";
+        Tiles.Count == 0 ? "" : Tiles[Math.Clamp(SelectedAccountIndex, 0, Tiles.Count - 1)].Name;
 
     private void Activate(string id)
     {
@@ -92,12 +146,30 @@ public partial class LoginViewModel : ViewModelBase
             case "confirm": OpenKeyboard("Confirm password", ConfirmPassword, t => ConfirmPassword = t, true); break;
             case "remember": RememberMe = !RememberMe; break;
             case "submit": if (ShowRegister) RegisterCommand.Execute(null); else SignInCommand.Execute(null); break;
+            case "offline": CreateOfflineAccountCommand.Execute(null); break;
             case "toggle": ToggleFormCommand.Execute(null); FocusId = "user"; break;
             case "accounts":
-                if (SavedAccounts.Count > 0)
-                    QuickLoginCommand.Execute(SavedAccounts[Math.Clamp(SelectedAccountIndex, 0, SavedAccounts.Count - 1)]);
+                if (Tiles.Count == 0) break;
+                var tile = Tiles[Math.Clamp(SelectedAccountIndex, 0, Tiles.Count - 1)];
+                ActivateTile(tile);
                 break;
         }
+    }
+
+    /// <summary>Activates a tile: saved -> quick login, offline -> offline quick login, add -> show form.</summary>
+    public void ActivateTile(AccountTile? tile)
+    {
+        if (tile == null) return;
+        if (tile.IsAdd) { ShowAccountForm = true; FocusId = "user"; }
+        else if (tile.IsOffline) QuickLoginOfflineCommand.Execute(tile.Name);
+        else QuickLoginCommand.Execute(tile.Session);
+    }
+
+    [RelayCommand]
+    private void ActivateAccountTile(AccountTile? tile)
+    {
+        SelectedAccountIndex = Math.Max(0, Tiles.IndexOf(tile!));
+        ActivateTile(tile);
     }
 
     private void OpenKeyboard(string title, string initial, Action<string> set, bool masked)
@@ -140,6 +212,8 @@ public partial class LoginViewModel : ViewModelBase
         _client       = client;
         _cache        = cache;
         _offlineCache = offlineCache;
+        SavedAccounts.CollectionChanged += (_, _) => RebuildTiles();
+        OfflineCachedProfiles.CollectionChanged += (_, _) => RebuildTiles();
         RefreshSavedAccounts();
         RefreshOfflineCachedProfiles();
     }
@@ -151,6 +225,7 @@ public partial class LoginViewModel : ViewModelBase
     /// </summary>
     public void RefreshForAccountSwitch()
     {
+        ShowAccountForm = false;
         RefreshSavedAccounts();
         RefreshOfflineCachedProfiles();
     }
@@ -187,7 +262,7 @@ public partial class LoginViewModel : ViewModelBase
                 DevLogService.Log($"[AutoLogin] Instant start from cache for '{username}' — refreshing online in background.");
                 EnrichGames(cachedFast.Games);
                 OnLoginSuccess?.Invoke(cachedFast.Profile, cachedFast.Games, cachedFast.Achievements, true);
-                OnCachedAutoLogin();
+                if (!LocalAccountService.IsLocal(username)) OnCachedAutoLogin();
                 return;
             }
         }
@@ -398,6 +473,19 @@ public partial class LoginViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Creates a local-only account (no email/password); it can be activated later in Settings.</summary>
+    [RelayCommand]
+    private async System.Threading.Tasks.Task CreateOfflineAccountAsync()
+    {
+        string? error = LocalAccountService.Create(Username, _offlineCache,
+            SavedAccounts.Select(a => a.Username).Concat(_offlineCache.EnumerateAllCachedUsers()));
+        if (error != null) { ErrorMessage = error; return; }
+        string name = Username.Trim();
+        ErrorMessage = "";
+        Password = "";
+        await QuickLoginOffline(name);
+    }
+
     [RelayCommand]
     private void ToggleForm()
     {
@@ -578,3 +666,15 @@ public partial class LoginViewModel : ViewModelBase
     }
 }
 
+public partial class AccountTile : ObservableObject
+{
+    public string Name { get; init; } = "";
+    public string Initial => Name.Length > 0 ? Name[..1].ToUpperInvariant() : "?";
+    public string Color { get; init; } = "#1e90ff";
+    public bool IsAdd { get; init; }
+    public bool IsOffline { get; init; }
+    public bool IsOnline => !IsAdd && !IsOffline;
+    public bool IsAccount => !IsAdd;
+    public SavedSession? Session { get; init; }
+    [ObservableProperty] private bool _isSelected;
+}

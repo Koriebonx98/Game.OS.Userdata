@@ -954,6 +954,30 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnAccountUsernameChanged(string value) =>
         OnPropertyChanged(nameof(AccountAvatarInitial));
 
+    // ── Offline account activation ─────────────────────────────────────────
+    [ObservableProperty] private bool   _isLocalAccount;
+    [ObservableProperty] private string _activateUsername = "";
+    [ObservableProperty] private string _activateEmail = "";
+    [ObservableProperty] private string _activatePassword = "";
+    [ObservableProperty] private string _activateConfirm = "";
+    [ObservableProperty] private string _activateStatus = "";
+    [ObservableProperty] private bool   _isActivating;
+
+    /// <summary>Wired by MainViewModel: (username, email, password) → error message, or null on success.</summary>
+    public Func<string, string, string, Task<string?>>? ActivateAccountAction { get; set; }
+
+    [RelayCommand]
+    private async Task ActivateAccount()
+    {
+        if (ActivateAccountAction == null || IsActivating) return;
+        if (ActivatePassword != ActivateConfirm) { ActivateStatus = "Passwords do not match."; return; }
+        IsActivating = true;
+        ActivateStatus = "Activating and syncing your local data…";
+        try { ActivateStatus = await ActivateAccountAction(ActivateUsername, ActivateEmail, ActivatePassword) ?? ""; }
+        finally { IsActivating = false; }
+        if (ActivateStatus.Length == 0) { ActivatePassword = ActivateConfirm = ""; }
+    }
+
     /// <summary>
     /// Populates the Account section with data from the logged-in user's profile.
     /// Called by MainViewModel after a successful login.
@@ -961,6 +985,8 @@ public partial class SettingsViewModel : ViewModelBase
     public void LoadAccount(UserProfile profile, List<Game> library)
     {
         AccountUsername   = profile.Username;
+        IsLocalAccount    = Services.LocalAccountService.IsLocal(profile.Username);
+        if (IsLocalAccount) { ActivateUsername = profile.Username; ActivateStatus = ""; }
         AccountEmail      = !string.IsNullOrEmpty(profile.Email) ? profile.Email : "—";
         AccountGamesCount = library.Count;
         if (DateTime.TryParse(profile.CreatedAt, System.Globalization.CultureInfo.InvariantCulture,

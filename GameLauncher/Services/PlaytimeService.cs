@@ -778,14 +778,7 @@ namespace GameLauncher.Services
         /// <summary>Returns total minutes played for a given game (persisted sessions only).</summary>
         public static int GetTotalMinutes(string platform, string title)
         {
-            try
-            {
-                return LoadSessionsShared()
-                    .Where(s => !s.IsCheckpoint &&
-                                string.Equals(s.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
-                                string.Equals(s.Title,    title,    StringComparison.OrdinalIgnoreCase))
-                    .Sum(s => s.Minutes);
-            }
+            try { return SessionIndex().TryGetValue(MakeKey(platform, title), out var v) ? v.Minutes : 0; }
             catch { return 0; }
         }
 
@@ -854,19 +847,7 @@ namespace GameLauncher.Services
         /// </summary>
         public static DateTime GetLastPlayedAt(string platform, string title)
         {
-            try
-            {
-                var latest = LoadSessions()
-                    .Where(s => !s.IsCheckpoint &&
-                                string.Equals(s.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
-                                string.Equals(s.Title,    title,    StringComparison.OrdinalIgnoreCase) &&
-                                !string.IsNullOrEmpty(s.EndedAt))
-                    .Select(s => DateTime.TryParse(s.EndedAt, null,
-                        System.Globalization.DateTimeStyles.RoundtripKind, out var dt) ? dt : DateTime.MinValue)
-                    .DefaultIfEmpty(DateTime.MinValue)
-                    .Max();
-                return latest;
-            }
+            try { return SessionIndex().TryGetValue(MakeKey(platform, title), out var v) ? v.LastPlayed : DateTime.MinValue; }
             catch { return DateTime.MinValue; }
         }
 
@@ -995,6 +976,32 @@ namespace GameLauncher.Services
                         JsonSerializer.Serialize(sessions, _jsonOpts));
             }
             catch { /* best-effort */ }
+        }
+
+        private static Dictionary<string, (int Minutes, DateTime LastPlayed)>? _sessionIndex;
+        private static List<PlaySession>? _sessionIndexSource;
+
+        /// <summary>Per-game totals built once per sessions.json version, so dashboard/library loads are O(1) per game.</summary>
+        private static Dictionary<string, (int Minutes, DateTime LastPlayed)> SessionIndex()
+        {
+            var sessions = LoadSessionsShared();
+            lock (_sessionsCacheLock)
+            {
+                if (_sessionIndex != null && ReferenceEquals(_sessionIndexSource, sessions)) return _sessionIndex;
+                var index = new Dictionary<string, (int Minutes, DateTime LastPlayed)>(StringComparer.Ordinal);
+                foreach (var se in sessions)
+                {
+                    if (se.IsCheckpoint) continue;
+                    string key = MakeKey(se.Platform, se.Title);
+                    index.TryGetValue(key, out var cur);
+                    var end = !string.IsNullOrEmpty(se.EndedAt)
+                        && DateTime.TryParse(se.EndedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt)
+                        ? dt : DateTime.MinValue;
+                    index[key] = (cur.Minutes + se.Minutes, end > cur.LastPlayed ? end : cur.LastPlayed);
+                }
+                _sessionIndexSource = sessions;
+                return _sessionIndex = index;
+            }
         }
 
         private static readonly object _sessionsCacheLock = new();

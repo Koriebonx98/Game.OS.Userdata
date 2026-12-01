@@ -42,9 +42,39 @@ class Program
     private const string Koriebonx98ExpectedHash =
         "98df8a71e3a4ad953895182c2dfd793327959b46311692d8f26aeac935822db4";
 
+    static bool TestLocalAccounts()
+    {
+        Section("Offline (local) accounts");
+        string tmp = Path.Combine(Path.GetTempPath(), "gameos-local-" + Guid.NewGuid().ToString("N"));
+        Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", tmp);
+        LocalAccountService.Root = Path.Combine(tmp, "GameOS");
+        var cache = new OfflineDataCacheService();
+        try
+        {
+            bool ok = LocalAccountService.Create("Player One", cache, Array.Empty<string>()) != null
+                && LocalAccountService.Create("ab", cache, Array.Empty<string>()) != null;
+            ok &= LocalAccountService.Create("Player1", cache, Array.Empty<string>()) == null
+                && LocalAccountService.IsLocal("player1")
+                && cache.Load("Player1")?.Profile?.Username == "Player1";
+            ok &= LocalAccountService.Create("PLAYER1", cache, Array.Empty<string>()) != null
+                && LocalAccountService.Create("Taken", cache, new[] { "taken" }) != null;
+            string data = Path.Combine(tmp, "Data");
+            Directory.CreateDirectory(Path.Combine(data, "Player1"));
+            File.WriteAllText(Path.Combine(data, "Player1", "x.txt"), "1");
+            LocalAccountService.RenameData("Player1", "Final", data);
+            ok &= File.Exists(Path.Combine(data, "Final", "x.txt")) && !Directory.Exists(Path.Combine(data, "Player1"));
+            LocalAccountService.Remove("Player1");
+            ok &= !LocalAccountService.IsLocal("Player1");
+            Pass(ok, "validates names, rejects duplicates, moves local data on rename and forgets activated accounts");
+            return ok;
+        }
+        finally { try { Directory.Delete(tmp, true); } catch { } }
+    }
+
     static async Task<int> Main(string[] args)
     {
         if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan() & TestPeerPartyArguments()) ? 0 : 1;
+        if (args.Contains("--local-account-tests")) return TestLocalAccounts() ? 0 : 1;
         if (args.Contains("--room-tests")) return TestRoomConnections() ? 0 : 1;
         Banner();
         bool allPassed = true;
