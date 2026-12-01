@@ -35,13 +35,29 @@ namespace GameLauncher.Services
                 if (File.Exists(path))
                 {
                     var json = File.ReadAllText(path);
-                    return JsonSerializer.Deserialize<GameSettings>(json)
+                    var loaded = JsonSerializer.Deserialize<GameSettings>(json)
                            ?? new GameSettings { GameTitle = gameTitle };
+                    MigrateModClient(loaded);
+                    return loaded;
                 }
             }
             catch { /* best-effort */ }
 
             return new GameSettings { GameTitle = gameTitle };
+        }
+
+        /// <summary>Moves a legacy mod-client server file into the saved servers list (the mod client itself is gone).</summary>
+        internal static void MigrateModClient(GameSettings s)
+        {
+            var mc = s.ModClient;
+            if (mc == null) return;
+            if (!string.IsNullOrWhiteSpace(mc.ServerFile) && s.Servers.Count == 0)
+                s.Servers.Add(new GameServerEntry
+                {
+                    Name = string.IsNullOrWhiteSpace(mc.Name) ? "Server" : mc.Name,
+                    Enabled = mc.AutoStartServer, File = mc.ServerFile, Args = mc.ServerArgs ?? "", Port = mc.ServerPort,
+                });
+            s.ModClient = null;
         }
 
         /// <summary>Persists the given settings to disk.</summary>

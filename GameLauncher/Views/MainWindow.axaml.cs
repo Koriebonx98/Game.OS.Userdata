@@ -1535,17 +1535,20 @@ public partial class MainWindow : Window
             return WindowState == WindowState.Minimized || !IsActive;
         };
 
-        _xinput.OnStartSelect = () =>
+        void ToggleQuickMenuFromPad()
         {
             if (_boundVm == null) return;
             if (_quickMenuWindow?.IsVisible == true) { _quickMenuWindow.Hide(); return; }
             bool otherAppOnTop = _boundVm.DetailVm.IsGameRunning || WindowState == WindowState.Minimized || !IsActive;
             if (otherAppOnTop) OpenGlobalQuickMenu();
             else _boundVm.ToggleQuickMenu();
-        };
+        }
+        _xinput.OnStartSelect = ToggleQuickMenuFromPad;
 
-        // The Guide button no longer opens the menu: Start + Select is the single shortcut.
-        _xinput.OnGuide = null;
+        // Guide toggles the quick menu from anywhere (also over a running game). While PeerParty is
+        // running it keeps Guide for its own overlay, so Game OS needs Guide + Start (or Back).
+        _xinput.PeerPartyRunning = () => System.Diagnostics.Process.GetProcessesByName("peerparty").Length > 0;
+        _xinput.OnGuide = ToggleQuickMenuFromPad;
 
         // Share button → Win+Alt+PrintScreen screenshot (Xbox app / Game Bar)
         _xinput.OnShare = () =>

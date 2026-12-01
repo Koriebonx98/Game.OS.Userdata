@@ -775,18 +775,10 @@ public partial class GameDetailViewModel : ViewModelBase
         });
     }
 
-    /// <summary>Downloads the shared connection recipe for this game's mod client so Play can use it.</summary>
-    private void PrefetchCommunityFix()
-    {
-        string game = Title, exe = Services.GameSettingsService.Load(Title).ModClient?.ClientExe ?? "";
-        if (exe.Length > 0) _ = Services.GameFixService.PrefetchAsync(game, exe);
-    }
-
     private void RefreshCompatVotes()
     {
         ShowCompatVotes = !IsPcPlatformName(Platform);
         LoadRemoteCompatVotes();
-        PrefetchCommunityFix();
         var votes = new Dictionary<string, string>(_remoteCompatVotes, StringComparer.OrdinalIgnoreCase);
         foreach (var kv in Services.GameReviewService.LoadCompatVotes(Platform, Title)) votes[kv.Key] = kv.Value;
         CompatGreen = votes.Values.Count(v => v == "green");
@@ -1763,11 +1755,10 @@ public partial class GameDetailViewModel : ViewModelBase
         catch (Exception ex) { DevLogService.Log($"[LaunchGame] Steam launch failed for AppId {_steamAppId}: {ex.Message}"); return false; }
     }
 
-    /// <summary>True when the user already set this game up in Game Settings (exe, ROM, mod client or launch entries).</summary>
+    /// <summary>True when the user already set this game up in Game Settings (exe, ROM or launch entries).</summary>
     private static bool HasGameSettingsSetup(GameSettings saved) =>
         !string.IsNullOrEmpty(saved.ExePath) && File.Exists(saved.ExePath)
         || !string.IsNullOrEmpty(saved.RomPath) && File.Exists(saved.RomPath)
-        || saved.ModClient is { Enabled: true } mc && !string.IsNullOrWhiteSpace(mc.ClientExe)
         || saved.PreLaunch.Any(e => e.Enabled) || saved.DuringLaunch.Any(e => e.Enabled);
 
     [RelayCommand]
@@ -1786,7 +1777,6 @@ public partial class GameDetailViewModel : ViewModelBase
             if (!string.IsNullOrEmpty(saved.RomPath) && File.Exists(saved.RomPath)) return false;
             return !(_driveInstances.Count > 0 && !string.IsNullOrEmpty(_driveInstances[0].ExecutablePath));
         }
-        if (saved.ModClient is { Enabled: true } mc && !string.IsNullOrWhiteSpace(mc.ClientExe) && File.Exists(mc.ClientExe)) return false;
         if (saved.LaunchMode != null) return !(saved.LaunchMode == "exe" ? !string.IsNullOrEmpty(saved.ExePath) && IsLaunchTargetAvailable(saved.ExePath) : AvailableLaunchers().Contains(saved.LaunchMode));
         if (AvailableLaunchers().Count > 0) return true;
         if (!string.IsNullOrEmpty(saved.ExePath) && IsLaunchTargetAvailable(saved.ExePath)) return false;
@@ -2138,14 +2128,14 @@ public partial class GameDetailViewModel : ViewModelBase
     public bool IsSettingsTabBefore => SettingsTab == 1;
     public bool IsSettingsTabDuring => SettingsTab == 2;
     public bool IsSettingsTabAfter  => SettingsTab == 3;
-    public bool ShowModClientSection => SettingsTab == 4 && !IsRom;
+    public bool ShowOnlineSection => SettingsTab == 4 && !IsRom;
     public string SettingsTabTitle => SettingsTab switch
     {
         0 => "Game · launch file, files and folders",
         1 => "Before launch · runs before the game starts",
         2 => "During launch · runs alongside the game",
         3 => "After launch · runs when the game exits",
-        _ => IsRom ? "Online · not available for ROM games" : "Online · mod client and server",
+        _ => IsRom ? "Online · not available for ROM games" : "Online · servers, other services and split screen",
     };
     partial void OnSettingsTabChanged(int value)
     {
@@ -2153,7 +2143,7 @@ public partial class GameDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsSettingsTabBefore));
         OnPropertyChanged(nameof(IsSettingsTabDuring));
         OnPropertyChanged(nameof(IsSettingsTabAfter));
-        OnPropertyChanged(nameof(ShowModClientSection));
+        OnPropertyChanged(nameof(ShowOnlineSection));
         OnPropertyChanged(nameof(SettingsTabTitle));
     }
     [RelayCommand]
@@ -2205,35 +2195,36 @@ public partial class GameDetailViewModel : ViewModelBase
     [ObservableProperty] private string _newPostLaunchArgs  = "";
     [ObservableProperty] private string _newPostLaunchLabel = "";
 
-    // ── Mod-client settings ────────────────────────────────────────────────────
-    [ObservableProperty] private bool   _modClientEnabled          = false;
-    [ObservableProperty] private string _modClientName             = "";
-    [ObservableProperty] private string _modClientExe              = "";
-    [ObservableProperty] private string _modClientConnectTemplate  = "";
-    [ObservableProperty] private string _modClientServerIp         = "";
-    [ObservableProperty] private string _modServerFile             = "";
-    [ObservableProperty] private string _modServerArgs             = "";
-    [ObservableProperty] private bool   _modServerAuto             = true;
-    [ObservableProperty] private string _modServerPort             = "";
-
-    /// <summary>
-    /// Known mod-client presets for the preset picker in the Mod Client panel.
-    /// Format: "DisplayName|ConnectArgTemplate"
-    /// </summary>
-    public static readonly IReadOnlyList<(string Label, string Name, string Template)> ModClientPresets =
-        new (string, string, string)[]
-        {
-            ("iw4x  (CoD: MW2)",                       "iw4x",       "-multiplayer -connect {IP}"),
-            ("iw6  (CoD: Ghosts)",                     "iw6",        "-multiplayer -connect {IP}"),
-            ("iw7-mod  (CoD: Infinite Warfare)",        "iw7-mod",    "connect cpMode {IP}"),
-            ("S4-Mod  (CoD: Vanguard — via Radmin)",    "S4-Mod",     "-multiplayer -connect {IP}"),
-            ("Plutonium  (Black Ops 1/2/3 / MW3)",      "Plutonium",  "-connect {IP}"),
-            ("T7x  (CoD: Black Ops 3 — via Radmin)",    "T7x",        "-multiplayer -connect {IP}"),
-            ("H1-Mod  (CoD: MWR)",                      "H1-Mod",     "-multiplayer -connect {IP}"),
-            ("H2M-Mod  (CoD: MWR extended)",            "H2M-Mod",    "-multiplayer -connect {IP}"),
-            ("Advanced Warfare dedi",                   "AW-Dedi",    "connect {IP}"),
-            ("Custom",                                  "Custom",     "-connect {IP}"),
-        };
+    // ── Online settings: saved servers, other services (PeerParty), split screen ──
+    public ObservableCollection<GameServerEntry> ServerEntries { get; } = new();
+    [ObservableProperty] private bool   _isServerEditorOpen;
+    [ObservableProperty] private string _serverEditName = "";
+    [ObservableProperty] private string _serverEditFile = "";
+    [ObservableProperty] private string _serverEditArgs = "";
+    [ObservableProperty] private string _serverEditPort = "";
+    private string? _editingServerId;
+    [ObservableProperty] private bool   _otherServicesEnabled;
+    [ObservableProperty] private bool   _splitEnabled;
+    [ObservableProperty] private int    _splitPlayers = 2;
+    [ObservableProperty] private string _splitLayout = "horizontal";
+    [ObservableProperty] private int    _splitMonitor = 1;
+    [ObservableProperty] private bool   _splitNoKbm;
+    [ObservableProperty] private string _splitInput1 = "auto";
+    [ObservableProperty] private string _splitInput2 = "auto";
+    [ObservableProperty] private string _splitInput3 = "auto";
+    [ObservableProperty] private string _splitInput4 = "auto";
+    public int[] SplitPlayerChoices { get; } = { 2, 3, 4 };
+    public int[] SplitMonitorChoices { get; } = { 1, 2, 3, 4 };
+    public string[] SplitLayoutChoices => PeerPartyService.Layouts;
+    public string[] SplitInputChoices => PeerPartyService.InputKinds;
+    public bool ShowSplitInput3 => SplitPlayers >= 3;
+    public bool ShowSplitInput4 => SplitPlayers >= 4;
+    partial void OnSplitPlayersChanged(int value)
+    {
+        OnPropertyChanged(nameof(ShowSplitInput3));
+        OnPropertyChanged(nameof(ShowSplitInput4));
+    }
+    public bool PeerPartyAvailable => PeerPartyService.IsAvailable;
 
     /// <summary>Status message shown at the bottom of the settings panel.</summary>
     [ObservableProperty] private string _settingsStatus = "";
@@ -2380,17 +2371,18 @@ public partial class GameDetailViewModel : ViewModelBase
         foreach (var e in saved.PostLaunch)
             PostLaunchEntries.Add(e);
 
-        // ── Mod client settings ──────────────────────────────────────────────
-        var mc = saved.ModClient;
-        ModClientEnabled         = mc?.Enabled          ?? false;
-        ModClientName            = mc?.Name             ?? "";
-        ModClientExe             = mc?.ClientExe        ?? "";
-        ModClientConnectTemplate = mc?.ConnectArgTemplate ?? "";
-        ModClientServerIp        = mc?.ServerIp         ?? "";
-        ModServerFile            = mc?.ServerFile       ?? "";
-        ModServerArgs            = mc?.ServerArgs       ?? "";
-        ModServerAuto            = mc?.AutoStartServer  ?? true;
-        ModServerPort            = mc is { ServerPort: > 0 } ? mc.ServerPort.ToString() : "";
+        // ── Online settings ──────────────────────────────────────────────────
+        ServerEntries.Clear();
+        foreach (var e in saved.Servers) ServerEntries.Add(e);
+        IsServerEditorOpen    = false;
+        OtherServicesEnabled  = saved.OtherServices;
+        SplitEnabled          = saved.SplitScreen.Enabled;
+        SplitPlayers          = Math.Clamp(saved.SplitScreen.Players, 2, 4);
+        SplitLayout           = saved.SplitScreen.Layout;
+        SplitMonitor          = Math.Max(1, saved.SplitScreen.Monitor);
+        SplitNoKbm            = saved.SplitScreen.NoKbm;
+        string Input(int i) => i < saved.SplitScreen.Inputs.Count ? saved.SplitScreen.Inputs[i] : "auto";
+        SplitInput1 = Input(0); SplitInput2 = Input(1); SplitInput3 = Input(2); SplitInput4 = Input(3);
 
         NewPreLaunchPath         = "";
         NewPreLaunchArgs         = "";
@@ -2420,21 +2412,15 @@ public partial class GameDetailViewModel : ViewModelBase
             PreLaunch              = PreLaunchEntries.ToList(),
             DuringLaunch           = DuringLaunchEntries.ToList(),
             PostLaunch             = PostLaunchEntries.ToList(),
-            ModClient              = string.IsNullOrWhiteSpace(ModClientExe) ? null : new Models.ModClientConfig
+            Servers                = ServerEntries.ToList(),
+            OtherServices          = OtherServicesEnabled,
+            SplitScreen            = new SplitScreenSettings
             {
-                Enabled            = ModClientEnabled,
-                Name               = ModClientName.Trim(),
-                ClientExe          = ModClientExe.Trim(),
-                ConnectArgTemplate = ModClientConnectTemplate.Trim(),
-                ServerIp           = ModClientServerIp.Trim(),
-                ServerFile         = ModServerFile.Trim(),
-                ServerArgs         = ModServerArgs.Trim(),
-                AutoStartServer    = ModServerAuto,
-                ServerPort         = int.TryParse(ModServerPort.Trim(), out var sp) && sp is > 0 and <= 65535 ? sp : 0,
+                Enabled = SplitEnabled, Players = SplitPlayers, Layout = SplitLayout, Monitor = SplitMonitor, NoKbm = SplitNoKbm,
+                Inputs = new List<string> { SplitInput1, SplitInput2, SplitInput3, SplitInput4 },
             },
         };
         GameSettingsService.Save(settings);
-        PrefetchCommunityFix();
         SettingsStatus = "✓  Settings saved.";
     }
 
@@ -3064,10 +3050,8 @@ public partial class GameDetailViewModel : ViewModelBase
 
     private bool _serverStarting;
 
-    private bool NeedsServerFirst(Models.ModClientConfig? mc) =>
-        mc is { Enabled: true } && (mc.AutoStartServer || GameServerService.IsRunning(Title))
-        && !string.IsNullOrWhiteSpace(mc.ServerFile)
-        && !string.IsNullOrWhiteSpace(mc.ClientExe) && System.IO.File.Exists(mc.ClientExe)
+    private bool NeedsServerFirst(GameSettings saved) =>
+        saved.Servers.Any(e => e.Enabled && !string.IsNullOrWhiteSpace(e.File))
         && string.IsNullOrEmpty(Lfg?.JoinedEndpoint) && Lfg?.InCrossplayRoom != true && !GameServerService.IsReady(Title);
 
     private string ServerAddress() =>
@@ -3088,7 +3072,7 @@ public partial class GameDetailViewModel : ViewModelBase
         NotificationService.ShowDeveloperNotification("Room address unavailable", SettingsStatus);
     }
 
-    private async System.Threading.Tasks.Task StartServerThenLaunchAsync(Models.ModClientConfig mc)
+    private async System.Threading.Tasks.Task StartServerThenLaunchAsync()
     {
         _serverStarting = true;
         try
@@ -3128,9 +3112,9 @@ public partial class GameDetailViewModel : ViewModelBase
         }
 
         // A dedicated server must be up (IP:port listening) before the mod client tries to connect to it.
-        if (!_serverStarting && NeedsServerFirst(saved.ModClient))
+        if (!_serverStarting && NeedsServerFirst(saved))
         {
-            _ = StartServerThenLaunchAsync(saved.ModClient!);
+            _ = StartServerThenLaunchAsync();
             return;
         }
 
@@ -3300,84 +3284,8 @@ public partial class GameDetailViewModel : ViewModelBase
 
         // ── Regular (PC) game launch ──────────────────────────────────────────
         // Determine the executable to launch:
-        // Priority: mod-client (if enabled) → saved settings ExePath → steam://launch → detected drive entry → open folder
+        // Priority: saved settings ExePath → steam://launch → detected drive entry → open folder
         string? exePath = null;
-
-        // ── Mod-client override ───────────────────────────────────────────────
-        // When a mod client is configured and enabled, launch its exe instead of the
-        // game exe and append the resolved connect-argument (if a server IP is set).
-        var mc = saved.ModClient;
-        if (mc != null && mc.Enabled && !string.IsNullOrWhiteSpace(mc.ClientExe)
-            && System.IO.File.Exists(mc.ClientExe))
-        {
-            // Joined rooms connect to the host's temp address; a host with a running dedicated server connects to its own.
-            bool useHostAddress = RoomConnectionService.HasAddressPlaceholder(mc.ConnectArgTemplate)
-                || RoomConnectionService.HasAddressPlaceholder(mc.ServerIp);
-            string roomAddr = Lfg?.IsHosting == true && !useHostAddress ? "" : roomAddress;
-            string roomGame = roomAddr.Length > 0 ? Title : "", roomPlat = roomAddr.Length > 0 ? Platform : "";
-            if (roomAddr.Length == 0 && !string.IsNullOrWhiteSpace(mc.ServerFile) && GameServerService.IsReady(Title))
-            { roomAddr = ServerAddress(); roomGame = Title; roomPlat = Platform; }
-            // A blank connection falls back to the community-reported recipe for this game + client exe.
-            string connectTemplate = mc.ConnectArgTemplate;
-            int connectPort = mc.ServerPort;
-            if (string.IsNullOrWhiteSpace(connectTemplate) && GameFixService.Cached(Title, mc.ClientExe) is { } communityFix)
-            {
-                connectTemplate = communityFix.Template;
-                if (connectPort <= 0) connectPort = communityFix.Port;
-            }
-            if (!RoomConnectionService.TryExpandRoomArguments(mc.ServerIp, roomAddr, out var configuredIp)
-                || (RoomConnectionService.HasAddressPlaceholder(mc.ConnectArgTemplate)
-                    && roomAddr.Length == 0 && string.IsNullOrWhiteSpace(configuredIp)))
-            {
-                ReportMissingRoomAddress();
-                return;
-            }
-            if (roomAddr.Length > 0) roomAddr = RoomConnectionService.WithPort(roomAddr, connectPort);
-            string connectArg = RoomConnectionService.ConnectArgument(connectTemplate, configuredIp,
-                roomAddr, roomGame, roomPlat, Title, Platform, mc.ClientExe);
-
-            System.Diagnostics.Process? modProc = null;
-            try
-            {
-                var baselinePids = CaptureProcessSnapshot();
-                var psi = new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName         = mc.ClientExe,
-                    UseShellExecute  = false,
-                    WorkingDirectory = System.IO.Path.GetDirectoryName(mc.ClientExe) ?? "",
-                };
-                psi.Arguments = string.Join(" ", new[] { hasRoomArguments ? exeArgs : null, connectArg }
-                    .Where(arg => !string.IsNullOrWhiteSpace(arg)));
-                modProc = System.Diagnostics.Process.Start(psi);
-
-                if (modProc != null)
-                {
-                    _runningProcess    = modProc;
-                    IsGameRunning      = true;
-                    PlayButtonIsResume = false;
-                    OnRequestPlaytimeTracking?.Invoke(modProc, Title, Platform);
-
-                    foreach (var during in saved.DuringLaunch.Where(e => e.Enabled))
-                        TryStartProcess(during.Path, during.Arguments);
-
-                    if (string.Equals(Platform, "PC", StringComparison.OrdinalIgnoreCase))
-                        _ = WatchAndReadPcAchievementFilesAsync(modProc, mc.ClientExe, Title);
-                }
-                else
-                {
-                    // Fallback: the mod client didn't spawn a trackable process
-                    IsGameRunning      = true;
-                    PlayButtonIsResume = false;
-                    OnRequestPlaytimeTrackingFallback?.Invoke(mc.ClientExe, Title, Platform, baselinePids);
-                }
-            }
-            catch { /* best-effort */ }
-
-            if (saved.PostLaunch.Any(e => e.Enabled))
-                _ = WatchAndRunPostLaunchAsync(modProc, saved.PostLaunch.Where(e => e.Enabled).ToList());
-
-            return;
-        }
 
         if (saved.LaunchMode is "Epic Games" or "Steam")
         {
@@ -3462,6 +3370,17 @@ public partial class GameDetailViewModel : ViewModelBase
                     psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";
                 if (!string.IsNullOrEmpty(exeArgs))
                     psi.Arguments = exeArgs;
+                bool viaPeerParty = !nonFileLaunchTarget && PeerPartyService.WantsWrap(saved) && PeerPartyService.IsAvailable
+                    && exePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+                if (viaPeerParty)
+                {
+                    psi.FileName = PeerPartyService.ExePath;
+                    psi.Arguments = PeerPartyService.BuildArguments(saved, exePath, exeArgs);
+                    psi.UseShellExecute = false;
+                    psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";
+                }
+                else if (PeerPartyService.WantsWrap(saved))
+                    SettingsStatus = LfgStatus = "PeerParty is unavailable here (Windows builds only), so the game launched normally.";
                 gameProc = System.Diagnostics.Process.Start(psi);
 
                 if (gameProc != null)
@@ -3469,7 +3388,7 @@ public partial class GameDetailViewModel : ViewModelBase
                     _runningProcess    = gameProc;
                     IsGameRunning      = true;
                     PlayButtonIsResume = false;
-                    bool useFallbackTracking = nonFileLaunchTarget || IsExternalLauncherPath(exePath);
+                    bool useFallbackTracking = nonFileLaunchTarget || viaPeerParty || IsExternalLauncherPath(exePath);
                     if (useFallbackTracking)
                         OnRequestPlaytimeTrackingFallback?.Invoke(exePath, Title, Platform, baselinePids);
                     else
@@ -3603,30 +3522,73 @@ public partial class GameDetailViewModel : ViewModelBase
         => BrowseLaunchPathRequested?.Invoke(path => NewPostLaunchPath = path);
 
     [RelayCommand]
-    private void BrowseModServerFile()
-        => BrowseLaunchPathRequested?.Invoke(path => ModServerFile = path);
-
-    [RelayCommand]
-    private void BrowseModClientExe()
-        => BrowseLaunchPathRequested?.Invoke(path => ModClientExe = path);
-
-    /// <summary>
-    /// Applies a known mod-client preset (fills name, exe hint, and connect-arg template).
-    /// The caller passes the preset index from <see cref="ModClientPresets"/>.
-    /// </summary>
-    [RelayCommand]
-    private void ApplyModClientPreset(string presetName)
+    private void AddServer()
     {
-        var preset = ModClientPresets.FirstOrDefault(p =>
-            string.Equals(p.Name, presetName, StringComparison.OrdinalIgnoreCase));
-        if (preset == default) return;
-        ModClientName            = preset.Name;
-        ModClientConnectTemplate = preset.Template;
-        ModServerPort            = preset.Name.Equals("Plutonium", StringComparison.OrdinalIgnoreCase) ? "4976"
-                                 : preset.Name.Equals("Custom", StringComparison.OrdinalIgnoreCase) ? "" : "28960";
-        // Don't overwrite exe — the user still needs to browse to it
+        _editingServerId = null;
+        ServerEditName = ServerEditFile = ServerEditArgs = ServerEditPort = "";
+        IsServerEditorOpen = true;
     }
 
+    [RelayCommand]
+    private void EditServer(GameServerEntry? entry)
+    {
+        if (entry == null) return;
+        _editingServerId = entry.Id;
+        ServerEditName = entry.Name; ServerEditFile = entry.File; ServerEditArgs = entry.Args;
+        ServerEditPort = entry.Port > 0 ? entry.Port.ToString() : "";
+        IsServerEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private void BrowseServerFile() => BrowseLaunchPathRequested?.Invoke(path => ServerEditFile = path);
+
+    [RelayCommand]
+    private void CancelServerEdit() => IsServerEditorOpen = false;
+
+    [RelayCommand]
+    private void SaveServer()
+    {
+        if (string.IsNullOrWhiteSpace(ServerEditName) || string.IsNullOrWhiteSpace(ServerEditFile))
+        { SettingsStatus = "Give the server a name and choose its script/exe."; return; }
+        var entry = ServerEntries.FirstOrDefault(e => e.Id == _editingServerId);
+        bool isNew = entry == null;
+        entry ??= new GameServerEntry();
+        entry.Name = ServerEditName.Trim();
+        entry.File = ServerEditFile.Trim();
+        entry.Args = ServerEditArgs.Trim();
+        entry.Port = int.TryParse(ServerEditPort.Trim(), out var port) && port is > 0 and <= 65535 ? port : 0;
+        if (isNew) ServerEntries.Add(entry);
+        else { int i = ServerEntries.IndexOf(entry); ServerEntries[i] = entry; }
+        IsServerEditorOpen = false;
+        PersistServers();
+    }
+
+    [RelayCommand]
+    private void DeleteServer(GameServerEntry? entry)
+    {
+        if (entry == null) return;
+        ServerEntries.Remove(entry);
+        PersistServers();
+    }
+
+    [RelayCommand]
+    private void ToggleServer(GameServerEntry? entry)
+    {
+        if (entry == null) return;
+        entry.Enabled = !entry.Enabled;
+        int i = ServerEntries.IndexOf(entry);
+        if (i >= 0) ServerEntries[i] = entry;
+        PersistServers();
+    }
+
+    private void PersistServers()
+    {
+        var saved = GameSettingsService.Load(Title);
+        saved.GameTitle = Title;
+        saved.Servers = ServerEntries.ToList();
+        GameSettingsService.Save(saved);
+        SettingsStatus = "✓  Servers saved.";
+    }
 
     /// <summary>
     /// The per-system metadata cache, wired by MainViewModel at startup.
@@ -4698,10 +4660,9 @@ public partial class GameDetailViewModel : ViewModelBase
     private void MenuOpenReport()
     {
         IsActionMenuOpen = false;
-        var mc = Services.GameSettingsService.Load(Title).ModClient;
-        ReportExe = System.IO.Path.GetFileName(mc?.ClientExe ?? "");
-        ReportTemplate = mc?.ConnectArgTemplate ?? "";
-        ReportPort = mc is { ServerPort: > 0 } ? mc.ServerPort.ToString() : "";
+        ReportExe = System.IO.Path.GetFileName(Services.GameSettingsService.Load(Title).ExePath ?? "");
+        ReportTemplate = "";
+        ReportPort = "";
         ReportSuggestion = "";
         ReportStatus = "";
         IsReportOpen = true;

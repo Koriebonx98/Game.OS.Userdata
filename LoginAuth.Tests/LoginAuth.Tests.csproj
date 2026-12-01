@@ -31,6 +31,7 @@
     <Compile Include="../GameLauncher/Services/EmulatorLanService.cs" />
     <Compile Include="../GameLauncher/Services/GameSettingsService.cs" />
     <Compile Include="../GameLauncher/Services/GameServerService.cs" />
+    <Compile Include="../GameLauncher/Services/PeerPartyService.cs" />
     <Compile Include="../GameLauncher/Services/FriendIpService.cs" />
     <Compile Include="../GameLauncher/GameOsClient.cs" />
     <Compile Include="../GameLauncher/Models/Models.cs" />
