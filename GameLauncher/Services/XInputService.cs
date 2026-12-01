@@ -74,7 +74,7 @@ internal sealed class XInputService
     public Action<double>? OnRightStickY { get; set; }
     /// <summary>
     /// Guide / Home / Xbox button — opens the quick guide menu.
-    /// Detected via the undocumented XInputGetStateEx (xinput9_1_0.dll ordinal 100).
+    /// Detected via the undocumented XInputGetStateEx (xinput1_4.dll ordinal 100).
     /// Falls back to no-op if the DLL is unavailable.
     /// </summary>
     public Action? OnGuide { get; set; }

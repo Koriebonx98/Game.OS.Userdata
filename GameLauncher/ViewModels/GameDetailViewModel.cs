@@ -3389,6 +3389,7 @@ public partial class GameDetailViewModel : ViewModelBase
                     && exePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
                 if (viaPeerParty)
                 {
+                    PeerPartyService.PrepareHeadless();
                     psi.FileName = PeerPartyService.ExePath;
                     psi.Arguments = PeerPartyService.BuildArguments(saved, exePath, exeArgs);
                     psi.UseShellExecute = false;

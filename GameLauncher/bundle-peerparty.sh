@@ -6,7 +6,7 @@ if [ "$#" -ne 1 ]; then
     exit 2
 fi
 
-dir="$1/PeerParty"
+dir="$1/Online"
 mkdir -p "$dir"
 exe="$dir/peerparty.exe.download"
 notices="$dir/THIRD-PARTY-NOTICES.md.download"

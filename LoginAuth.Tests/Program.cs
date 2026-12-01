@@ -74,7 +74,7 @@ class Program
     static async Task<int> Main(string[] args)
     {
         if (args.Contains("--repack-tests")) return TestGameOsRepack() ? 0 : 1;
-        if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan() & TestPeerPartyArguments()) ? 0 : 1;
+        if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan() & TestPeerPartyArguments() & TestHelperHeadless()) ? 0 : 1;
         if (args.Contains("--local-account-tests")) return TestLocalAccounts() ? 0 : 1;
         if (args.Contains("--room-tests")) return TestRoomConnections() ? 0 : 1;
         Banner();
@@ -281,6 +281,29 @@ class Program
             return true;
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    static bool TestHelperHeadless()
+    {
+        Section("Online helper runs without its own UI");
+        string root = Path.Combine(Path.GetTempPath(), "gameos-helper-test-" + Guid.NewGuid().ToString("N"));
+        string old = Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "";
+        Directory.CreateDirectory(Path.Combine(root, "peerparty"));
+        string file = Path.Combine(root, "peerparty", "ui.json");
+        try
+        {
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", root);
+            File.WriteAllText(file, "{\"second_delay\":7,\"prefs\":{\"name\":\"Ann\",\"overlay\":true,\"hotkeys\":{\"guide\":true,\"chord\":0}}}");
+            PeerPartyService.PrepareHeadless();
+            using var j = JsonDocument.Parse(File.ReadAllText(file));
+            var p = j.RootElement.GetProperty("prefs");
+            if (p.GetProperty("overlay").GetBoolean() || p.GetProperty("hotkeys").GetProperty("guide").GetBoolean()
+                || p.GetProperty("name").GetString() != "Ann" || j.RootElement.GetProperty("second_delay").GetInt32() != 7
+                || !j.RootElement.GetProperty("onboarded").GetBoolean()) return false;
+            Console.WriteLine("  PASS: overlay and Guide hotkey off, other settings kept.");
+            return true;
+        }
+        finally { Environment.SetEnvironmentVariable("LOCALAPPDATA", old); Directory.Delete(root, true); }
     }
 
     static bool TestRoomConnections()

@@ -214,9 +214,9 @@ internal static class NativeMethods
 
     /// <summary>
     /// Undocumented extended XInput state read that exposes the Guide/Home button (bit 0x0400).
-    /// Available in xinput9_1_0.dll (ordinal 100) on Windows Vista+.
+    /// Exported by xinput1_4.dll (and 1_3) as ordinal 100; xinput9_1_0.dll does not export it, which left Guide undetected.
     /// Falls back gracefully — callers must catch <see cref="Exception"/> and disable on failure.
     /// </summary>
-    [DllImport("xinput9_1_0.dll", EntryPoint = "#100", SetLastError = false)]
+    [DllImport("xinput1_4.dll", EntryPoint = "#100", SetLastError = false)]
     internal static extern uint XInputGetStateEx(uint dwUserIndex, out XINPUT_STATE pState);
 }

@@ -8,12 +8,34 @@ namespace GameLauncher.Services
     /// <summary>Starts the bundled PeerParty (Windows) as a fallback for games the Game.OS virtual LAN cannot connect.</summary>
     public static class PeerPartyService
     {
-        public static string ExePath => Path.Combine(AppContext.BaseDirectory, "PeerParty", "peerparty.exe");
+        public static string ExePath => Path.Combine(AppContext.BaseDirectory, "Online", "peerparty.exe");
 
         public static bool IsAvailable => OperatingSystem.IsWindows() && File.Exists(ExePath);
 
         public static readonly string[] Layouts = { "horizontal", "vertical", "top2", "bottom2", "grid" };
         public static readonly string[] InputKinds = { "auto", "kbm", "pad" };
+
+        /// <summary>Turns off the helper's own overlay, Guide hotkey, toasts, first-run setup and update checks so Game OS is the only UI (Guide opens the Game OS quick menu).</summary>
+        public static void PrepareHeadless()
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? Path.GetTempPath(), "peerparty");
+                string file = Path.Combine(dir, "ui.json");
+                var root = File.Exists(file) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file)) as System.Text.Json.Nodes.JsonObject : new System.Text.Json.Nodes.JsonObject();
+                if (root == null) return;
+                var prefs = root["prefs"] as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
+                var hotkeys = prefs["hotkeys"] as System.Text.Json.Nodes.JsonObject ?? new System.Text.Json.Nodes.JsonObject();
+                hotkeys["guide"] = false; hotkeys["shift_tab"] = false; hotkeys["shift_f3"] = false;
+                prefs["hotkeys"] = hotkeys; prefs["overlay"] = false; prefs["toasts"] = false; prefs["guide_tip_shown"] = true;
+                root["prefs"] = prefs; root["onboarded"] = true; root["check_updates"] = false;
+                Directory.CreateDirectory(dir);
+                string tmp = file + ".gameos";
+                File.WriteAllText(tmp, root.ToJsonString());
+                File.Move(tmp, file, overwrite: true);
+            }
+            catch (Exception ex) { DevLogService.Log("[Online] could not prepare helper settings: " + ex.Message); }
+        }
 
         /// <summary>True when the game's saved settings ask to run through PeerParty (other services or split screen).</summary>
         public static bool WantsWrap(GameSettings s) => s.OtherServices || s.SplitScreen.Enabled;
