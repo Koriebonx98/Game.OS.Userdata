@@ -14,7 +14,7 @@ namespace GameLauncher.Services
     /// </summary>
     public static class ArchiveExtractor
     {
-        private static readonly string[] ArchiveExtensions = { ".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".xz" };
+        private static readonly string[] ArchiveExtensions = { ".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".gosrepack" };
 
         public static bool IsArchive(string path)
         {

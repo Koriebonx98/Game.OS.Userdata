@@ -73,6 +73,7 @@ class Program
 
     static async Task<int> Main(string[] args)
     {
+        if (args.Contains("--repack-tests")) return TestGameOsRepack() ? 0 : 1;
         if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan() & TestPeerPartyArguments()) ? 0 : 1;
         if (args.Contains("--local-account-tests")) return TestLocalAccounts() ? 0 : 1;
         if (args.Contains("--room-tests")) return TestRoomConnections() ? 0 : 1;
@@ -252,6 +253,31 @@ class Program
             if (EmulatorLanService.TrySetRyujinxLanInterface(exe, "adapter-id", out _)
                 || File.ReadAllText(config) != "{broken") return false;
             Console.WriteLine("  PASS: updates the portable adapter, preserves settings and reports missing or corrupt configuration.");
+            return true;
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    static bool TestGameOsRepack()
+    {
+        Section("Game OS repack");
+        string root = Path.Combine(Path.GetTempPath(), "gameos-repack-test-" + Guid.NewGuid().ToString("N"));
+        string game = Path.Combine(root, "Games", "My Game");
+        Directory.CreateDirectory(Path.Combine(game, "data"));
+        try
+        {
+            File.WriteAllText(Path.Combine(game, "game.exe"), "exe");
+            File.WriteAllBytes(Path.Combine(game, "data", "big.bin"), new byte[300_000]);
+            string pack = Path.Combine(root, "Repacks", "My Game.gosrepack");
+            GameOsRepackService.Create(game, "My Game: Real Title", pack);
+            if (!ArchiveExtractor.IsArchive(pack) || !GameOsRepackService.IsGameOsRepack(pack)) return false;
+            string dest = Path.Combine(root, "Install");
+            ArchiveExtractor.Extract(pack, dest);
+            if (File.ReadAllText(Path.Combine(dest, ".gameos-title")) != "My Game: Real Title"
+                || File.ReadAllText(Path.Combine(dest, "game.exe")) != "exe"
+                || new FileInfo(Path.Combine(dest, "data", "big.bin")).Length != 300_000) return false;
+            if (File.Exists(pack + ".part")) return false;
+            Console.WriteLine("  PASS: packs a folder, lists as an archive and installs back with the real title.");
             return true;
         }
         finally { Directory.Delete(root, true); }

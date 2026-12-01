@@ -4862,6 +4862,45 @@ public partial class GameDetailViewModel : ViewModelBase
         LudusaviSyncStatus = HasCustomSavePath ? $"Custom save location set: {CustomSavePath}" : "Custom save location cleared.";
     }
 
+    // ── Archive this game into a Game OS repack (.gosrepack) ──
+    [ObservableProperty] private bool   _isArchiving;
+    [ObservableProperty] private double _archiveProgress;
+    [ObservableProperty] private string _archiveStatus = "";
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task ArchiveToRepack()
+    {
+        if (IsArchiving) return;
+        string source;
+        if (IsRom)
+        {
+            var saved = Services.GameSettingsService.Load(Title);
+            source = !string.IsNullOrEmpty(saved.RomPath) ? saved.RomPath
+                   : _driveInstances.Count > 0 ? _driveInstances[Math.Clamp(SelectedDriveIndex, 0, _driveInstances.Count - 1)].ExecutablePath ?? "" : "";
+        }
+        else
+            source = _driveInstances.Count > 0 ? _driveInstances[Math.Clamp(SelectedDriveIndex, 0, _driveInstances.Count - 1)].FolderPath ?? "" : "";
+        if (string.IsNullOrEmpty(source) || !(Directory.Exists(source) || File.Exists(source)))
+        {
+            ArchiveStatus = "Nothing installed to archive for this game.";
+            return;
+        }
+        string dest = Services.GameOsRepackService.DefaultDestination(source, Title);
+        IsArchiving = true; ArchiveProgress = 0; ArchiveStatus = "Archiving…";
+        try
+        {
+            var progress = new Progress<double>(p => ArchiveProgress = p);
+            await Services.GameOsRepackService.CreateAsync(source, Title, dest, progress);
+            ArchiveStatus = "✓ Saved " + dest + " — it now shows as Ready to Install.";
+        }
+        catch (Exception ex)
+        {
+            Services.DevLogService.Log($"[GameOsRepack] {source}: {ex}");
+            ArchiveStatus = "Archive failed: " + ex.Message;
+        }
+        finally { IsArchiving = false; }
+    }
+
     [RelayCommand] private void MenuChooseSaveFolder() => BrowseCustomSaveRequested?.Invoke(true,  p => SaveCustomSavePath(p));
     [RelayCommand] private void MenuChooseSaveFile()   => BrowseCustomSaveRequested?.Invoke(false, p => SaveCustomSavePath(p));
     [RelayCommand] private void MenuClearCustomSave()  => SaveCustomSavePath(null);

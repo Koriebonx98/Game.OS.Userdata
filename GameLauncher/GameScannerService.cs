@@ -1562,7 +1562,7 @@ public sealed class GameScannerService : IDisposable
     private static bool IsRepackArchive(string path)
     {
         var ext = Path.GetExtension(path).ToLowerInvariant();
-        return ext is ".zip" or ".rar" or ".7z" or ".iso" or ".tar" or ".gz";
+        return ext is ".zip" or ".rar" or ".7z" or ".iso" or ".tar" or ".gz" or ".gosrepack";
     }
 
     private static LocalRepack MakeRepack(string filePath, bool fromSubfolder)
@@ -1613,6 +1613,7 @@ public sealed class GameScannerService : IDisposable
     private static int GetArchivePriority(string extension)
         => extension.ToLowerInvariant() switch
         {
+            ".gosrepack" => 6,
             ".iso" => 5,
             ".7z" => 4,
             ".rar" => 3,
