@@ -336,10 +336,6 @@ namespace GameLauncher.Services
                     PlatformHelper.NormalizePlatform(platform), StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>Broadcast targets for Goldberg-style emulators in the current virtual LAN room; empty when not in one.</summary>
-        public IReadOnlyList<string> SteamEmuBroadcastTargets => !_vpn.IsRunning || !_virtualRoom ? Array.Empty<string>()
-            : SteamEmuLanService.BuildTargets(_vpn.Subnet, _vpn.MyVip, _vpn.PeerVips);
-
         public string VpnStatus => _vpn.IsRunning ? $"{_vpn.Status} · {_vpn.PeerSummary()}" : "";
 
         public void StopHosting() => StopHosting(stopServer: true);
