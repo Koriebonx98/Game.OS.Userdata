@@ -289,7 +289,7 @@ pub fn start_session(t: Target, base_env: ChildEnv, split: &SplitScreen, prefs: 
         }
     }
 
-    let spawner: Option<host::PendingSpawner> = (!simultaneous).then(|| {
+    let spawner: Option<host::PendingSpawner> = Some({
         let copies = copies.clone();
         Box::new(move |slot, pane, virt| {
             let (launch, copy) = ctx.spawn_slot(slot, pane, virt).map_err(|e| e.to_string())?;

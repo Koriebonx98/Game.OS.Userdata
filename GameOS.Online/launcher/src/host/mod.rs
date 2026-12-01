@@ -41,6 +41,7 @@
 
 mod audio;
 mod compositor;
+mod control;
 mod desktop;
 mod firewall_watch;
 mod frame;
@@ -461,6 +462,10 @@ struct SessionHost {
     spawner: Option<PendingSpawner>,
     stagger: StaggerMode,
     last_spawned_at: Instant,
+    /// Steered from outside (Game OS's Quick Guide), when asked for.
+    control: Option<control::Control>,
+    /// Seats being closed on request, and since when (ended if they take too long).
+    dropping: Vec<(usize, Instant)>,
     stagger_ready_at: Option<Instant>,
     pixels: bool,
     /// Compositor-locked frame pacing ("Sync games to screen", ON by default).
@@ -644,6 +649,8 @@ impl SessionHost {
             spawner: None,
             stagger: StaggerMode::Smart,
             last_spawned_at: Instant::now(),
+            control: control::Control::from_env(),
+            dropping: Vec::new(),
             stagger_ready_at: None,
             pixels: false,
             sync_frames: true,
@@ -1183,56 +1190,71 @@ impl SessionHost {
         self.last_spawned_at = now;
         self.stagger_ready_at = None;
         match result {
-            Ok(launch) => {
-                let input = launch.input;
-                let mut conn = InstanceConn::new(launch.spec, launch.process, launch.pid, launch.pipe);
-                conn.input = launch.input_block;
-                conn.stop = launch.stop;
-                conn.make_input_block();
-                let event = self.compositor.as_ref().and_then(|c| c.frame_event());
-                let draws = self.compositor.as_ref().is_some_and(|c| c.draws_frames());
-                if draws {
-                    conn.make_ring(self.pixels);
-                    conn.set_sync(self.sync_frames);
-                    conn.set_fps_cap(self.fps_cap, self.sync_frames);
-                    conn.send_capture(event.as_deref());
-                }
-                let seat_idx = self.instances.len();
-                self.instances.push(conn);
-                let mut pane_ov = PaneOverlay::new(self.game_title.clone());
-                if self.prefs.toasts {
-                    self.pending_seat_toasts.retain(|(s, name)| {
-                        if *s == seat_idx {
-                            pane_ov.overlay.toast(crate::t!("toast.pad_connected", name = name.as_str()), crate::t!("toast.pad_connected_detail", n = seat_idx + 1));
-                            false
-                        } else {
-                            true
-                        }
-                    });
-                }
-                self.panes.push(pane_ov);
-                if seat_idx < self.inputs.len() {
-                    self.inputs[seat_idx] = input;
-                } else {
-                    self.inputs.push(input);
-                }
-                if seat_idx >= self.kbm_player.len() {
-                    self.kbm_player.resize(seat_idx + 1, false);
-                }
-                self.total_count = self.total_count.max(self.instances.len());
-                self.input.pads().set_seat_config(seat_idx, input.pin(), input.is_controller());
-                if input == SlotInput::KeyboardMouse {
-                    self.kbm_off = false;
-                }
-                self.refresh_hints();
-                self.panes_stale = true;
-                self.layout_studio.dirty = true;
-            }
+            Ok(launch) => self.seat_launch(launch, None),
             Err(e) => {
                 eprintln!("peerparty: session: couldn't start player {}: {e}", slot + 1);
                 self.pending_spawns.clear();
             }
         }
+    }
+
+    /// A copy that was started: seated at the end, or in place of the one that quit
+    /// (`replace`).
+    fn seat_launch(&mut self, launch: SessionLaunch, replace: Option<usize>) {
+        let input = launch.input;
+        let mut conn = InstanceConn::new(launch.spec, launch.process, launch.pid, launch.pipe);
+        conn.input = launch.input_block;
+        conn.stop = launch.stop;
+        conn.make_input_block();
+        let event = self.compositor.as_ref().and_then(|c| c.frame_event());
+        let draws = self.compositor.as_ref().is_some_and(|c| c.draws_frames());
+        if draws {
+            conn.make_ring(self.pixels);
+            conn.set_sync(self.sync_frames);
+            conn.set_fps_cap(self.fps_cap, self.sync_frames);
+            conn.send_capture(event.as_deref());
+        }
+        let seat_idx = match replace {
+            Some(k) => {
+                self.instances[k] = conn;
+                k
+            }
+            None => {
+                self.instances.push(conn);
+                self.instances.len() - 1
+            }
+        };
+        let mut pane_ov = PaneOverlay::new(self.game_title.clone());
+        if self.prefs.toasts {
+            self.pending_seat_toasts.retain(|(s, name)| {
+                if *s == seat_idx {
+                    pane_ov.overlay.toast(crate::t!("toast.pad_connected", name = name.as_str()), crate::t!("toast.pad_connected_detail", n = seat_idx + 1));
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+        match replace {
+            Some(k) => self.panes[k] = pane_ov,
+            None => self.panes.push(pane_ov),
+        }
+        if seat_idx < self.inputs.len() {
+            self.inputs[seat_idx] = input;
+        } else {
+            self.inputs.push(input);
+        }
+        if seat_idx >= self.kbm_player.len() {
+            self.kbm_player.resize(seat_idx + 1, false);
+        }
+        self.total_count = self.total_count.max(self.instances.len());
+        self.input.pads().set_seat_config(seat_idx, input.pin(), input.is_controller());
+        if input == SlotInput::KeyboardMouse {
+            self.kbm_off = false;
+        }
+        self.refresh_hints();
+        self.panes_stale = true;
+        self.layout_studio.dirty = true;
     }
 
     /// Which running split-screen copy owns controller `pad_index` (if any).
@@ -1839,7 +1861,103 @@ impl SessionHost {
     /// A split-screen session's window: a click on a pane focuses its copy, its keys
     /// switch the layout, zoom and focus, and the copies are told their panes when they
     /// changed.
+    /// What Game OS asked for through the control directory, and the state it reads back.
+    fn control_tick(&mut self) {
+        for (k, since) in self.dropping.clone() {
+            if self.instances.get(k).is_none_or(|i| i.gone) {
+                self.dropping.retain(|(s, _)| *s != k);
+            } else if since.elapsed() >= CLOSE_WAIT {
+                if let Some(stop) = self.instances[k].stop.as_ref() {
+                    stop.force();
+                }
+                self.dropping.retain(|(s, _)| *s != k);
+            }
+        }
+        let Some(ctl) = self.control.as_mut() else { return };
+        if !ctl.due() {
+            return;
+        }
+        let cmds = ctl.take();
+        for cmd in cmds {
+            match cmd {
+                control::Cmd::Layout(l) => {
+                    if let Some(c) = self.compositor.as_mut() {
+                        c.set_zoomed(false);
+                        c.set_layout(l);
+                        self.panes_stale = true;
+                    }
+                }
+                control::Cmd::Zoom => {
+                    if let Some(c) = self.compositor.as_mut() {
+                        c.set_zoomed(!c.zoomed());
+                        self.panes_stale = true;
+                    }
+                }
+                control::Cmd::Focus(k) => {
+                    if self.instances.get(k).is_some_and(|i| !i.gone) {
+                        self.set_focus(k);
+                        self.panes_stale = true;
+                    }
+                }
+                control::Cmd::Drop(k) => {
+                    let others = self.instances.iter().enumerate().any(|(j, i)| j != k && !i.gone);
+                    if others && self.instances.get(k).is_some_and(|i| !i.gone) && !self.dropping.iter().any(|(s, _)| *s == k) {
+                        let known = self.instances[k].best_hwnd();
+                        if let Some(stop) = self.instances[k].stop.as_ref() {
+                            stop.ask(known);
+                        }
+                        self.dropping.push((k, Instant::now()));
+                    }
+                }
+                control::Cmd::Rejoin(k) => {
+                    if self.instances.get(k).is_some_and(|i| i.gone) && self.closing_since.is_none() && !self.pending_spawns.contains(&(k as u32)) {
+                        // The pane it takes is the one it will have once it is back.
+                        if let Some(c) = self.compositor.as_mut() {
+                            let mut alive: Vec<bool> = self.instances.iter().map(|i| !i.gone).collect();
+                            alive[k] = true;
+                            c.set_alive(alive);
+                        }
+                        let pane = self.compositor.as_ref().and_then(|c| c.screen_pane(k));
+                        let virt = self.compositor.as_ref().and_then(|c| c.virtual_size(k));
+                        if let Some(spawner) = self.spawner.as_mut() {
+                            match spawner(k as u32, pane, virt) {
+                                Ok(launch) => self.seat_launch(launch, Some(k)),
+                                Err(e) => eprintln!("peerparty: session: couldn't bring player {} back: {e}", k + 1),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.publish_state();
+    }
+
+    fn publish_state(&mut self) {
+        let Some(c) = self.compositor.as_ref() else { return };
+        let players: Vec<String> = self
+            .instances
+            .iter()
+            .enumerate()
+            .map(|(i, inst)| {
+                let input = if self.inputs.get(i) == Some(&SlotInput::KeyboardMouse) { "keyboard" } else { "controller" };
+                let state = if inst.gone {
+                    "left"
+                } else if self.dropping.iter().any(|(s, _)| *s == i) {
+                    "leaving"
+                } else {
+                    "playing"
+                };
+                format!("{{\"n\":{},\"state\":\"{state}\",\"input\":\"{input}\"}}", i + 1)
+            })
+            .collect();
+        let json = format!("{{\"layout\":\"{}\",\"zoomed\":{},\"focus\":{},\"players\":[{}]}}", c.layout().as_str(), c.zoomed(), self.focus + 1, players.join(","));
+        if let Some(ctl) = self.control.as_mut() {
+            ctl.publish(json);
+        }
+    }
+
     fn session_tick(&mut self) {
+        self.control_tick();
         let Some(c) = self.compositor.as_mut() else { return };
         if c.tick() {
             self.panes_stale = true;

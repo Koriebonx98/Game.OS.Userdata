@@ -247,6 +247,8 @@ pub struct CompositorWindow {
     panes: Vec<PaneRect>,
     /// Each copy's normalized slot (fit, virtual aspect, Z-order).
     slots: Vec<PaneSlot>,
+    /// Which copies are still running: the ones that quit give their room to the rest.
+    alive: Vec<bool>,
     /// Virtual render resolution percentage (`50..=100`; `100` = native pane size).
     render_scale: u8,
     /// Apply CAS sharpening in the GPU compositor when scaling a pane up.
@@ -269,6 +271,7 @@ impl CompositorWindow {
             zoomed: false,
             panes: Vec::new(),
             slots: Vec::new(),
+            alive: Vec::new(),
             render_scale: 100,
             upscale: true,
             #[cfg(windows)]
@@ -405,8 +408,24 @@ impl CompositorWindow {
     }
 
     fn recompute(&mut self) {
-        self.panes = self.layout.compute_panes(self.bounds.width, self.bounds.height, self.count);
-        self.slots = self.layout.to_slots(self.count);
+        let live: Vec<usize> = (0..self.count).filter(|&i| self.alive.get(i).copied().unwrap_or(true)).collect();
+        if live.is_empty() || live.len() == self.count {
+            self.panes = self.layout.compute_panes(self.bounds.width, self.bounds.height, self.count);
+            self.slots = self.layout.to_slots(self.count);
+        } else {
+            // The running copies share the layout; the ones that quit keep an empty pane
+            // so every copy's index still matches its pane.
+            let shared = self.layout.compute_panes(self.bounds.width, self.bounds.height, live.len());
+            let shared_slots = self.layout.to_slots(live.len());
+            self.panes = vec![HIDDEN; self.count];
+            self.slots = vec![shared_slots[0].clone(); self.count];
+            for (k, &i) in live.iter().enumerate() {
+                if let (Some(p), Some(s)) = (shared.get(k), shared_slots.get(k)) {
+                    self.panes[i] = *p;
+                    self.slots[i] = s.clone();
+                }
+            }
+        }
         self.focus = self.focus.min(self.panes.len().saturating_sub(1));
     }
 
@@ -470,6 +489,16 @@ impl CompositorWindow {
             self.bounds = bounds;
             self.recompute();
         }
+    }
+
+    /// Which copies are running; the layout is shared among them. True if it changed.
+    pub fn set_alive(&mut self, alive: Vec<bool>) -> bool {
+        if self.alive == alive {
+            return false;
+        }
+        self.alive = alive;
+        self.recompute();
+        true
     }
 
     /// A copy more or fewer.
@@ -762,6 +791,7 @@ impl CompositorWindow {
         if instances.len() > self.count {
             self.set_count(instances.len());
         }
+        self.set_alive(instances.iter().map(|i| !i.gone).collect());
         let many = self.count > 1 || instances.len() > 1;
         let mut told = 0;
         let mut layout_sizes: Vec<PaneRect> = Vec::with_capacity(instances.len());
