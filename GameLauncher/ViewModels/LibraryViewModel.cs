@@ -106,7 +106,7 @@ public partial class LibraryViewModel : ViewModelBase
     // ── Shelves above the grid (Recently Added / Recently Played / Recommended) ──
     private const int ShelfSize = 30;
     /// <summary>Games shown on a shelf; the 6th tile is "All" which opens the full shelf.</summary>
-    private const int ShelfPreview = 5;
+    private const int ShelfPreview = 20;
     private List<LocalGameCardVm> _shelfAdded = new(), _shelfPlayed = new(), _shelfRecommended = new();
     public BulkObservableCollection<LocalGameCardVm> ExpandedShelf { get; } = new();
     [ObservableProperty] private string _expandedShelfTitle = "";
@@ -652,6 +652,79 @@ public partial class LibraryViewModel : ViewModelBase
         SetFocusedGameAt(next);
     }
 
+    // ── Shelf focus (shelves are rows above the grid, like the store) ─────────
+    [ObservableProperty] private LocalGameCardVm? _focusedShelfCard;
+    private int _shelfRow = -1, _shelfCol;
+
+    private List<IReadOnlyList<LocalGameCardVm>> ShelfRows()
+    {
+        var rows = new List<IReadOnlyList<LocalGameCardVm>>();
+        if (IsShelfExpanded) return rows;
+        if (HasRecentlyAdded && RecentlyAddedShelf.Count > 0) rows.Add(RecentlyAddedShelf);
+        if (HasRecentlyPlayed && RecentlyPlayedShelf.Count > 0) rows.Add(RecentlyPlayedShelf);
+        if (HasRecommended && RecommendedShelf.Count > 0) rows.Add(RecommendedShelf);
+        return rows;
+    }
+
+    private void ClearShelfFocus()
+    {
+        if (FocusedShelfCard != null) FocusedShelfCard.IsFocused = false;
+        FocusedShelfCard = null;
+        _shelfRow = -1;
+    }
+
+    private void FocusShelfCell(List<IReadOnlyList<LocalGameCardVm>> rows, int row, int col)
+    {
+        if (FocusedShelfCard != null) FocusedShelfCard.IsFocused = false;
+        _shelfRow = row;
+        _shelfCol = Math.Clamp(col, 0, rows[row].Count - 1);
+        FocusedShelfCard = rows[row][_shelfCol];
+        FocusedShelfCard.IsFocused = true;
+    }
+
+    /// <summary>
+    /// Controller/keyboard navigation through the shelves above the grid: Left/Right along a shelf,
+    /// Up/Down between shelves and into the grid. Returns true when the key was consumed.
+    /// </summary>
+    public bool HandleShelfKey(Avalonia.Input.Key key)
+    {
+        var rows = ShelfRows();
+        if (rows.Count == 0) { if (_shelfRow >= 0) ClearShelfFocus(); return false; }
+
+        if (_shelfRow < 0)
+        {
+            int cols = Math.Max(1, ColumnsProvider?.Invoke() ?? 1);
+            if (key != Avalonia.Input.Key.Up || FocusedGameIndex < 0 || FocusedGameIndex >= cols) return false;
+            int col = FocusedGameIndex;
+            SetFocusedGameAt(-1);
+            FocusShelfCell(rows, rows.Count - 1, col);
+            return true;
+        }
+
+        if (_shelfRow >= rows.Count) { ClearShelfFocus(); return false; }
+        switch (key)
+        {
+            case Avalonia.Input.Key.Left:  FocusShelfCell(rows, _shelfRow, _shelfCol - 1); return true;
+            case Avalonia.Input.Key.Right: FocusShelfCell(rows, _shelfRow, _shelfCol + 1); return true;
+            case Avalonia.Input.Key.Up:
+                if (_shelfRow > 0) FocusShelfCell(rows, _shelfRow - 1, _shelfCol);
+                return true;
+            case Avalonia.Input.Key.Down:
+                if (_shelfRow < rows.Count - 1) FocusShelfCell(rows, _shelfRow + 1, _shelfCol);
+                else
+                {
+                    int col = _shelfCol;
+                    ClearShelfFocus();
+                    if (FilteredMyGames.Count > 0) SetFocusedGameAt(Math.Min(col, FilteredMyGames.Count - 1));
+                }
+                return true;
+            case Avalonia.Input.Key.Enter:
+                if (FocusedShelfCard != null) OpenFocusedGameRequested?.Invoke(FocusedShelfCard);
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>Opens the detail overlay for the currently focused game card.</summary>
     public void ActivateFocusedGame()
     {
@@ -661,6 +734,7 @@ public partial class LibraryViewModel : ViewModelBase
 
     private void SetFocusedGameAt(int index)
     {
+        if (index >= 0) ClearShelfFocus();
         // Clear old IsFocused flag
         if (FocusedGameIndex >= 0 && FocusedGameIndex < FilteredMyGames.Count)
             FilteredMyGames[FocusedGameIndex].IsFocused = false;

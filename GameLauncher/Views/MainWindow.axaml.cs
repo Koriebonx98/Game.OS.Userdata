@@ -1057,6 +1057,7 @@ public partial class MainWindow : Window
         }
 
         if (inSearch) return false;
+        if (lib.HandleShelfKey(key)) return true;
 
         switch (key)
         {

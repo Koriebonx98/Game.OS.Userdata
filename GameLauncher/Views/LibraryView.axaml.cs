@@ -29,6 +29,10 @@ public partial class LibraryView : UserControl
     {
         if (e.PropertyName == nameof(ViewModels.LibraryViewModel.FocusedGameIndex))
             Dispatcher.UIThread.Post(BringFocusedIntoView, DispatcherPriority.Background);
+        else if (e.PropertyName == nameof(ViewModels.LibraryViewModel.FocusedShelfCard) && _vm?.FocusedShelfCard != null)
+            Dispatcher.UIThread.Post(() => ActiveLib()?.GetVisualDescendants().OfType<Control>()
+                .FirstOrDefault(c => c.IsEffectivelyVisible && c.Classes.Contains("focused"))?.BringIntoView(),
+                DispatcherPriority.Background);
     }
 
     private Control? ActiveLib() => _vm switch
