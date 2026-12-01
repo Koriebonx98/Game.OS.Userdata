@@ -3985,7 +3985,8 @@ public partial class GameDetailViewModel : ViewModelBase
                 notifiedReadingLog = true;
             }
 
-            if (SwitchAchievementDetectorService.IsSuperMarioOdyssey(gameTitle))
+            if (SwitchAchievementDetectorService.IsSuperMarioOdyssey(gameTitle) ||
+                Achievements.Any(a => a.AchievementId.StartsWith("report:", StringComparison.OrdinalIgnoreCase)))
             {
                 var reports = SwitchPlayReportService.ReadNew(logPath, ref reportOffset);
                 foreach (string achName in SwitchAchievementDetectorService.DetectReportUnlocks(

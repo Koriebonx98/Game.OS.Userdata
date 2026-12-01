@@ -1,11 +1,11 @@
 # Process Switch Log Queue (hourly)
 #
-# The launcher queues de-identified Ryujinx play reports after a Switch session
-# (switch-log-queue/<user>/<titleId>__<hash>.json in the private data repo).
-# This job records new report shapes in 'Switch Ach/Observed/', adds unknown code strings to
-# 'Switch Ach/Translate.txt' (Auto-discovered section) and commits, so every player receives them.
+# Same pattern as the compatibility votes / reviews: the launcher queues de-identified Ryujinx play
+# reports after a Switch session (switch-log-queue/<user>/<titleId>__<hash>.json, private data repo).
+# This job writes observed.json and auto-generated Achievement.json entries to Games.Database
+# (Data/Nintendo - Switch/Games/<titleId>/), skipping anything already known, then deletes the queue files.
 #
-# Required secret: DATA_REPO_TOKEN (Contents: read/write on Game.OS.Private.Data)
+# Required secrets: DATA_REPO_TOKEN (Game.OS.Private.Data), GAMES_DB_TOKEN (Koriebonx98/Games.Database)
 
 name: Process Switch Log Queue
 
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: process-switch-log-queue
@@ -27,15 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Process queue
-        id: run
         env:
           DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          GAMES_DB_TOKEN: ${{ secrets.GAMES_DB_TOKEN }}
         run: python3 .github/scripts/process_switch_log_queue.py
-      - name: Commit results
-        if: steps.run.outputs.changed == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "Switch Ach"
-          git commit -m "Switch Ach: add data discovered from queued game logs"
-          git push

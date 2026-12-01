@@ -118,6 +118,21 @@ public static class SwitchAchievementDetectorService
     /// Odyssey: first <c>demo_event</c> = Cappy cutscene, <c>complete_main_scenario_event</c> =
     /// story Power Moon, <c>get_collect_bgm_event</c> = music note.
     /// </summary>
+    private static bool MatchesReportRule(string rule, SwitchPlayReportService.PlayReport r)
+    {
+        int q = rule.IndexOf('?');
+        string room = q < 0 ? rule : rule[..q];
+        if (!string.Equals(room, r.Room, StringComparison.Ordinal)) return false;
+        if (q < 0) return true;
+        foreach (var cond in rule[(q + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = cond.Split('=', 2);
+            if (kv.Length != 2 || r.Data == null || !r.Data.TryGetPropertyValue(kv[0], out var v) ||
+                v?.ToString() != kv[1]) return false;
+        }
+        return true;
+    }
+
     public static IReadOnlyList<string> DetectReportUnlocks(
         string gameTitle,
         IReadOnlyList<SwitchPlayReportService.PlayReport> reports,
@@ -125,7 +140,21 @@ public static class SwitchAchievementDetectorService
         IReadOnlySet<string>? alreadyUnlockedNames,
         IReadOnlyList<Achievement>? achievementsList)
     {
-        if (reports.Count == 0 || achievementsList == null || !IsSuperMarioOdyssey(gameTitle)) return [];
+        if (reports.Count == 0 || achievementsList == null) return [];
+
+        var unlocks = new List<string>();
+        // Auto-generated rules: AchievementId "report:<room>[?key=value&key=value]".
+        foreach (var ach in achievementsList)
+        {
+            if (!ach.AchievementId.StartsWith("report:", StringComparison.OrdinalIgnoreCase)) continue;
+            if (alreadyUnlockedNames != null && alreadyUnlockedNames.Contains(ach.Name)) continue;
+            if (session.AlreadyToasted.Contains(ach.Name)) continue;
+            if (!reports.Any(r => MatchesReportRule(ach.AchievementId[7..], r))) continue;
+            session.AlreadyToasted.Add(ach.Name);
+            unlocks.Add(ach.Name);
+        }
+
+        if (!IsSuperMarioOdyssey(gameTitle)) return unlocks;
 
         var wanted = new List<string>();
         foreach (var r in reports)
@@ -141,7 +170,6 @@ public static class SwitchAchievementDetectorService
             }
         }
 
-        var unlocks = new List<string>();
         foreach (var desc in wanted.Distinct())
         {
             var ach = achievementsList.FirstOrDefault(a =>

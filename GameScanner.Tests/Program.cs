@@ -1843,6 +1843,17 @@ class Program
         bool cappy = unlocks.Contains("Meet Cappy") && unlocks.Contains("A Power Moon Is Born");
         Console.WriteLine(cappy ? "  ✅ Odyssey log unlocks Meet Cappy + story moon" : "  ❌ Odyssey unlocks missing: " + string.Join(",", unlocks));
 
+        var auto = new List<GameLauncher.Models.Achievement>
+        {
+            new() { Name = "Moon 1", AchievementId = "report:complete_main_scenario_event?main_scenario_no=1&world_id=0" },
+            new() { Name = "Moon 2", AchievementId = "report:complete_main_scenario_event?main_scenario_no=2&world_id=0" },
+        };
+        var autoUnlocks = GameLauncher.Services.SwitchAchievementDetectorService.DetectReportUnlocks(
+            "Some Game", reports, new GameLauncher.Services.SwitchAchievementDetectorService.SessionState(), null, auto);
+        bool autoOk = autoUnlocks.Count == 1 && autoUnlocks[0] == "Moon 1";
+        Console.WriteLine(autoOk ? "  ✅ Auto-generated report rules unlock only matching values" : "  ❌ Auto rules wrong: " + string.Join(",", autoUnlocks));
+        cappy &= autoOk;
+
         var demo = reports.First(r => r.Room == "demo_event").Data!;
         var clean = GameLauncher.Services.SwitchPlayReportService.Sanitize((System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(demo.ToJsonString())!);
         bool stripped = !clean.ContainsKey("save_data_id");
