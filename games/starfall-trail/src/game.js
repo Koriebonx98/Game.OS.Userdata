@@ -6,6 +6,7 @@ const ctx = canvas.getContext("2d");
 const statusEl = document.getElementById("status");
 const netStatus = document.getElementById("net-status");
 const W = canvas.width, H = canvas.height;
+const WORLD_SIZE = 5, WORLDS = 5, TOTAL_LEVELS = WORLD_SIZE * WORLDS;
 const GRAVITY = 1850, MOVE_SPEED = 285, JUMP_SPEED = 690;
 const keys = new Set();
 const touch = { left:false, right:false, jump:false, power:false };
@@ -15,9 +16,9 @@ const earned = new Set();
 const sharedEarned = new Set();
 let gameState = "title", lastTime = 0, cameraX = 0, elapsed = 0, score = 0;
 let levelIndex = 0, lives = 4, totalCoins = 0, coinProgress = 0, levelCoins = 0;
-let power = null, powerTimer = 0, shieldTimer = 0, doubleJump = false, doubleUsed = false;
+let power = null, powerTimer = 0, shieldTimer = 0, doubleJump = false, doubleUsed = false, magnetTimer = 0, bursts = 0;
 let jumpWasDown = false, powerWasDown = false, checkpointX = 70, message = "", messageTimer = 0;
-let boss = null, bossHits = 0, levelData = null, levelPlatforms = [], coins = [], powerups = [], enemies = [];
+let boss = null, bossHits = 0, levelData = null, levelPlatforms = [], coins = [], powerups = [], enemies = [], shots = [];
 let remoteInput = {left:false,right:false,jump:false,power:false}, netSnapshotAt = 0, netInputAt = 0, netJumpQueued = false;
 const player = {x:70,y:390,w:28,h:42,vx:0,vy:0,onGround:false,facing:1,invuln:0,spawnX:70};
 const partner = {x:110,y:390,w:28,h:42,vx:0,vy:0,onGround:false,facing:1,invuln:0,spawnX:110,active:false};
@@ -41,11 +42,16 @@ const themes = [
   ["ANCIENT TEMPLE","#4b4536","#b9a77b","#a6bd83","#655b43"],
   ["WINDY CLIFFS","#294456","#8bb6c8","#b5d9a2","#45677a"],
   ["NEBULA GATE","#31264f","#9c79c5","#7bd8d1","#4d3c70"],
-  ["THE LAST BEACON","#352b53","#d0a4a5","#ffdc83","#604b68"]
+  ["THE LAST BEACON","#352b53","#d0a4a5","#ffdc83","#604b68"],
+  ["AURORA FIELDS","#16394a","#7fd6c0","#a6e8b0","#2f5a63"],
+  ["OBSIDIAN RIDGE","#241f2e","#7a6a8c","#b08fd0","#3c3447"],
+  ["COMET RIVER","#1c3158","#6fa5e0","#9fe0ff","#31507c"],
+  ["SOLAR FORGE","#59301c","#f0a050","#ffd36b","#7a4326"],
+  ["STARFALL SUMMIT","#2a1f55","#c7a8ff","#fff0a8","#53407f"]
 ];
-const bossNames = ["MOSSBACK THE MIGHTY","FROSTFANG","CINDER COLOSSUS","THE STAR WARDEN"];
-const bossColors = ["#78a85d","#7cc7e8","#e4774f","#b18ce8"];
-const bossLevelIndexes = new Set([4,9,14,19]);
+const bossNames = ["MOSSBACK THE MIGHTY","FROSTFANG","CINDER COLOSSUS","THE STAR WARDEN","THE COMET TYRANT"];
+const bossColors = ["#78a85d","#7cc7e8","#e4774f","#b18ce8","#ff6fa8"];
+const bossLevelIndexes = new Set([4,9,14,19,24]);
 
 function rand(seed) { let x=Math.sin(seed*127.1+311.7)*43758.5453; return x-Math.floor(x); }
 function setStatus(t) { statusEl.textContent=t; }
@@ -80,42 +86,53 @@ function buildLevel(index) {
     cs.push({x,y:Math.max(190,p.y-35-(i%3)*10),r:10,got:false,phase:i*.5});
   }
   const es=[];
-  for(let i=0;i<4;i++){
-    const x=520+i*610+Math.floor(rand(seed*83+i)*100);
-    es.push({x,y:0,min:x-70,max:x+110,v:(i%2? -1:1)*(54+index*1.7),w:32,h:28,alive:true});
+  const stage=index%WORLD_SIZE, enemyCount=3+stage+(index>=WORLD_SIZE?1:0);
+  for(let i=0;i<enemyCount;i++){
+    const x=480+i*(2300/enemyCount)+Math.floor(rand(seed*83+i)*80);
+    es.push({x,y:0,min:x-70,max:x+110+stage*14,v:(i%2? -1:1)*(54+index*2.4),w:32,h:28,alive:true});
   }
-  return {worldW,theme,platforms:ps,coins:cs,enemies:es,goal:{x:2860,y:370,w:34,h:100}};
+  return {worldW,theme,platforms:ps,coins:cs,enemies:es,goal:{x:2860,y:370,w:34,h:100},world:Math.floor(index/WORLD_SIZE)+1,stage:stage+1};
 }
 function resetLevel(keepPlayer=true) {
   levelData=buildLevel(levelIndex);
   levelPlatforms=levelData.platforms;
   coins=levelData.coins;
   enemies=levelData.enemies;
-  powerups=[];
+  powerups=[]; shots=[];
   boss=null; bossHits=0;
   if (bossLevelIndexes.has(levelIndex)) {
-    const bossNo=[4,9,14,19].indexOf(levelIndex);
-    boss={x:2470,y:390,w:100,h:80,v:95+bossNo*12,health:3,maxHealth:3,name:bossNames[bossNo],color:bossColors[bossNo],attack:0};
+    const bossNo=[4,9,14,19,24].indexOf(levelIndex), hp=6+bossNo*2;
+    boss={x:2470,y:390,w:100,h:80,v:140+bossNo*20,health:hp,maxHealth:hp,name:bossNames[bossNo],color:bossColors[bossNo],attack:0,bossNo,phase:1,hurt:0,dir:1};
     say(`MINI-BOSS: ${boss.name}`);
   }
   player.x=checkpointX=70; player.y=390; player.vx=0; player.vy=0; player.invuln=1;
   player.onGround=false; player.spawnX=70;
   partner.x=110; partner.y=390; partner.vx=partner.vy=0;
   cameraX=0; elapsed=0; levelCoins=0;
+  placePowerups();
+}
+function placePowerups() {
+  const types=["shield","double","speed","magnet","burst","life"];
+  const n=2+(levelIndex>=2*WORLD_SIZE?1:0);
+  const spots=levelPlatforms.filter(p=>p.y<420&&p.x>400);
+  for(let i=0;i<n&&spots.length;i++){
+    const p=spots[Math.floor(rand(levelIndex*91+i*7)*spots.length)];
+    powerups.push({x:p.x+p.w/2-12,y:p.y-30,w:24,h:24,type:types[Math.floor(rand(levelIndex*37+i*11)*types.length)],phase:i});
+  }
 }
 function resetRun() {
   levelIndex=0; lives=4; totalCoins=0; coinProgress=0; score=0;
   earned.clear(); sharedEarned.clear();
-  power=null; powerTimer=0; shieldTimer=0; doubleJump=false; doubleUsed=false;
-  checkpointX=70; resetLevel(); gameState="playing"; setStatus("LEVEL 1 / 20");
+  power=null; powerTimer=0; shieldTimer=0; doubleJump=false; doubleUsed=false; magnetTimer=0; bursts=0;
+  checkpointX=70; resetLevel(); gameState="playing"; setStatus(`LEVEL 1/${TOTAL_LEVELS}`);
 }
 function continueRun() {
   if (!savedRun || mpRole !== "local") return;
   const run=savedRun;
   levelIndex=run.level-1; lives=run.lives; totalCoins=run.totalCoins;
   coinProgress=run.coinProgress; score=run.score;
-  power=null; powerTimer=0; shieldTimer=0; doubleJump=false; doubleUsed=false;
-  resetLevel(); gameState="playing"; setStatus(`LEVEL ${levelIndex+1} / 20`);
+  power=null; powerTimer=0; shieldTimer=0; doubleJump=false; doubleUsed=false; magnetTimer=0; bursts=0;
+  resetLevel(); gameState="playing"; setStatus(`LEVEL ${levelIndex+1}/${TOTAL_LEVELS}`);
 }
 function loseLife(who=player) {
   if (shieldTimer>0) return;
@@ -144,7 +161,7 @@ function collectCoin(c) {
   if(totalCoins>=100)setAchievement("coin-hoarder");
 }
 function spawnPowerup() {
-  const choices=["shield","double","speed","life"];
+  const choices=["shield","double","speed","life","magnet","burst"];
   const type=choices[Math.floor(Math.random()*choices.length)];
   const p=levelPlatforms[Math.floor(Math.random()*levelPlatforms.length)];
   powerups.push({x:p.x+p.w/2-12,y:p.y-30,w:24,h:24,type,phase:Math.random()*6});
@@ -153,6 +170,8 @@ function collectPowerup(p) {
   if(p.type==="shield"){shieldTimer=9;say("STAR SHIELD · 9 SECONDS");}
   if(p.type==="double"){doubleJump=true;doubleUsed=false;say("MOON BOOTS · DOUBLE JUMP");}
   if(p.type==="speed"){power="speed";powerTimer=8;say("WIND DASH · 8 SECONDS");}
+  if(p.type==="magnet"){magnetTimer=12;say("STAR MAGNET · 12 SECONDS");}
+  if(p.type==="burst"){bursts=Math.min(3,bursts+1);say(`STAR BURST x${bursts} · PRESS X / Y`);}
   if(p.type==="life"){lives++;say("HEART PICKUP · +1 LIFE");}
   score+=150;
 }
@@ -183,7 +202,7 @@ function readInput() {
       left ||= !!b[14]?.pressed||(a[0]??0)<-.35;
       right ||= !!b[15]?.pressed||(a[0]??0)>.35;
       jumpDown ||= !!(b[0]?.pressed||b[1]?.pressed||b[12]?.pressed);
-      powerDown ||= !!b[2]?.pressed;
+      powerDown ||= !!(b[2]?.pressed||b[3]?.pressed);
     }
   } catch(_){}
   return {left,right,jump:jumpDown,power:powerDown,connected};
@@ -202,20 +221,43 @@ function updatePlayer(who,input,dt,isRemote=false) {
 }
 function updateBoss(dt) {
   if(!boss)return;
-  boss.x+=boss.v*dt;
-  if(boss.x<2250||boss.x>2750)boss.v*=-1;
+  const frac=boss.health/boss.maxHealth;
+  boss.phase=frac<=.34?3:frac<=.67?2:1;
+  boss.x+=boss.dir*boss.v*(1+(boss.phase-1)*.35)*dt;
+  if(boss.x<2200){boss.x=2200;boss.dir=1;}
+  if(boss.x>2750){boss.x=2750;boss.dir=-1;}
+  if(boss.hurt>0)boss.hurt-=dt;
   boss.attack+=dt;
-  for(const who of partner.active?[player,partner]:[player]){
+  const interval=Math.max(.9,2.4-boss.phase*.45-boss.bossNo*.1);
+  const targets=partner.active?[player,partner]:[player];
+  if(boss.attack>=interval){
+    boss.attack=0;
+    const cx=boss.x+boss.w/2, tx=player.x+player.w/2, sp=210+boss.phase*35;
+    const volley=boss.phase===3?[-.25,0,.25]:boss.phase===2?[-.12,.12]:[0];
+    for(const o of volley)shots.push({x:cx-8,y:boss.y+20,w:16,h:16,vx:(tx<cx?-1:1)*sp,vy:-o*sp,life:3});
+    if(boss.phase>=2&&boss.jumpV===undefined)boss.jumpV=-520;
+  }
+  if(boss.jumpV!==undefined){
+    boss.jumpV+=GRAVITY*.6*dt;boss.y+=boss.jumpV*dt;
+    if(boss.y>=390){boss.y=390;delete boss.jumpV;}
+  }
+  for(const sh of shots){sh.x+=sh.vx*dt;sh.y+=sh.vy*dt;sh.life-=dt;}
+  for(const who of targets)for(const sh of shots)if(sh.life>0&&overlap(who,sh)){sh.life=0;if(who.invuln<=0&&shieldTimer<=0)loseLife(who);}
+  shots=shots.filter(sh=>sh.life>0);
+  for(const who of targets){
     if(!boss||!overlap(who,boss))continue;
-    if(who.vy>100&&who.y+who.h-boss.y<28){
-      boss.health--;who.vy=-480;score+=300;say(`BOSS HIT · ${boss.health} LEFT`);
-      if(boss.health<=0){score+=1500;boss=null;setAchievement("boss-breaker");say("MINI-BOSS DEFEATED!");}
-    } else if(who.invuln<=0&&shieldTimer<=0){loseLife(who);}
+    if(who.vy>100&&who.y+who.h-boss.y<28&&boss.hurt<=0){hitBoss(1);who.vy=-480;}
+    else if(who.invuln<=0&&shieldTimer<=0){loseLife(who);}
   }
 }
+function hitBoss(n){
+  if(!boss)return;
+  boss.health-=n;boss.hurt=.5;score+=300;say(`BOSS HIT · ${Math.max(0,boss.health)} LEFT`);
+  if(boss.health<=0){score+=1500;boss=null;shots=[];setAchievement("boss-breaker");say("MINI-BOSS DEFEATED!");}
+}
 function nextLevel() {
-  if(levelIndex>=19){gameState="won";score+=lives*500+totalCoins*10;setAchievement("trail-master");saveProgress();return;}
-  levelIndex++;checkpointX=70;resetLevel();setStatus(`LEVEL ${levelIndex+1} / 20`);saveProgress();
+  if(levelIndex>=TOTAL_LEVELS-1){gameState="won";score+=lives*500+totalCoins*10;setAchievement("trail-master");saveProgress();return;}
+  levelIndex++;checkpointX=70;resetLevel();setStatus(`LEVEL ${levelIndex+1}/${TOTAL_LEVELS}`);saveProgress();
 }
 function update(dt) {
   const input=readInput();
@@ -233,29 +275,35 @@ function update(dt) {
   if(mpRole==="host"&&partner.active&&now-netSnapshotAt>=100){
     netSnapshotAt=now;
     sendNet({t:"state",p:player,q:partner,level:levelIndex,lives,score,totalCoins,coinProgress,
-      state:gameState,coins:coins.map(c=>c.got),enemies,powerups,boss,earned:[...sharedEarned]});
+      state:gameState,coins:coins.map(c=>c.got),enemies,powerups,boss,shots,bursts,earned:[...sharedEarned]});
   }
   if(gameState==="paused"){if(input.jump&&!jumpWasDown)resumeGame();jumpWasDown=input.jump;return;}
   if(gameState!=="playing"){
     if(input.jump&&!jumpWasDown&&(gameState==="title"||gameState==="lost"||gameState==="won"))resetRun();
     jumpWasDown=input.jump;return;
   }
-  if(input.connected)setStatus(`LEVEL ${levelIndex+1}/20 · CONTROLLER`);
-  else setStatus(`LEVEL ${levelIndex+1}/20`);
+  if(input.connected)setStatus(`LEVEL ${levelIndex+1}/${TOTAL_LEVELS} · CONTROLLER`);
+  else setStatus(`LEVEL ${levelIndex+1}/${TOTAL_LEVELS}`);
   elapsed+=dt;if(messageTimer>0)messageTimer-=dt;
   if(shieldTimer>0)shieldTimer-=dt;
+  if(magnetTimer>0)magnetTimer-=dt;
   if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)power=null;}
   updatePlayer(player,input,dt);
   if(gameState!=="playing")return;
   if(partner.active&&mpRole==="host")updatePlayer(partner,remoteInput,dt,true);
+  const remotePower=partner.active&&remoteInput.power;
   if(gameState!=="playing")return;
-  if(input.power&&!powerWasDown&&power==="burst"){enemies.forEach(e=>e.alive=false);power=null;say("STAR BURST!");}
-  powerWasDown=input.power;jumpWasDown=input.jump;
+  if((input.power||remotePower)&&!powerWasDown&&bursts>0){bursts--;enemies.forEach(e=>e.alive=false);shots=[];if(boss)hitBoss(2);say("STAR BURST!");}
+  powerWasDown=input.power||remotePower;jumpWasDown=input.jump;
   const players=partner.active?[player,partner]:[player];
+  if(magnetTimer>0)for(const c of coins){
+    if(c.got)continue;const dx=player.x+14-c.x,dy=player.y+20-c.y,d=Math.hypot(dx,dy);
+    if(d<220&&d>1){c.x+=dx/d*320*dt;c.y+=dy/d*320*dt;}
+  }
   for(const c of coins)if(!c.got&&players.some(who=>overlap(who,{x:c.x-9,y:c.y-9,w:18,h:18})))collectCoin(c);
   for(const p of powerups)if(!p.got&&players.some(who=>overlap(who,p))){p.got=true;collectPowerup(p);}
   powerups=powerups.filter(p=>!p.got);
-  if(Math.random()<dt*.055&&powerups.filter(p=>!p.got).length<2)spawnPowerup();
+  if(Math.random()<dt*.055&&powerups.filter(p=>!p.got).length<3)spawnPowerup();
   for(const e of enemies){
     if(!e.alive)continue;e.x+=e.v*dt;if(e.x<e.min||e.x+e.w>e.max)e.v*=-1;e.y=470-e.h;
     for(const who of players)if(e.alive&&overlap(who,e)){
@@ -272,7 +320,7 @@ function update(dt) {
   cameraX=Math.max(0,Math.min(levelData.worldW-W,player.x-W*.38));
 }
 function pauseGame(){if(mpRole!=="client"&&gameState==="playing"){gameState="paused";setStatus("PAUSED");saveProgress();}}
-function resumeGame(){if(mpRole!=="client"&&gameState==="paused"){gameState="playing";setStatus(`LEVEL ${levelIndex+1}/20`);}}
+function resumeGame(){if(mpRole!=="client"&&gameState==="paused"){gameState="playing";setStatus(`LEVEL ${levelIndex+1}/${TOTAL_LEVELS}`);}}
 async function quitGame(){
   if(gameState==="playing"||gameState==="paused")saveProgress();
   if(mpRole!=="local"&&!await leaveMultiplayer())return;
@@ -294,10 +342,10 @@ function handleNetMessage(event){
     Object.assign(player,msg.p);Object.assign(partner,msg.q);
     lives=msg.lives;score=msg.score;totalCoins=msg.totalCoins;coinProgress=msg.coinProgress;gameState=msg.state;
     coins.forEach((c,i)=>{c.got=!!msg.coins[i];});
-    enemies=msg.enemies;powerups=msg.powerups;boss=msg.boss;
+    enemies=msg.enemies;powerups=msg.powerups;boss=msg.boss;shots=Array.isArray(msg.shots)?msg.shots:[];bursts=Number.isInteger(msg.bursts)?msg.bursts:0;
     if(Array.isArray(msg.earned))msg.earned.forEach(id=>setAchievement(id));
     if(changedLevel||changedState)saveProgress();
-    setStatus(gameState==="playing"?`LEVEL ${levelIndex+1}/20 · CO-OP`:`CO-OP · ${gameState.toUpperCase()}`);
+    setStatus(gameState==="playing"?`LEVEL ${levelIndex+1}/${TOTAL_LEVELS} · CO-OP`:`CO-OP · ${gameState.toUpperCase()}`);
   }
 }
 function onPlayerJoined(event){
@@ -331,7 +379,7 @@ async function connectGameOS(){
     const saved=await gameOS.save.get();
     if(saved&&Number.isFinite(saved.bestScore))bestScore=saved.bestScore;
     const run=saved&&saved.run;
-    if(run&&Number.isInteger(run.level)&&run.level>=1&&run.level<=20&&
+    if(run&&Number.isInteger(run.level)&&run.level>=1&&run.level<=TOTAL_LEVELS&&
        Number.isInteger(run.lives)&&run.lives>0&&Number.isFinite(run.totalCoins)&&
        Number.isFinite(run.coinProgress)&&Number.isFinite(run.score)){
       savedRun=run;document.getElementById("continue-button").disabled=false;
@@ -406,9 +454,10 @@ function drawWorld(){
   const ground=levelData.theme[4],top=levelData.theme[3];
   for(const p of levelPlatforms){ctx.fillStyle=ground;ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=top;ctx.fillRect(p.x,p.y,p.w,7);ctx.fillStyle="#ffffff18";for(let x=p.x+8;x<p.x+p.w-4;x+=29)ctx.fillRect(x,p.y+17,13,4);}
   for(const c of coins){if(c.got)continue;const bob=Math.sin(elapsed*4+c.phase)*4;ctx.fillStyle="#ffcf52";ctx.beginPath();ctx.ellipse(c.x,c.y+bob,8,11,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff1a5";ctx.fillRect(c.x-2,c.y-6+bob,3,7);}
-  for(const p of powerups){if(p.got)continue;const bob=Math.sin(elapsed*4+p.phase)*4;ctx.fillStyle=p.type==="shield"?"#72d9ff":p.type==="double"?"#b6a2ff":p.type==="speed"?"#70e3d1":"#ff8d9b";ctx.fillRect(p.x,p.y+bob,p.w,p.h);ctx.fillStyle="#fff";ctx.font="bold 13px monospace";ctx.textAlign="center";ctx.fillText(p.type==="shield"?"S":p.type==="double"?"2":p.type==="speed"?"W":"+",p.x+12,p.y+17+bob);}
+  for(const p of powerups){if(p.got)continue;const bob=Math.sin(elapsed*4+p.phase)*4;ctx.fillStyle=({shield:"#72d9ff",double:"#b6a2ff",speed:"#70e3d1",magnet:"#ffb35c",burst:"#fff07a"})[p.type]||"#ff8d9b";ctx.fillRect(p.x,p.y+bob,p.w,p.h);ctx.fillStyle="#fff";ctx.font="bold 13px monospace";ctx.textAlign="center";ctx.fillText(({shield:"S",double:"2",speed:"W",magnet:"M",burst:"*"})[p.type]||"+",p.x+12,p.y+17+bob);}
   for(const e of enemies){if(!e.alive)continue;ctx.fillStyle="#57365d";ctx.fillRect(e.x,e.y+5,e.w,e.h-5);ctx.fillStyle="#d08ab0";ctx.fillRect(e.x+4,e.y,e.w-8,12);ctx.fillStyle="#fff";ctx.fillRect(e.x+7,e.y+8,5,6);ctx.fillRect(e.x+21,e.y+8,5,6);}
-  if(boss){ctx.fillStyle=boss.color;ctx.fillRect(boss.x,boss.y+14,boss.w,boss.h-14);ctx.fillStyle="#ffffff";ctx.fillRect(boss.x+18,boss.y+25,12,12);ctx.fillRect(boss.x+68,boss.y+25,12,12);ctx.fillStyle="#19213b";ctx.fillRect(boss.x+22,boss.y+29,5,6);ctx.fillRect(boss.x+72,boss.y+29,5,6);ctx.fillStyle="#ffcf69";ctx.fillRect(boss.x+28,boss.y+58,45,7);}
+  for(const sh of shots){ctx.fillStyle="#ff5d7a";ctx.beginPath();ctx.arc(sh.x+8,sh.y+8,8,0,Math.PI*2);ctx.fill();}
+  if(boss){ctx.globalAlpha=boss.hurt>0&&Math.floor(elapsed*20)%2?.45:1;ctx.fillStyle=boss.color;ctx.fillRect(boss.x,boss.y+14,boss.w,boss.h-14);ctx.fillStyle="#ffffff";ctx.fillRect(boss.x+18,boss.y+25,12,12);ctx.fillRect(boss.x+68,boss.y+25,12,12);ctx.fillStyle="#19213b";ctx.fillRect(boss.x+22,boss.y+29,5,6);ctx.fillRect(boss.x+72,boss.y+29,5,6);ctx.fillStyle="#ffcf69";ctx.fillRect(boss.x+28,boss.y+58,45,7);ctx.globalAlpha=1;}
   const goal=levelData.goal;ctx.fillStyle="#d9e6ef";ctx.fillRect(goal.x+13,goal.y,7,100);ctx.fillStyle="#ffcf69";ctx.beginPath();ctx.moveTo(goal.x+20,goal.y+4);ctx.lineTo(goal.x+67,goal.y+20);ctx.lineTo(goal.x+20,goal.y+36);ctx.closePath();ctx.fill();
   drawHero(player,"#70e3d1");
   if(partner.active)drawHero(partner,"#ff9bce");
@@ -424,22 +473,24 @@ function overlay(title,sub,detail){
   ctx.fillStyle="#fff";ctx.font="bold 40px monospace";ctx.fillText(title,W/2,H/2-45);
   ctx.fillStyle="#d3e3ff";ctx.font="17px monospace";ctx.fillText(sub,W/2,H/2+1);
   ctx.fillStyle="#ffd77b";ctx.font="bold 15px monospace";ctx.fillText(detail,W/2,H/2+55);
-  ctx.fillStyle="#9eb3d5";ctx.font="12px monospace";ctx.fillText("ARROWS / A-D MOVE · SPACE / Z JUMP · X POWER",W/2,H/2+103);
+  ctx.fillStyle="#9eb3d5";ctx.font="12px monospace";ctx.fillText("ARROWS / A-D MOVE · SPACE / Z JUMP · X / Y STAR BURST",W/2,H/2+103);
   ctx.fillText("CONTROLLER: D-PAD / STICK + A · TOUCH BUTTONS ON MOBILE",W/2,H/2+127);
 }
 function render(){
   ctx.clearRect(0,0,W,H);drawBackground();drawWorld();
   ctx.textAlign="left";ctx.font="bold 16px monospace";ctx.fillStyle="#fff";
-  ctx.fillText(`LEVEL ${levelIndex+1}/20 · ${levelData.theme[0]}`,22,29);
+  ctx.fillText(`W${levelData.world}-${levelData.stage} · LEVEL ${levelIndex+1}/${TOTAL_LEVELS} · ${levelData.theme[0]}`,22,29);
   ctx.fillStyle="#ffcf52";ctx.fillText(`COINS ${coinProgress}/10  TOTAL ${totalCoins}`,22,54);
   ctx.fillStyle="#ff9b9b";ctx.fillText(`LIVES ${lives}`,22,79);
+  const hud=[bursts?`BURST x${bursts} (X)`:"",shieldTimer>0?`SHIELD ${Math.ceil(shieldTimer)}s`:"",magnetTimer>0?`MAGNET ${Math.ceil(magnetTimer)}s`:"",power==="speed"?`DASH ${Math.ceil(powerTimer)}s`:"",doubleJump?"DOUBLE JUMP":""].filter(Boolean).join(" · ");
+  if(hud){ctx.fillStyle="#fff07a";ctx.font="bold 13px monospace";ctx.fillText(hud,22,100);ctx.font="bold 16px monospace";}
   ctx.fillStyle="#d9e7ff";ctx.textAlign="right";ctx.fillText(`SCORE ${score}`,W-22,29);
   if(boss){ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText(`${boss.name} · ${boss.health}/${boss.maxHealth}`,W/2,30);ctx.fillStyle="#412d49";ctx.fillRect(W/2-100,40,200,9);ctx.fillStyle=boss.color;ctx.fillRect(W/2-100,40,200*(boss.health/boss.maxHealth),9);}
   if(messageTimer>0){ctx.textAlign="center";ctx.font="bold 16px monospace";ctx.fillStyle="#fff0a5";ctx.fillText(message,W/2,105);}
-  if(gameState==="title")overlay("STARFALL TRAIL","20 levels · 4 mini-bosses · stackable lives","PRESS ENTER / A TO START");
+  if(gameState==="title")overlay("STARFALL TRAIL",`${WORLDS} worlds · ${WORLD_SIZE} levels each · ${WORLDS} mini-bosses`,"PRESS ENTER / A TO START");
   if(gameState==="paused")overlay("PAUSED","Your adventure is on hold.","PRESS ESC / A TO RESUME");
   if(gameState==="lost")overlay("GAME OVER","You ran out of lives.","PRESS ENTER / A TO TRY AGAIN");
-  if(gameState==="won")overlay("TRAIL COMPLETE!","You cleared all 20 levels and four mini-bosses.","PRESS ENTER / A TO PLAY AGAIN");
+  if(gameState==="won")overlay("TRAIL COMPLETE!",`You cleared all ${TOTAL_LEVELS} levels and ${WORLDS} mini-bosses.`,"PRESS ENTER / A TO PLAY AGAIN");
 }
 function loop(now){const dt=Math.min(.033,(now-lastTime)/1000||0);lastTime=now;update(dt);render();requestAnimationFrame(loop);}
 window.addEventListener("gamepadconnected",e=>setStatus("CONTROLLER CONNECTED"));
@@ -481,5 +532,11 @@ document.addEventListener("fullscreenchange",()=>{
   fullscreenButton.textContent=active?"EXIT FULLSCREEN":"FULLSCREEN";
   fullscreenButton.setAttribute("aria-pressed",String(active));
 });
+let fsTried=false;
+function autoFullscreen(){
+  if(fsTried||!document.fullscreenEnabled||document.fullscreenElement)return;
+  fsTried=true;cabinet.requestFullscreen().catch(()=>{});
+}
+["keydown","pointerdown"].forEach(t=>document.addEventListener(t,autoFullscreen,{once:true}));
 connectGameOS();resetLevel();requestAnimationFrame(loop);
 })();

@@ -50,11 +50,11 @@ namespace GameLauncher.Services
         }
 
         /// <summary>Starts the configured server for the game. Returns false when none is configured/available.</summary>
-        public static bool TryStart(string game, string address, out string message)
+        public static bool TryStart(string game, string address, out string message, bool force = false)
         {
             message = "";
             var mc = GameSettingsService.Load(game).ModClient;
-            if (mc == null || !mc.AutoStartServer || string.IsNullOrWhiteSpace(mc.ServerFile)) return false;
+            if (mc == null || !(mc.AutoStartServer || force) || string.IsNullOrWhiteSpace(mc.ServerFile)) return false;
             if (!File.Exists(mc.ServerFile)) { message = "Server file not found: " + mc.ServerFile; return false; }
             if (IsRunning(game)) { message = "Server already running"; return true; }
             try
@@ -62,11 +62,14 @@ namespace GameLauncher.Services
                 string args = RoomConnectionService.ExpandAddress(mc.ServerArgs ?? "", address)
                     .Replace("$PORT", mc.ServerPort.ToString(), StringComparison.OrdinalIgnoreCase);
                 string ext = Path.GetExtension(mc.ServerFile).ToLowerInvariant();
-                var psi = ext is ".bat" or ".cmd" && OperatingSystem.IsWindows()
+                var psi = ext == ".ps1"
+                    ? new ProcessStartInfo(OperatingSystem.IsWindows() ? "powershell.exe" : "pwsh",
+                        $"-NoProfile -ExecutionPolicy Bypass -File \"{mc.ServerFile}\" {args}")
+                    : ext is ".bat" or ".cmd" && OperatingSystem.IsWindows()
                     ? new ProcessStartInfo("cmd.exe", $"/c \"{mc.ServerFile}\" {args}")
                     : new ProcessStartInfo(mc.ServerFile, args);
                 psi.WorkingDirectory = Path.GetDirectoryName(mc.ServerFile) ?? "";
-                psi.UseShellExecute = ext is not (".exe" or ".bat" or ".cmd");
+                psi.UseShellExecute = ext is not (".exe" or ".bat" or ".cmd" or ".ps1");
                 var proc = Process.Start(psi);
                 if (proc == null) { message = "Could not start the server"; return false; }
                 Running[game] = proc;

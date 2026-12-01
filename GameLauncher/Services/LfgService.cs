@@ -14,6 +14,38 @@ namespace GameLauncher.Services
     /// Shared swarm + LFG/group rooms. Every signed-in launcher heartbeats into the backend pool; a host
     /// publishes a room (game + platform) and joiners receive the host's temporary endpoint.
     /// </summary>
+    /// <summary>How a Group/LFG/invite room connects its players.</summary>
+    public static class LfgMode
+    {
+        /// <summary>Game server if one is set up, otherwise the host's address (Game.OS virtual LAN, falling back to LAN/VPN).</summary>
+        public const string Auto = "Auto";
+        /// <summary>Run the game's server file and connect everyone (including the host) to it.</summary>
+        public const string Server = "Server";
+        /// <summary>Connect to the host's own LAN/VPN IP.</summary>
+        public const string HostIp = "HostIp";
+        /// <summary>No address: players join through the game's own online service (Steam, Online-Fix, its own launcher).</summary>
+        public const string Crossplay = "Crossplay";
+        /// <summary>Put everyone on a temporary Game.OS virtual LAN (like Radmin) for LAN-only games and emulators.</summary>
+        public const string Lan = "Lan";
+
+        public static readonly string[] All = { Auto, Server, HostIp, Crossplay, Lan };
+
+        public static string Normalize(string? mode) =>
+            All.FirstOrDefault(m => string.Equals(m, mode, StringComparison.OrdinalIgnoreCase)) ?? Auto;
+
+        public static string Label(string? mode) => Normalize(mode) switch
+        {
+            Server => "Game server (server file)",
+            HostIp => "Host IP (LAN / VPN)",
+            Crossplay => "Crossplay (Steam / Online-Fix / own launcher)",
+            Lan => "Virtual LAN (like Radmin)",
+            _ => "Automatic (server, else host IP)",
+        };
+
+        public static string FromLabel(string? label) =>
+            All.FirstOrDefault(m => Label(m) == label) ?? Auto;
+    }
+
     public sealed class LfgService : IDisposable
     {
         public const int DefaultPort = 26500;
@@ -34,6 +66,8 @@ namespace GameLauncher.Services
         public string HostedAddress { get; private set; } = "";
         /// <summary>Result of starting the game's dedicated server for the hosted room, if one is configured.</summary>
         public string ServerStatus { get; private set; } = "";
+        /// <summary>True while hosting or joined to a crossplay room (no address; the game's own online service connects players).</summary>
+        public bool InCrossplayRoom { get; private set; }
         public string JoinedEndpoint { get; private set; } = "";
         public string JoinedGame { get; private set; } = "";
         public string JoinedPlatform { get; private set; } = "";
@@ -72,12 +106,39 @@ namespace GameLauncher.Services
         }
 
         /// <summary>Publishes an LFG/group room for the game and keeps it alive until <see cref="StopHosting"/>.</summary>
-        public async Task HostAsync(string game, string platform, bool group, int maxPlayers = 4, string? hostAddress = null)
+        public async Task HostAsync(string game, string platform, bool group, int maxPlayers = 4, string? hostAddress = null,
+            string mode = LfgMode.Auto)
         {
+            mode = LfgMode.Normalize(mode);
             StopHosting();
             _vpnFallbackReason = "";
-            if (string.IsNullOrWhiteSpace(hostAddress)
-                && await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers).ConfigureAwait(false)) return;
+            if (mode == LfgMode.Server)
+            {
+                var mc = GameSettingsService.Load(game).ModClient;
+                if (mc == null || string.IsNullOrWhiteSpace(mc.ServerFile))
+                    throw new InvalidOperationException("Set a server file (.bat/.ps1/.exe) in Game Settings first.");
+                if (!System.IO.File.Exists(mc.ServerFile))
+                    throw new InvalidOperationException("Server file not found: " + mc.ServerFile);
+            }
+            if (mode == LfgMode.Crossplay)
+            {
+                if (!_client.IsBackendMode) throw new InvalidOperationException("Crossplay rooms need the Game.OS backend.");
+                var cid = await _client.CreateLfgAsync(game, platform, group ? "group" : "lfg", "", maxPlayers, default, mode: "crossplay")
+                    .ConfigureAwait(false);
+                HostedRoomId = cid; HostedGame = game; HostedPlatform = platform; HostedAddress = "";
+                InCrossplayRoom = true;
+                ConnectionInfo = "Crossplay room — everyone launches via Steam, Online-Fix or the game's own launcher and joins through its matchmaking";
+                StartRoomTimer();
+                return;
+            }
+            if (mode == LfgMode.Lan)
+            {
+                if (!await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers, mode).ConfigureAwait(false))
+                    throw new InvalidOperationException("Virtual LAN unavailable: " + _vpnFallbackReason);
+                return;
+            }
+            if (mode == LfgMode.Auto && string.IsNullOrWhiteSpace(hostAddress)
+                && await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers, mode).ConfigureAwait(false)) return;
             string id;
             var endpoint = string.IsNullOrWhiteSpace(hostAddress) ? ResolveHostEndpoint() : hostAddress.Trim() + ":" + DefaultPort;
             if (!IPEndPoint.TryParse(endpoint, out var address)
@@ -97,14 +158,14 @@ namespace GameLauncher.Services
             HostedGame = game;
             HostedPlatform = platform;
             HostedAddress = address.Address.ToString();
-            StartHostedServer();
+            StartHostedServer(mode);
             StartRoomTimer();
         }
 
-        private void StartHostedServer()
+        private void StartHostedServer(string mode)
         {
             ServerStatus = "";
-            if (GameServerService.TryStart(HostedGame, HostedAddress, out var msg)) ServerStatus = msg;
+            if (GameServerService.TryStart(HostedGame, HostedAddress, out var msg, force: mode == LfgMode.Server)) ServerStatus = msg;
             else if (msg.Length > 0) ServerStatus = msg;
             if (ServerStatus.Length > 0) ConnectionInfo += ". " + ServerStatus;
         }
@@ -123,9 +184,14 @@ namespace GameLauncher.Services
         }
 
         /// <summary>Creates a room on the Game.OS virtual LAN; this PC hosts at 10.77.N.1. Returns false to fall back to LAN/VPN.</summary>
-        private async Task<bool> TryHostOverVirtualNetworkAsync(string game, string platform, bool group, int maxPlayers)
+        private async Task<bool> TryHostOverVirtualNetworkAsync(string game, string platform, bool group, int maxPlayers, string mode)
         {
-            if (!VirtualNetworkService.IsSupported || !_client.IsBackendMode) return false;
+            if (!VirtualNetworkService.IsSupported || !_client.IsBackendMode)
+            {
+                _vpnFallbackReason = !_client.IsBackendMode ? "needs the Game.OS backend"
+                    : !OperatingSystem.IsWindows() ? "only available on Windows" : "wintun.dll is missing next to the launcher";
+                return false;
+            }
             string? id = null;
             try
             {
@@ -138,7 +204,7 @@ namespace GameLauncher.Services
                 HostedPlatform = platform;
                 ConnectionInfo = "Game.OS virtual network — private room connected";
                 HostedAddress = session.Ip;
-                StartHostedServer();
+                StartHostedServer(mode);
                 StartRoomTimer();
                 return true;
             }
@@ -161,6 +227,7 @@ namespace GameLauncher.Services
             var id = HostedRoomId;
             if (id != null) GameServerService.Stop(HostedGame);
             HostedRoomId = null;
+            InCrossplayRoom = false;
             HostedGame = HostedPlatform = HostedAddress = ServerStatus = "";
             if (id != null)
                 Task.Run(async () => { try { await _client.CloseLfgAsync(id).ConfigureAwait(false); } catch { } });
@@ -169,6 +236,7 @@ namespace GameLauncher.Services
         public void Disconnect()
         {
             _vpn.Stop();
+            InCrossplayRoom = false;
             JoinedEndpoint = JoinedGame = JoinedPlatform = "";
         }
 
@@ -182,7 +250,7 @@ namespace GameLauncher.Services
                 || !string.Equals(res.Game, room.Game, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(res.Platform, room.Platform, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The room details do not match the invitation.");
-            if (!RoomConnectionService.IsValidEndpoint(res.Endpoint))
+            if (!res.Crossplay && !RoomConnectionService.IsValidEndpoint(res.Endpoint))
                 throw new InvalidOperationException("The room returned an invalid host address.");
             _vpn.Stop();
             JoinedEndpoint = JoinedGame = JoinedPlatform = "";
@@ -196,10 +264,12 @@ namespace GameLauncher.Services
             var saved = FriendIpService.Load(host);
             if (saved.Any(e => e.Label == TempLabel))
                 FriendIpService.Save(host, saved.Where(e => e.Label != TempLabel).ToList());
+            InCrossplayRoom = res.Crossplay;
             JoinedEndpoint = res.Endpoint;
             JoinedGame = res.Game;
             JoinedPlatform = res.Platform;
-            if (!res.Vpn) ConnectionInfo = "Use the same LAN/VPN as the host";
+            if (res.Crossplay) ConnectionInfo = "Crossplay room — launch the game normally and join the host through its own online service";
+            else if (!res.Vpn) ConnectionInfo = "Use the same LAN/VPN as the host";
             return host;
         }
 

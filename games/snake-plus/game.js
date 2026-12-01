@@ -63,6 +63,8 @@ function showScreen(name) {
   screen = name;
   for (const id of ["menu", "lobby", "help", "game", "join", "achievements", "leaderboard"]) $(id).classList.toggle("hidden", id !== name);
   if (sdk()) sdk().setRunning(name === "game");
+  setPaused(false);
+  if (padMode) focusFirstControl();
   if (name === "lobby") { renderLobby(); loadFriends(); }
   if (name === "achievements") renderAchievements();
   if (name === "leaderboard") renderLeaderboard();
@@ -404,23 +406,80 @@ function renderGame() {
   $("game-status").textContent = lockdown ? "LOCKDOWN ACTIVE — AVOID THE CENTER" : "STAY SHARP. KEEP MOVING.";
 }
 
-function navigateGamepad(pressed) {
-  const controls = Array.from(document.querySelectorAll(`#${screen} button:not(:disabled), #${screen} select, #${screen} input:not(.hidden)`))
+// ── Controller menus ──────────────────────────────────────────────────────────
+// Pad mode switches on at the first gamepad press and off on mouse/keyboard use; it controls focus rings and the prompt bar.
+let padMode = false;
+let paused = false;
+const navHold = {};
+const MENU_SCREENS = ["menu", "lobby", "help", "achievements", "leaderboard", "join"];
+
+function setPadMode(on) {
+  if (padMode === on) return;
+  padMode = on;
+  document.body.classList.toggle("pad-mode", on);
+  if (on) focusFirstControl();
+}
+
+function menuRoot() { return paused ? "#pause-menu" : `#${screen}`; }
+
+function menuControls() {
+  return Array.from(document.querySelectorAll(`${menuRoot()} button:not(:disabled), ${menuRoot()} select, ${menuRoot()} input:not(.hidden)`))
     .filter(element => element.getClientRects().length);
+}
+
+function focusFirstControl() {
+  if (screen !== "gameover" && screen !== "game" || paused) {
+    const controls = menuControls();
+    const preferred = controls.find(c => c.classList.contains("primary")) || controls[0];
+    if (preferred) preferred.focus();
+  }
+}
+
+/** D-pad or left stick as one repeating direction, so menus can be scrolled by holding. */
+function navDirection(pad) {
+  const key = pad.index;
+  let dir = null;
+  const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
+  if (pad.buttons[12]?.pressed || y < -0.6) dir = "up";
+  else if (pad.buttons[13]?.pressed || y > 0.6) dir = "down";
+  else if (pad.buttons[14]?.pressed || x < -0.6) dir = "left";
+  else if (pad.buttons[15]?.pressed || x > 0.6) dir = "right";
+  const hold = navHold[key] || (navHold[key] = { dir: null, next: 0 });
+  const now = performance.now();
+  if (!dir) { hold.dir = null; return null; }
+  if (dir !== hold.dir) { hold.dir = dir; hold.next = now + 380; return dir; }
+  if (now >= hold.next) { hold.next = now + 120; return dir; }
+  return null;
+}
+
+function navigateGamepad(pressed, dir) {
+  const controls = menuControls();
   const selected = controls.indexOf(document.activeElement);
-  if ((pressed(12) || pressed(13)) && controls.length) {
-    const step = pressed(12) ? -1 : 1;
+  if ((dir === "up" || dir === "down") && controls.length) {
+    const step = dir === "up" ? -1 : 1;
     controls[selected < 0 ? 0 : (selected + step + controls.length) % controls.length].focus();
+    controls[selected < 0 ? 0 : (selected + step + controls.length) % controls.length].scrollIntoView({ block: "nearest" });
   }
   const focused = document.activeElement;
-  if ((pressed(14) || pressed(15)) && focused instanceof HTMLSelectElement && controls.includes(focused)) {
-    const step = pressed(14) ? -1 : 1;
-    focused.selectedIndex = (focused.selectedIndex + step + focused.options.length) % focused.options.length;
-    focused.dispatchEvent(new Event("change", { bubbles: true }));
-  } else if ((pressed(14) || pressed(15)) && focused instanceof HTMLInputElement && focused.type === "number") {
-    if (pressed(14)) focused.stepDown(); else focused.stepUp();
+  if ((dir === "left" || dir === "right") && controls.includes(focused)) {
+    const step = dir === "left" ? -1 : 1;
+    if (focused instanceof HTMLSelectElement) {
+      focused.selectedIndex = (focused.selectedIndex + step + focused.options.length) % focused.options.length;
+      focused.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (focused instanceof HTMLInputElement && focused.type === "number") {
+      if (step < 0) focused.stepDown(); else focused.stepUp();
+    } else if (focused instanceof HTMLButtonElement && controls.length) {
+      // Side-by-side buttons (scope toggles, hero actions) also respond to left/right.
+      controls[(selected + step + controls.length) % controls.length].focus();
+    }
   }
   if (pressed(0) && controls.includes(focused) && focused instanceof HTMLButtonElement) focused.click();
+}
+
+function setPaused(value) {
+  paused = value && screen === "game" && net.role === "local";
+  $("pause-menu").classList.toggle("hidden", !paused);
+  if (paused) { const resume = $("resume-button"); resume.focus(); }
 }
 
 function pollGamepads() {
@@ -429,18 +488,23 @@ function pollGamepads() {
   pads.forEach((pad, index) => {
     const previous = previousButtons[pad.index] || [];
     const pressed = button => pad.buttons[button]?.pressed && !previous[button];
-    if (screen === "game") {
+    const dir = navDirection(pad);
+    if (dir || pad.buttons.some((b, i) => b.pressed && !previous[i])) setPadMode(true);
+    if (screen === "game" && !paused) {
       const player = players.filter(p => p.type === "gamepad")[index];
       for (const [button, direction] of [[12, "up"], [13, "down"], [14, "left"], [15, "right"]]) {
         if (pressed(button)) steer(DIRECTIONS[direction], player);
       }
+      if (pressed(9)) setPaused(true);
+    } else if (screen === "game") {
+      if (pressed(9) || pressed(1)) setPaused(false);
+      else navigateGamepad(pressed, dir);
     } else if (screen === "gameover" && (pressed(0) || pressed(1) || pressed(9))) afterGame();
     else if (screen === "lobby" && pressed(9)) startGame();
-    else if ((screen === "lobby" || screen === "help") && pressed(1)) showScreen("menu");
-    else if (screen === "menu" || screen === "lobby" || screen === "help") {
-      if (screen === "menu" && (pressed(0) || pressed(9)) && !document.activeElement.closest("#menu")) showScreen("lobby");
-      else navigateGamepad(pressed);
-    }
+    else if (screen === "menu" && pressed(9)) showScreen("lobby");
+    else if (screen === "join" && pressed(1)) $("join-leave").click();
+    else if (MENU_SCREENS.includes(screen) && screen !== "menu" && pressed(1)) showScreen("menu");
+    else if (MENU_SCREENS.includes(screen)) navigateGamepad(pressed, dir);
     previousButtons[pad.index] = pad.buttons.map(button => button.pressed);
   });
   const connected = new Set(pads.map(pad => pad.index));
@@ -450,7 +514,7 @@ function pollGamepads() {
 function frame(time) {
   pollGamepads();
   if (screen === "game") {
-    if (net.role !== "client") {
+    if (net.role !== "client" && !paused) {
       accumulator += Math.min(time - (lastFrame || time), 100);
       while (accumulator >= TICK && screen === "game") { updateGame(); accumulator -= TICK; }
     }
@@ -468,8 +532,13 @@ $("leave-button").addEventListener("click", leaveGame);
 $("again-button").addEventListener("click", afterGame);
 $("mode").addEventListener("change", event => { mode = event.target.value; renderLobby(); $("mode").focus(); });
 document.querySelectorAll("[data-direction]").forEach(button => button.addEventListener("click", () => steer(DIRECTIONS[button.dataset.direction])));
+document.addEventListener("pointerdown", () => setPadMode(false));
+$("resume-button").addEventListener("click", () => setPaused(false));
+$("pause-leave-button").addEventListener("click", leaveGame);
 document.addEventListener("keydown", event => {
-  if (screen === "game") {
+  setPadMode(false);
+  if (screen === "game" && (event.key === "Escape" || event.key.toLowerCase() === "p")) { event.preventDefault(); setPaused(!paused); return; }
+  if (screen === "game" && !paused) {
     const key = event.key.toLowerCase();
     const direction = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" }[key];
     if (direction) { event.preventDefault(); steer(DIRECTIONS[direction]); }

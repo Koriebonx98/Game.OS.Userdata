@@ -91,7 +91,7 @@ jobs:
         run: for f in game online engine leaderboard gameos-sdk generate-weekly; do node --check games/quizy/$f.js || exit 1; done
 
       - name: Snake Plus syntax check
-        run: node --check games/snake-plus/game.js && node --check games/snake-plus/online.js && node --check games/snake-plus/leaderboard.js && node --check backend/game-rooms.js && node --check games/snake-plus/gameos-sdk.js && node --check desktop/snake-plus/main.js
+        run: node --check games/snake-plus/game.js && node --check games/snake-plus/online.js && node --check games/snake-plus/leaderboard.js && node --check backend/game-rooms.js && node --check games/snake-plus/gameos-sdk.js && node --check desktop/snake-plus/main.js && node --check desktop/quizy/main.js
 
   validate-csharp:
     name: Build & test C# launcher

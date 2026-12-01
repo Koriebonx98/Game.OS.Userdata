@@ -276,7 +276,9 @@ namespace GameLauncher.Services
                 titleId = game.TitleId,
                 coverUrl = game.CoverUrl,
                 steamAppId = game.SteamAppId,
-                playtimeMinutes = game.PlaytimeMinutes
+                playtimeMinutes = game.PlaytimeMinutes,
+                achievementsUrl = game.AchievementsUrl,
+                licenseKey = game.LicenseKey
             };
             using var resp = await _http.PostAsJsonAsync("/api/me/games", body, ct);
 
@@ -857,10 +859,10 @@ namespace GameLauncher.Services
         }
 
         public async Task<string> CreateLfgAsync(string game, string platform, string kind, string endpoint,
-                                                 int maxPlayers, CancellationToken ct = default, bool vpn = false)
+                                                 int maxPlayers, CancellationToken ct = default, bool vpn = false, string mode = "")
         {
             EnsureAuthenticated();
-            using var resp = await _http.PostAsJsonAsync("/api/lfg", new { game, platform, kind, endpoint, maxPlayers, vpn }, ct);
+            using var resp = await _http.PostAsJsonAsync("/api/lfg", new { game, platform, kind, endpoint, maxPlayers, vpn, mode }, ct);
             if (!resp.IsSuccessStatusCode)
             {
                 var err = await resp.Content.ReadFromJsonAsync<ErrorResponse>(_jsonOpts, ct);
@@ -913,6 +915,7 @@ namespace GameLauncher.Services
             [JsonPropertyName("game")]     public string Game     { get; set; } = "";
             [JsonPropertyName("platform")] public string Platform { get; set; } = "";
             [JsonPropertyName("vpn")]      public bool   Vpn      { get; set; }
+            [JsonPropertyName("crossplay")] public bool  Crossplay { get; set; }
         }
 
         public sealed class VpnSession

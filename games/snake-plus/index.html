@@ -127,12 +127,14 @@
         <div id="scoreboard" class="scoreboard"></div>
         <div class="board-wrap">
           <canvas id="board" width="1275" height="700" aria-label="Snake game board"></canvas>
+          <div id="pause-menu" class="game-over hidden"><div class="eyebrow"><span></span> PAUSED</div><h2>TAKE A BREAK.</h2><button class="button primary" id="resume-button">RESUME <span>↗</span></button><button class="button secondary" id="pause-leave-button" style="margin-top:12px">LEAVE GAME <span>↗</span></button></div>
           <div id="game-over" class="game-over hidden"><div class="eyebrow"><span></span> GAME OVER</div><h2 id="result"></h2><button class="button primary" id="again-button">BACK TO LOBBY <span>↗</span></button></div>
         </div>
         <div class="game-bottom"><span>WASD / ARROWS OR D-PAD TO STEER</span><span id="game-status">STAY SHARP. KEEP MOVING.</span></div>
         <div class="touch-controls" aria-label="Touch controls"><button data-direction="up" aria-label="Move up">↑</button><div><button data-direction="left" aria-label="Move left">←</button><button data-direction="down" aria-label="Move down">↓</button><button data-direction="right" aria-label="Move right">→</button></div></div>
       </section>
     </main>
+    <div id="pad-hints" class="pad-hints" aria-hidden="true"><span><b>D-PAD</b> NAVIGATE</span><span><b>A</b> SELECT</span><span><b>B</b> BACK</span><span><b>START</b> PLAY / PAUSE</span></div>
     <footer><span>© SNAKE PLUS</span><span>A GAME OS EXCLUSIVE <span class="footer-star">✳</span></span><span>EST. PLAYER ONE</span></footer>
   </div>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(function () {});</script>

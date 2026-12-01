@@ -12,7 +12,7 @@ namespace GameLauncher.Services
     /// <param name="Title">Store title, also the installed folder and exe name (e.g. "Snake Plus").</param>
     /// <param name="InstallerFileName">Release asset name, e.g. "SnakePlus-Setup.exe".</param>
     /// <param name="ReleaseTag">GitHub release tag the installer is published under.</param>
-    public sealed record ExclusiveGame(string Title, string InstallerFileName, string ReleaseTag)
+    public sealed record ExclusiveGame(string Title, string InstallerFileName, string ReleaseTag, string TitleId = "")
     {
         public string InstallerUrl =>
             $"https://github.com/Koriebonx98/Game.OS.Userdata/releases/download/{ReleaseTag}/{InstallerFileName}";
@@ -24,11 +24,13 @@ namespace GameLauncher.Services
     /// </summary>
     public static class ExclusiveGameInstallerService
     {
-        public static readonly ExclusiveGame DigitalAbyss = new("Digital Abyss", "DigitalAbyss-Setup.exe", "digital-abyss-desktop");
-        public static readonly ExclusiveGame SnakePlus = new("Snake Plus", "SnakePlus-Setup.exe", "snake-plus-desktop");
-        public static readonly ExclusiveGame StarfallTrail = new("Starfall Trail", "StarfallTrail-Setup.exe", "starfall-trail-desktop");
+        public static readonly ExclusiveGame DigitalAbyss = new("Digital Abyss", "DigitalAbyss-Setup.exe", "digital-abyss-desktop", "digital-abyss");
+        public static readonly ExclusiveGame SnakePlus = new("Snake Plus", "SnakePlus-Setup.exe", "snake-plus-desktop", "snake-plus");
+        public static readonly ExclusiveGame StarfallTrail = new("Starfall Trail", "StarfallTrail-Setup.exe", "starfall-trail-desktop", "starfall-trail");
 
-        public static readonly ExclusiveGame[] All = { DigitalAbyss, SnakePlus, StarfallTrail };
+        public static readonly ExclusiveGame Quizy = new("Quizy", "Quizy-Setup.exe", "quizy-desktop", "quizy");
+
+        public static readonly ExclusiveGame[] All = { DigitalAbyss, SnakePlus, StarfallTrail, Quizy };
 
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(15) };
 
@@ -37,6 +39,21 @@ namespace GameLauncher.Services
             string.Equals(platform, "PC", StringComparison.OrdinalIgnoreCase)
                 ? All.FirstOrDefault(g => string.Equals((title ?? "").Trim(), g.Title, StringComparison.OrdinalIgnoreCase))
                 : null;
+
+        /// <summary>Per-user licence key, identical to GameOSDRM.makeKey in the web/desktop games, so a launcher claim is valid in the browser too.</summary>
+        public static string LicenseKey(string titleId, string username)
+        {
+            const string alpha = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+                string.Join("|", "gameos-drm-v1", titleId.ToLowerInvariant(), username.ToLowerInvariant())));
+            var s = new System.Text.StringBuilder("GOS");
+            for (int i = 0; i < 16; i++)
+            {
+                if (i % 4 == 0) s.Append('-');
+                s.Append(alpha[bytes[i] % alpha.Length]);
+            }
+            return s.ToString();
+        }
 
         /// <summary>Silent per-user NSIS install location (%LOCALAPPDATA%\Programs\&lt;Title&gt;).</summary>
         public static string InstallFolder(ExclusiveGame game) => Path.Combine(

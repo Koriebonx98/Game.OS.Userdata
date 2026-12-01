@@ -2121,7 +2121,7 @@ app.get('/api/me/games', authenticateToken, async (req, res) => {
 app.post('/api/me/games', authenticateToken, async (req, res) => {
     try {
         const { usernameLower } = req.tokenUser;
-        const { platform, title, titleId, coverUrl, steamAppId, playtimeMinutes } = req.body;
+        const { platform, title, titleId, coverUrl, steamAppId, playtimeMinutes, achievementsUrl, licenseKey } = req.body;
         if (!platform || !title) {
             return res.status(400).json({ success: false, message: 'platform and title are required.' });
         }
@@ -2156,6 +2156,8 @@ app.post('/api/me/games', authenticateToken, async (req, res) => {
             coverUrl: typeof coverUrl === 'string' ? coverUrl.trim() || null : null,
             steamAppId: parsedSteamAppId,
             playtimeMinutes: parsedPlaytimeMinutes,
+            ...(typeof licenseKey === 'string' && /^GOS(-[A-Z2-9]{4}){4}$/.test(licenseKey) ? { licenseKey } : {}),
+            ...(typeof achievementsUrl === 'string' && /^https:\/\//.test(achievementsUrl) ? { achievementsUrl } : {}),
             addedAt: new Date().toISOString()
         });
 
@@ -4349,7 +4351,9 @@ app.post('/api/lfg', authenticateToken, (req, res) => {
     if (wantVpn && !VPN_SECRET) {
         return res.status(503).json({ success: false, message: 'Virtual network is not configured on this server' });
     }
-    if (!wantVpn && (typeof endpoint !== 'string' || !ENDPOINT_RE.test(endpoint))) {
+    // Crossplay rooms carry no address: players connect through the game's own online service (Steam, Online-Fix, its launcher).
+    const crossplay = !wantVpn && (req.body || {}).mode === 'crossplay';
+    if (!wantVpn && !crossplay && (typeof endpoint !== 'string' || !ENDPOINT_RE.test(endpoint))) {
         return res.status(400).json({ success: false, message: 'Invalid endpoint' });
     }
     const host = req.tokenUser.username.toLowerCase();
@@ -4365,8 +4369,8 @@ app.post('/api/lfg', authenticateToken, (req, res) => {
         roomId, host, game: game.trim(), platform: platform.trim(),
         kind: kind === 'group' ? 'group' : 'lfg',
         maxPlayers: Math.min(Math.max(parseInt(maxPlayers, 10) || 4, 2), 32),
-        endpoint: wantVpn ? `10.77.${subnet}.1` : endpoint,
-        subnet, members: [host], lastSeen: Date.now(),
+        endpoint: wantVpn ? `10.77.${subnet}.1` : (crossplay ? '' : endpoint),
+        crossplay, subnet, members: [host], lastSeen: Date.now(),
     });
     res.json({ success: true, roomId });
 });
@@ -4390,7 +4394,7 @@ app.post('/api/lfg/join', authenticateToken, (req, res) => {
         if (room.members.length >= room.maxPlayers) return res.status(409).json({ success: false, message: 'Room is full' });
         room.members.push(me);
     }
-    res.json({ success: true, endpoint: room.endpoint, host: room.host, game: room.game, platform: room.platform, vpn: !!room.subnet });
+    res.json({ success: true, endpoint: room.endpoint, host: room.host, game: room.game, platform: room.platform, vpn: !!room.subnet, crossplay: !!room.crossplay });
 });
 
 app.post('/api/lfg/heartbeat', authenticateToken, (req, res) => {

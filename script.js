@@ -3586,7 +3586,7 @@ function getBuiltInGames() {
         TitleID: 'starfall-trail',
         image: new URL('games/starfall-trail/cover.svg', base).href,
         achievementsUrl: new URL('games/starfall-trail/achievements.json', base).href,
-        description: 'Explore 20 platforming levels and four mini-bosses, solo or with a Game OS friend. Supports touch, keyboard and controller.',
+        description: 'Explore 25 platforming levels across five worlds with a mini-boss each, solo or with a Game OS friend. Supports touch, keyboard and controller.',
         genres: ['Platformer', 'Adventure'],
         categories: ['Exclusive', 'Free', 'Achievements', 'Multiplayer'],
         features: ['Exclusive', 'Achievements', 'Free'],
