@@ -121,4 +121,37 @@ def main():
         print(f'✅ {g["title"] or tid}: +{added} achievements')
 
 
+def process_titles():
+    """switch-title-queue/<user>/<TITLEID>.json -> Switch.Games.json {Title, TitleID} (skips known IDs)."""
+    PH, GH = hdr(os.environ['DATA_REPO_TOKEN']), hdr(os.environ['GAMES_DB_TOKEN'])
+    try:
+        users = [u for u in call(f'{PRIV}/contents/switch-title-queue', PH) if u['type'] == 'dir']
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return
+        raise
+    found, files = {}, []
+    for u in users:
+        for f in call(f'{PRIV}/contents/switch-title-queue/{u["name"]}', PH):
+            q, _ = read(PRIV, PH, f['path'])
+            files.append(f)
+            m = re.fullmatch(r'([0-9A-F]{16})\.json', f['name'])
+            title = str(q.get('title', '')).strip()[:120] if isinstance(q, dict) else ''
+            if m and title:
+                found.setdefault(m.group(1), title)
+    if not found:
+        return
+    db, sha = read(GDB, GH, 'Switch.Games.json')
+    db = db if isinstance(db, list) else []
+    known = {str(g.get('TitleID', '')).upper() for g in db if isinstance(g, dict)}
+    new = {k: v for k, v in found.items() if k not in known}
+    if new:
+        db.extend({'Title': v, 'TitleID': k} for k, v in sorted(new.items()))
+        write(GDB, GH, 'Switch.Games.json', db, f'Add {len(new)} Switch title(s) seen in emulator logs', sha)
+    for f in files:
+        call(f['url'], PH, 'DELETE', {'message': 'Processed switch title queue file', 'sha': f['sha']})
+    print(f'✅ titles: +{len(new)} new, {len(found) - len(new)} already known')
+
+
 main()
+process_titles()
