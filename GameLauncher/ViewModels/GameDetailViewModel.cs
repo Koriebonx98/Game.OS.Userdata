@@ -3286,6 +3286,8 @@ public partial class GameDetailViewModel : ViewModelBase
         {
             // Joined rooms connect to the host's temp address; a host with a running dedicated server connects to its own.
             string roomAddr = Lfg?.JoinedEndpoint ?? "", roomGame = Lfg?.JoinedGame ?? "", roomPlat = Lfg?.JoinedPlatform ?? "";
+            if (roomAddr.Length == 0 && Lfg is { IsHosting: true, RoomAddress.Length: > 0 })
+            { roomAddr = Lfg.RoomAddress; roomGame = Lfg.HostedGame; roomPlat = Lfg.HostedPlatform; }
             if (roomAddr.Length == 0 && !string.IsNullOrWhiteSpace(mc.ServerFile) && GameServerService.IsReady(Title))
             { roomAddr = ServerAddress(); roomGame = Title; roomPlat = Platform; }
             // A blank connection falls back to the community-reported recipe for this game + client exe.
@@ -3404,7 +3406,8 @@ public partial class GameDetailViewModel : ViewModelBase
                 if (!nonFileLaunchTarget)
                     psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";
                 if (!string.IsNullOrEmpty(exeArgs))
-                    psi.Arguments = exeArgs;
+                    psi.Arguments = Lfg?.IsVirtualLanFor(Title, Platform) == true && Lfg.RoomAddress.Length > 0
+                        ? RoomConnectionService.ExpandAddress(exeArgs, Lfg.RoomAddress) : exeArgs;
                 gameProc = System.Diagnostics.Process.Start(psi);
 
                 if (gameProc != null)
@@ -4680,15 +4683,9 @@ public partial class GameDetailViewModel : ViewModelBase
     [ObservableProperty] private bool   _isLfgOpen;
     [ObservableProperty] private bool   _isLfgBusy;
     [ObservableProperty] private string _lfgStatus = "";
-    [ObservableProperty] private string _lfgHostAddress = "";
-    /// <summary>Connection method choices shown when starting a group, LFG post or game invite.</summary>
-    public string[] LfgModeLabels { get; } = LfgMode.All.Select(LfgMode.Label).ToArray();
-    [NotifyPropertyChangedFor(nameof(SelectedLfgMode), nameof(ShowLfgHostAddress))]
-    [ObservableProperty] private string _selectedLfgModeLabel = LfgMode.Label(LfgMode.Auto);
     public int[] LfgRoomSizes { get; } = { 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64 };
     [ObservableProperty] private int _selectedLfgRoomSize = 8;
-    public string SelectedLfgMode => LfgMode.FromLabel(SelectedLfgModeLabel);
-    public bool ShowLfgHostAddress => IsLfgNotHosting && SelectedLfgMode is LfgMode.Auto or LfgMode.HostIp;
+    public string SelectedLfgMode => LfgService.DefaultMode(Title);
     public bool IsLfgHosting => Lfg?.IsHosting == true;
     public bool IsLfgNotHosting => !IsLfgHosting;
     public bool IsLfgConnected => !string.IsNullOrEmpty(Lfg?.JoinedEndpoint);
@@ -4709,7 +4706,6 @@ public partial class GameDetailViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(IsLfgHosting));
         OnPropertyChanged(nameof(IsLfgNotHosting));
-        OnPropertyChanged(nameof(ShowLfgHostAddress));
         OnPropertyChanged(nameof(IsLfgConnected));
         OnPropertyChanged(nameof(NoLfgRooms));
         OnPropertyChanged(nameof(LfgHeader));
@@ -4737,7 +4733,7 @@ public partial class GameDetailViewModel : ViewModelBase
         try
         {
             IsLfgBusy = true;
-            await Lfg.HostAsync(Title, Platform, group, SelectedLfgRoomSize, hostAddress: LfgHostAddress, mode: SelectedLfgMode);
+            await Lfg.HostAsync(Title, Platform, group, SelectedLfgRoomSize, mode: SelectedLfgMode);
             LfgStatus = (group ? "✓ Group is live." : "✓ Looking for players…") + " " + Lfg.ConnectionInfo + ".";
         }
         catch (Exception ex) { LfgStatus = "Could not start: " + ex.Message; }

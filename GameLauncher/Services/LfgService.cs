@@ -336,6 +336,17 @@ namespace GameLauncher.Services
                     PlatformHelper.NormalizePlatform(platform), StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>Temporary virtual LAN address of the current room (host's IP for guests, own IP for the host) used for "$IP"; empty outside a virtual room.</summary>
+        public string RoomAddress => !_virtualRoom ? ""
+            : !string.IsNullOrEmpty(JoinedEndpoint) ? JoinedEndpoint : IsHosting ? HostedAddress : "";
+
+        /// <summary>Rooms always use the virtual LAN; a configured dedicated server file switches to server mode.</summary>
+        public static string DefaultMode(string game)
+        {
+            var mc = GameSettingsService.Load(game).ModClient;
+            return mc != null && !string.IsNullOrWhiteSpace(mc.ServerFile) ? LfgMode.Server : LfgMode.Auto;
+        }
+
         public string VpnStatus => _vpn.IsRunning ? $"{_vpn.Status} · {_vpn.PeerSummary()}" : "";
 
         public void StopHosting() => StopHosting(stopServer: true);
