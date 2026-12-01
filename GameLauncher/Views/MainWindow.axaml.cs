@@ -1075,10 +1075,7 @@ public partial class MainWindow : Window
                 return true;
             case Key.Right:    lib.MoveGameFocus(1);         return true;
             case Key.Up:       lib.MoveGameFocusRow(-1);     return true;
-            case Key.Down:
-                if (lib.IsOnLastRow) OpenNavWithCurrentHighlight(vm);
-                else lib.MoveGameFocusRow(1);
-                return true;
+            case Key.Down:     lib.MoveGameFocusRow(1);      return true;
             case Key.Enter:    lib.ActivateFocusedGame();    return true;
             case Key.PageUp:   lib.CycleInstallFilter(-1);   return true;
             case Key.PageDown: lib.CycleInstallFilter(1);    return true;
