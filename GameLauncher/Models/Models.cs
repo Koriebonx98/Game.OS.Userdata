@@ -965,6 +965,12 @@ namespace GameLauncher.Models
         [JsonPropertyName("servers")]     public List<GameServerEntry> Servers  { get; set; } = new();
         /// <summary>"Other services": run the game through PeerParty so its online services (Steam/Epic/EOS lobbies, invites, friends) work between copies.</summary>
         [JsonPropertyName("otherServices")] public bool OtherServices { get; set; }
+        /// <summary>The game talks to its own online servers; Game OS's online helper only does local features (split screen, controllers, saves).</summary>
+        [JsonPropertyName("officialServers")] public bool OfficialServers { get; set; }
+        /// <summary>Key players meet under; empty = the exe's name.</summary>
+        [JsonPropertyName("gameKey")] public string GameKey { get; set; } = "";
+        /// <summary>Online layers turned off for this game (e.g. "steam", "eos").</summary>
+        [JsonPropertyName("skipLayers")] public List<string> SkipLayers { get; set; } = new();
         /// <summary>PeerParty split-screen setup used when launching this game.</summary>
         [JsonPropertyName("splitScreen")] public SplitScreenSettings SplitScreen { get; set; } = new();
     }
@@ -996,6 +1002,18 @@ namespace GameLauncher.Models
         [JsonPropertyName("inputs")]  public List<string> Inputs { get; set; } = new() { "auto", "auto", "auto", "auto" };
         /// <summary>Controllers only: the keyboard and mouse never reach the games.</summary>
         [JsonPropertyName("noKbm")]   public bool NoKbm { get; set; }
+        /// <summary>Launch stagger: "" = smart, "0" = all at once, or seconds (1-60).</summary>
+        [JsonPropertyName("stagger")] public string Stagger { get; set; } = "";
+        [JsonPropertyName("noSync")]  public bool NoSync { get; set; }
+        /// <summary>Per-pane render resolution percent (50-100); 0 = native.</summary>
+        [JsonPropertyName("renderScale")] public int RenderScale { get; set; }
+        [JsonPropertyName("noUpscale")] public bool NoUpscale { get; set; }
+        /// <summary>Per-copy FPS cap: "" = match display, "1/2", "1/3" or 15-240.</summary>
+        [JsonPropertyName("fps")]     public string Fps { get; set; } = "";
+        [JsonPropertyName("noVramBudget")] public bool NoVramBudget { get; set; }
+        [JsonPropertyName("noCpuBalance")] public bool NoCpuBalance { get; set; }
+        /// <summary>Players 2-4 share player 1's saves instead of keeping their own.</summary>
+        [JsonPropertyName("sharedSaves")] public bool SharedSaves { get; set; }
     }
 
     /// <summary>

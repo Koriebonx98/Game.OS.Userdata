@@ -37,8 +37,26 @@ namespace GameLauncher.Services
             catch (Exception ex) { DevLogService.Log("[Online] could not prepare helper settings: " + ex.Message); }
         }
 
+        public static readonly string[] Layers =
+        {
+            "steam", "eos", "party", "pfmp", "playfab", "galaxy", "photon", "ugs", "rallyhere", "vivox", "xboxlive", "xgameui",
+            "invite", "padblock", "present", "ipfwd", "vlan", "swap", "dns",
+        };
+
+        /// <summary>Environment the helper reads for this game's online options.</summary>
+        public static System.Collections.Generic.Dictionary<string, string> BuildEnvironment(GameSettings s)
+        {
+            var env = new System.Collections.Generic.Dictionary<string, string>();
+            if (s.OfficialServers) env["PEERPARTY_NETWORK"] = "official";
+            if (!string.IsNullOrWhiteSpace(s.GameKey)) env["PEERPARTY_GAME"] = s.GameKey.Trim();
+            var skip = s.SkipLayers.FindAll(l => Array.Exists(Layers, x => x == l));
+            if (skip.Count > 0) env["PEERPARTY_SKIP"] = string.Join(",", skip);
+            if (s.SplitScreen.Enabled && s.SplitScreen.SharedSaves) env["PEERPARTY_SEPARATE_SAVES"] = "0";
+            return env;
+        }
+
         /// <summary>True when the game's saved settings ask to run through PeerParty (other services or split screen).</summary>
-        public static bool WantsWrap(GameSettings s) => s.OtherServices || s.SplitScreen.Enabled;
+        public static bool WantsWrap(GameSettings s) => s.OtherServices || s.SplitScreen.Enabled || s.OfficialServers;
 
         /// <summary>PeerParty command line that starts <paramref name="exe"/> with the saved online/split-screen options.</summary>
         public static string BuildArguments(GameSettings s, string exe, string? gameArgs)
@@ -61,6 +79,15 @@ namespace GameLauncher.Services
                 parts.Add($"--monitor {Math.Max(1, ss.Monitor)}");
                 parts.Add($"--inputs {string.Join(",", inputs)}");
                 if (ss.NoKbm) parts.Add("--no-kbm");
+                string stagger = (ss.Stagger ?? "").Trim();
+                if (stagger == "0" || (int.TryParse(stagger, out int sec) && sec is >= 1 and <= 60)) parts.Add($"--stagger {stagger}");
+                if (ss.NoSync) parts.Add("--no-sync");
+                if (ss.RenderScale is >= 50 and < 100) parts.Add($"--render-scale {ss.RenderScale}");
+                if (ss.NoUpscale) parts.Add("--no-upscale");
+                string fps = (ss.Fps ?? "").Trim();
+                if (fps == "1/2" || fps == "1/3" || (int.TryParse(fps, out int cap) && cap is >= 15 and <= 240)) parts.Add($"--fps {fps}");
+                if (ss.NoVramBudget) parts.Add("--no-vram-budget");
+                if (ss.NoCpuBalance) parts.Add("--no-cpu-balance");
             }
             parts.Add("\"" + exe + "\"");
             if (!string.IsNullOrWhiteSpace(gameArgs)) parts.Add(gameArgs);
