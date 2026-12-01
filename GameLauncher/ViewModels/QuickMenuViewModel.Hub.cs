@@ -68,6 +68,20 @@ public partial class QuickMenuViewModel
         for (int i = 0; i < HubActions.Count; i++) HubActions[i].IsCursor = i == HubActionIndex && (!IsPs6Theme || Ps6ListFocused) && (!IsXb360Theme || Xb360ToolsSubMode);
     }
 
+    /// <summary>Guide held: jump to the power menu (XB360 uses its Exit row; the other themes the Power page).</summary>
+    public void ShowPowerMenu()
+    {
+        if (IsXb360Theme)
+        {
+            Xb360BladeId = "main";
+            Xb360ToolsSubMode = false;
+            Xb360CenterIndex = Array.IndexOf(Xb360CenterItemKeys, "exit");
+            return;
+        }
+        ActivePage = "power";
+        if (IsPs6Theme) Ps6ListFocused = true;
+    }
+
     private static QuickMenuHubActionVm Act(string glyph, string title, Action run, string sub = "", string key = "") =>
         new() { Glyph = glyph, Title = title, Subtitle = sub, Run = run, Key = key };
 
@@ -297,6 +311,7 @@ public partial class QuickMenuViewModel
                 yield return Act("🌐", "Open Browser", () => OpenBrowserCommand.Execute(null), "Open the built-in web browser.");
                 break;
             case "power":
+                foreach (var a in SplitScreenActions()) yield return a;
                 yield return Act("↩", "Sign Out", () => PowerSignOutCommand.Execute(null));
                 yield return Act("🔁", "Switch Account", () => PowerSwitchAccountCommand.Execute(null));
                 yield return Act("⏻", "Exit App", () => PowerExitApplicationCommand.Execute(null));
