@@ -2846,8 +2846,9 @@ mod tests {
         c.set_layout(LayoutPreset::Vertical);
         instances[0].end();
         assert_eq!(c.sync_instances(&mut instances), 1, "the copy still running");
-        assert_eq!(instances[0].spec.pane, Some(r(100, 0, 1920, 540)), "the ended one's spec follows anyway");
-        assert_eq!(HostMsg::Instance(instances[1].spec.clone()).to_json().get("spec").get("virtual_height").as_u64(), Some(540));
+        assert_eq!(instances[0].spec.pane, Some(r(100, 0, 0, 0)), "the ended one has no pane");
+        assert_eq!(instances[1].spec.pane, Some(r(100, 0, 1920, 1080)), "the one left takes the whole window");
+        assert_eq!(HostMsg::Instance(instances[1].spec.clone()).to_json().get("spec").get("virtual_height").as_u64(), Some(1080));
         // A copy alone has no one to hide its focus from.
         let mut one = vec![InstanceConn::detached(InstanceSpec::solo(InstanceId(0), 0))];
         let mut c = CompositorWindow::new(LayoutPreset::Single, HD, 1);
