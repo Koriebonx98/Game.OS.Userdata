@@ -1816,6 +1816,49 @@ public partial class GameDetailViewModel : ViewModelBase
     /// <summary>Set by MainViewModel: sends a (hidden) message to a friend.</summary>
     public Func<string, string, System.Threading.Tasks.Task>? SendHiddenMessage { get; set; }
 
+    // ── Play together (guests control the game from their own controller) ────
+    /// <summary>Set by MainViewModel: starts the party stream and invites the friends.</summary>
+    public Func<WatchPartyRequest, Action<IReadOnlyList<string>>, System.Threading.Tasks.Task<bool>>? StartPlayTogether { get; set; }
+    public Action? EndPlayTogether { get; set; }
+    public ObservableCollection<PlayTogetherFriend> PlayTogetherFriends { get; } = new();
+    [ObservableProperty] private bool   _playTogetherActive;
+    [ObservableProperty] private string _playTogetherStatus = "";
+    public bool ShowPlayTogether => OperatingSystem.IsWindows();
+
+    private async System.Threading.Tasks.Task LoadPlayTogetherFriendsAsync()
+    {
+        try
+        {
+            var friends = GetFriendsForShare == null ? new() : await GetFriendsForShare();
+            PlayTogetherFriends.Clear();
+            foreach (var f in friends.OrderBy(f => f, StringComparer.OrdinalIgnoreCase)) PlayTogetherFriends.Add(new PlayTogetherFriend(f));
+        }
+        catch { }
+    }
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task StartPlayTogetherSession()
+    {
+        var picked = PlayTogetherFriends.Where(f => f.Picked).Select(f => f.Name).ToList();
+        if (StartPlayTogether == null || picked.Count == 0) { PlayTogetherStatus = "Pick at least one friend."; return; }
+        PlayTogetherActive = true;
+        PlayTogetherStatus = "Starting…";
+        var req = new WatchPartyRequest { Title = Title, MediaType = "game", Friends = picked, AllowControl = true };
+        bool ok;
+        try { ok = await StartPlayTogether(req, lines => Avalonia.Threading.Dispatcher.UIThread.Post(() => PlayTogetherStatus = string.Join("\n", lines))); }
+        catch (Exception ex) { PlayTogetherStatus = "Could not start: " + ex.Message; PlayTogetherActive = false; return; }
+        if (!ok) { PlayTogetherActive = false; return; }
+        PlayTogetherStatus = "Live: friends who accept can play with their own controller while the game runs on this PC. Controllers need ViGEmBus.\n" + PlayTogetherStatus;
+    }
+
+    [RelayCommand]
+    private void StopPlayTogetherSession()
+    {
+        EndPlayTogether?.Invoke();
+        PlayTogetherActive = false;
+        PlayTogetherStatus = "Stopped.";
+    }
+
     public System.Collections.ObjectModel.ObservableCollection<string> ShareFriends { get; } = new();
     [ObservableProperty] private bool   _isSharePickerOpen;
     [ObservableProperty] private bool   _isShareBusy;
@@ -2414,6 +2457,7 @@ public partial class GameDetailViewModel : ViewModelBase
         SplitMonitor          = Math.Max(1, saved.SplitScreen.Monitor);
         SplitNoKbm            = saved.SplitScreen.NoKbm;
         var sp = saved.SplitScreen;
+        if (!PlayTogetherActive) { PlayTogetherStatus = ""; _ = LoadPlayTogetherFriendsAsync(); }
         SplitProfileChoices.Clear();
         SplitProfileChoices.Add("Guest");
         try

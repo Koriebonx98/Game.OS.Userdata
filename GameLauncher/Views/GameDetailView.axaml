@@ -1173,6 +1173,23 @@
                                     <CheckBox IsChecked="{Binding SplitNoCpuBalance}" Content="Turn off CPU core balancing" FontSize="12"/>
                                 </StackPanel>
 
+                                <Border Height="1" Background="#30363d" Margin="0,6" IsVisible="{Binding ShowPlayTogether}"/>
+                                <StackPanel Spacing="8" IsVisible="{Binding ShowPlayTogether}">
+                                    <TextBlock Text="📡  Play together (share screen)" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock Text="Stream this game to friends and let them play as extra players with their own controller (or the on-screen one on a phone). Everyone shares your game and saves. Windows only; guest controllers need the ViGEmBus driver."
+                                               FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                                    <ItemsControl ItemsSource="{Binding PlayTogetherFriends}" IsVisible="{Binding !PlayTogetherActive}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate><CheckBox IsChecked="{Binding Picked}" Content="{Binding Name}" FontSize="12"/></DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button Content="Start and invite" Classes="btn-primary" Command="{Binding StartPlayTogetherSessionCommand}" IsVisible="{Binding !PlayTogetherActive}"/>
+                                        <Button Content="Stop" Command="{Binding StopPlayTogetherSessionCommand}" IsVisible="{Binding PlayTogetherActive}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding PlayTogetherStatus}" FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                                </StackPanel>
+
                                 <Border Height="1" Background="#30363d" Margin="0,6"/>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel Spacing="2">

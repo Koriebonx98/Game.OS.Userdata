@@ -869,6 +869,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         DetailVm.OnOpenUrlInBrowser = (platform, title, url) => OpenBrowserForGame(platform, title, url);
         DetailVm.GetFriendsForShare = () => _client.GetFriendsAsync();
         DetailVm.SendHiddenMessage = (friend, text) => _client.SendMessageAsync(friend, text);
+        DetailVm.StartPlayTogether = RunWatchPartyAsync;
+        DetailVm.EndPlayTogether = () => _ = EndBroadcastAsync();
         QuickMenuVm.OnSignOut = () => SignOutCommand.Execute(null);
         QuickMenuVm.OnSwitchAccount = () => SwitchAccountCommand.Execute(null);
         QuickMenuVm.OnExitApplication = () => ExitAppCommand.Execute(null);
