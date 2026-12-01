@@ -227,6 +227,8 @@ class Program
         ok &= advArgs.Contains("--stagger 0") && advArgs.Contains("--fps 1/2") && advArgs.Contains("--render-scale 75") && advArgs.Contains("--no-sync") && advArgs.Contains("--no-upscale")
             && env["PEERPARTY_NETWORK"] == "official" && env["PEERPARTY_GAME"] == "k" && env["PEERPARTY_SKIP"] == "steam" && env["PEERPARTY_SEPARATE_SAVES"] == "0"
             && PeerPartyService.WantsWrap(new GameSettings { OfficialServers = true });
+        var named = new GameSettings { SplitScreen = new SplitScreenSettings { Enabled = true, Players = 3, Profiles = new List<string> { "", "Bob" } } };
+        ok &= PeerPartyService.BuildArguments(named, "g.exe", null, "Alice").Contains("--names \"Alice,Guest,Bob\"");
         var legacy = new GameSettings { ModClient = new ModClientConfig { Enabled = true, ServerFile = "srv.bat", ServerPort = 28960 } };
         Pass(ok, "split-screen and plain wrapping build the expected command line");
         return ok;

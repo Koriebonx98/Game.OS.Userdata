@@ -1144,14 +1144,17 @@
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Text="Player 2" Foreground="#c9d1d9" Width="60" VerticalAlignment="Center"/>
                                         <ComboBox ItemsSource="{Binding SplitInputChoices}" SelectedItem="{Binding SplitInput2}" MinWidth="110" />
+                                        <ComboBox ItemsSource="{Binding SplitProfileChoices}" SelectedItem="{Binding SplitProfile2}" MinWidth="130" ToolTip.Tip="Who plays as player 2: Guest or a Game OS account that has signed in on this PC"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowSplitInput3}">
                                         <TextBlock Text="Player 3" Foreground="#c9d1d9" Width="60" VerticalAlignment="Center"/>
                                         <ComboBox ItemsSource="{Binding SplitInputChoices}" SelectedItem="{Binding SplitInput3}" MinWidth="110" />
+                                        <ComboBox ItemsSource="{Binding SplitProfileChoices}" SelectedItem="{Binding SplitProfile3}" MinWidth="130" ToolTip.Tip="Who plays as player 3: Guest or a Game OS account that has signed in on this PC"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowSplitInput4}">
                                         <TextBlock Text="Player 4" Foreground="#c9d1d9" Width="60" VerticalAlignment="Center"/>
                                         <ComboBox ItemsSource="{Binding SplitInputChoices}" SelectedItem="{Binding SplitInput4}" MinWidth="110" />
+                                        <ComboBox ItemsSource="{Binding SplitProfileChoices}" SelectedItem="{Binding SplitProfile4}" MinWidth="130" ToolTip.Tip="Who plays as player 4: Guest or a Game OS account that has signed in on this PC"/>
                                     </StackPanel>
                                     <CheckBox IsChecked="{Binding SplitNoKbm}" Content="No player uses keyboard/mouse" FontSize="12"/>
                                     <CheckBox IsChecked="{Binding SplitSharedSaves}" Content="Players 2-4 share player 1's saves" FontSize="12"/>

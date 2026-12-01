@@ -2238,6 +2238,10 @@ public partial class GameDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowSplitInput3));
         OnPropertyChanged(nameof(ShowSplitInput4));
     }
+    [ObservableProperty] private string _splitProfile2 = "Guest";
+    [ObservableProperty] private string _splitProfile3 = "Guest";
+    [ObservableProperty] private string _splitProfile4 = "Guest";
+    public ObservableCollection<string> SplitProfileChoices { get; } = new();
     [ObservableProperty] private bool   _officialServers;
     [ObservableProperty] private string _gameKey = "";
     [ObservableProperty] private string _splitStagger = "";
@@ -2410,6 +2414,16 @@ public partial class GameDetailViewModel : ViewModelBase
         SplitMonitor          = Math.Max(1, saved.SplitScreen.Monitor);
         SplitNoKbm            = saved.SplitScreen.NoKbm;
         var sp = saved.SplitScreen;
+        SplitProfileChoices.Clear();
+        SplitProfileChoices.Add("Guest");
+        try
+        {
+            foreach (var a in new SessionCacheService().GetSavedAccounts())
+                if (!string.Equals(a.Username, StoreAccountsService.CurrentUser, StringComparison.OrdinalIgnoreCase)) SplitProfileChoices.Add(a.Username);
+        }
+        catch { }
+        string Prof(int i) { string p = i < sp.Profiles.Count ? sp.Profiles[i] : ""; return string.IsNullOrWhiteSpace(p) || !SplitProfileChoices.Contains(p) ? "Guest" : p; }
+        SplitProfile2 = Prof(0); SplitProfile3 = Prof(1); SplitProfile4 = Prof(2);
         OfficialServers = saved.OfficialServers; GameKey = saved.GameKey ?? "";
         SplitStagger = sp.Stagger ?? ""; SplitNoSync = sp.NoSync; SplitRenderScale = sp.RenderScale; SplitNoUpscale = sp.NoUpscale;
         SplitFps = sp.Fps ?? ""; SplitNoVramBudget = sp.NoVramBudget; SplitNoCpuBalance = sp.NoCpuBalance; SplitSharedSaves = sp.SharedSaves;
@@ -2455,6 +2469,7 @@ public partial class GameDetailViewModel : ViewModelBase
             {
                 Enabled = SplitEnabled, Players = SplitPlayers, Layout = SplitLayout, Monitor = SplitMonitor, NoKbm = SplitNoKbm,
                 Inputs = new List<string> { SplitInput1, SplitInput2, SplitInput3, SplitInput4 },
+                Profiles = new List<string> { SplitProfile2 == "Guest" ? "" : SplitProfile2, SplitProfile3 == "Guest" ? "" : SplitProfile3, SplitProfile4 == "Guest" ? "" : SplitProfile4 },
                 Stagger = SplitStagger ?? "", NoSync = SplitNoSync, RenderScale = SplitRenderScale, NoUpscale = SplitNoUpscale,
                 Fps = SplitFps ?? "", NoVramBudget = SplitNoVramBudget, NoCpuBalance = SplitNoCpuBalance, SharedSaves = SplitSharedSaves,
             },
@@ -3416,7 +3431,7 @@ public partial class GameDetailViewModel : ViewModelBase
                 {
                     PeerPartyService.PrepareHeadless();
                     psi.FileName = PeerPartyService.ExePath;
-                    psi.Arguments = PeerPartyService.BuildArguments(saved, exePath, exeArgs);
+                    psi.Arguments = PeerPartyService.BuildArguments(saved, exePath, exeArgs, StoreAccountsService.CurrentUser);
                     psi.UseShellExecute = false;
                     foreach (var kv in PeerPartyService.BuildEnvironment(saved)) psi.Environment[kv.Key] = kv.Value;
                     psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";

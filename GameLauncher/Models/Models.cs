@@ -1014,6 +1014,8 @@ namespace GameLauncher.Models
         [JsonPropertyName("noCpuBalance")] public bool NoCpuBalance { get; set; }
         /// <summary>Players 2-4 share player 1's saves instead of keeping their own.</summary>
         [JsonPropertyName("sharedSaves")] public bool SharedSaves { get; set; }
+        /// <summary>Who plays as players 2-4: "" = Guest, or a Game OS account that has signed in on this PC. Player 1 is the signed-in user.</summary>
+        [JsonPropertyName("profiles")] public List<string> Profiles { get; set; } = new() { "", "", "" };
     }
 
     /// <summary>
