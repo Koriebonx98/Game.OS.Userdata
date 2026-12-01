@@ -202,6 +202,8 @@ namespace GameLauncher.Models
         // Direct watch parties: the viewer opens http://{room address}:{StreamPort}/?pin={StreamPin} over the shared virtual LAN.
         [JsonPropertyName("streamPort")] public int?    StreamPort { get; set; }
         [JsonPropertyName("streamPin")]  public string? StreamPin  { get; set; }
+        /// <summary>Play-together invite: the guest sees the host's screen and controls it with their own controller.</summary>
+        [JsonPropertyName("control")]    public bool    Control    { get; set; }
         // Peer-to-peer virtual LAN rooms (no backend): the invite carries everything the guest needs to connect.
         [JsonPropertyName("lanSubnet")] public int?    LanSubnet { get; set; }
         [JsonPropertyName("lanVip")]    public int?    LanVip    { get; set; }
@@ -211,11 +213,11 @@ namespace GameLauncher.Models
         [JsonIgnore] public bool IsP2pLan => LanSubnet != null && LanVip != null && !string.IsNullOrWhiteSpace(LanHostEp);
         [JsonIgnore] public bool IsWatchParty => string.Equals(Kind, "watch", StringComparison.OrdinalIgnoreCase);
         [JsonIgnore] public bool IsOnlineGameInvite => !string.IsNullOrWhiteSpace(Game) && !string.IsNullOrWhiteSpace(RoomId);
-        [JsonIgnore] public string Glyph => IsWatchParty ? "📺" : "🎮";
+        [JsonIgnore] public string Glyph => IsWatchParty ? (Control ? "🎮" : "📺") : "🎮";
         [JsonIgnore] public string AcceptLabel => IsWatchParty ? "Join" : "Accept";
         /// <summary>Safe text for the Inbox tile; never contains the host's address.</summary>
         [JsonIgnore] public string Summary => IsWatchParty
-            ? $"{From} invited you to a watch party"
+            ? (Control ? $"{From} invited you to play together" : $"{From} invited you to a watch party")
             : $"{From} invited you" + (string.IsNullOrWhiteSpace(Platform) ? "" : " · " + Platform)
               + (string.IsNullOrWhiteSpace(ConnectionType) ? "" : " · " + ConnectionType);
     }

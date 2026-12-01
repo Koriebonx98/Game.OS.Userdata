@@ -693,7 +693,7 @@ namespace GameLauncher
         /// <summary>Sends a watch-party invite (GitHub data mode). Returns the invite id used to poll for the response.</summary>
         public async Task<string> SendWatchInviteAsync(string toUsername, GameInvite watch, CancellationToken ct = default)
         {
-            watch.ConnectionType = "Watch Party";
+            if (string.IsNullOrEmpty(watch.ConnectionType)) watch.ConnectionType = "Watch Party";
             return await SendMessageInviteAsync(toUsername, watch, ct);
         }
 

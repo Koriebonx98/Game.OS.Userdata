@@ -229,6 +229,9 @@ class Program
             && PeerPartyService.WantsWrap(new GameSettings { OfficialServers = true });
         var named = new GameSettings { SplitScreen = new SplitScreenSettings { Enabled = true, Players = 3, Profiles = new List<string> { "", "Bob" } } };
         ok &= PeerPartyService.BuildArguments(named, "g.exe", null, "Alice").Contains("--names \"Alice,Guest,Bob\"");
+        ok &= ProfileSavesService.GameId(@"c:\games\some game\Some Game.exe") == "some-game-82505571";
+        var pad = PadState.Parse(new Dictionary<string, string> { ["b"] = "4112", ["lx"] = "-99999", ["ly"] = "x", ["lt"] = "300" });
+        ok &= pad.Buttons == (PadState.A | PadState.Start) && pad.LX == short.MinValue && pad.LY == 0 && pad.LT == 255;
         var legacy = new GameSettings { ModClient = new ModClientConfig { Enabled = true, ServerFile = "srv.bat", ServerPort = 28960 } };
         Pass(ok, "split-screen and plain wrapping build the expected command line");
         return ok;

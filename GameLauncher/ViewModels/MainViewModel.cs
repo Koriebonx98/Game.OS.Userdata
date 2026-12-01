@@ -266,7 +266,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (_lfg.IsHosting) throw new InvalidOperationException("Close your current room before starting a watch party.");
             await _lfg.HostAsync(req.Title, "Watch Party", true);
             _partyOwnsRoom = _directParty = true;
-            var (port, pin) = StreamHostService.StartParty();
+            var (port, pin) = StreamHostService.StartParty(req.AllowControl);
             return (_lfg.HostedRoomId, null, port, pin);
         }
         catch (Exception ex)
@@ -299,8 +299,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 var watchInvite = new GameInvite
                 {
                     GameName = req.Title, Kind = "watch", RoomId = info.Room, RelayUrl = info.Relay,
-                    Platform = streamPort != null ? "Watch Party" : "",
-                    StreamPort = streamPort, StreamPin = streamPin,
+                    Platform = streamPort != null ? (req.AllowControl ? "Play together" : "Watch Party") : "",
+                    StreamPort = streamPort, StreamPin = streamPin, Control = req.AllowControl,
+                    ConnectionType = req.AllowControl ? "Play together" : "Watch Party",
                     MediaType = req.MediaType, Season = req.Season, Episode = req.Episode,
                 };
                 if (_directParty) _lfg?.PrepareInvite(watchInvite);
@@ -787,6 +788,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         // load achievement JSON from disk instead of re-downloading every time.
         DetailVm.CacheService = _metadataCache;
         _lfg = new LfgService(_client);
+        if (OperatingSystem.IsWindows()) _ = Task.Run(VirtualNetworkService.Standby.Enable);
         DetailVm.Lfg = _lfg;
 
         DetailVm.OnClose = () => ShowDetail = false;
@@ -869,6 +871,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         DetailVm.OnOpenUrlInBrowser = (platform, title, url) => OpenBrowserForGame(platform, title, url);
         DetailVm.GetFriendsForShare = () => _client.GetFriendsAsync();
         DetailVm.SendHiddenMessage = (friend, text) => _client.SendMessageAsync(friend, text);
+        DetailVm.StartPlayTogether = RunWatchPartyAsync;
+        DetailVm.EndPlayTogether = () => _ = EndBroadcastAsync();
         QuickMenuVm.OnSignOut = () => SignOutCommand.Execute(null);
         QuickMenuVm.OnSwitchAccount = () => SwitchAccountCommand.Execute(null);
         QuickMenuVm.OnExitApplication = () => ExitAppCommand.Execute(null);
@@ -6721,7 +6725,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private static string InviteNotifDetail(GameInvite i) =>
         i.StreamPort.HasValue || string.Equals(i.Kind, "watch", StringComparison.OrdinalIgnoreCase)
-            ? $"Watch party: {i.GameName}"
+            ? (i.Control ? $"Play together: {i.GameName} (use your controller)" : $"Watch party: {i.GameName}")
             : $"Invited you to play {i.GameName}";
 
     private List<QuickNotificationVm> BuildQuickNotifications()
@@ -6732,8 +6736,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             bool watch = i.StreamPort.HasValue || string.Equals(i.Kind, "watch", StringComparison.OrdinalIgnoreCase);
             list.Add(new QuickNotificationVm
             {
-                Id = InviteNotifId(i), Glyph = watch ? "📺" : "🎮", Source = i,
-                Title = watch ? $"{i.From} started a watch party" : $"{i.From} invited you",
+                Id = InviteNotifId(i), Glyph = watch && !i.Control ? "📺" : "🎮", Source = i,
+                Title = i.Control ? $"{i.From} invited you to play together" : watch ? $"{i.From} started a watch party" : $"{i.From} invited you",
                 Detail = InviteNotifDetail(i),
             });
         }

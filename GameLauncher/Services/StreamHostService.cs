@@ -225,7 +225,7 @@ namespace GameLauncher.Services
                         return;
                     }
                     if (path == "/" || path == "/index.html")
-                        await Respond(stream, 200, "text/html; charset=utf-8", ViewerHtml(pin));
+                        await Respond(stream, 200, "text/html; charset=utf-8", ViewerHtml(pin, _partyControl && PartyPinMatches(pin)));
                     else if ((path == "/games" || path == "/library" || path == "/launch") && !(qp.TryGetValue("user", out var reqUser) && AccountMatches(reqUser)))
                         await Respond(stream, 403, "application/json", "{\"error\":\"account mismatch\"}");
                     else if (path == "/library")
@@ -246,6 +246,13 @@ namespace GameLauncher.Services
                                 ? (RomLaunchHandler?.Invoke(title, plat) ?? false)
                                 : (LaunchHandler?.Invoke(title) ?? false));
                         await Respond(stream, ok ? 200 : 404, "application/json", ok ? "{\"launched\":true}" : "{\"launched\":false}");
+                    }
+                    else if (path == "/pad")
+                    {
+                        // Guest controller: only with the party PIN and only while the host allows it.
+                        bool ok = _partyControl && PartyPinMatches(pin) && qp.TryGetValue("g", out var gid)
+                            && VirtualPadService.Apply(gid, PadState.Parse(qp));
+                        await Respond(stream, ok ? 200 : 403, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
                     }
                     else if (path == "/speedtest")
                     {
@@ -311,11 +318,14 @@ namespace GameLauncher.Services
 
         private static string _partyPin = "";
         private static bool _partyStartedHost;
+        private static bool _partyControl;
+        /// <summary>True while the host lets party guests control the game with their own controller.</summary>
+        public static bool PartyAllowsControl => _partyControl;
         public static bool IsPartyActive => _partyPin.Length > 0;
         public static string PartyPin => _partyPin;
 
         private static bool IsPartyPath(string path) =>
-            path is "/" or "/index.html" or "/stream" or "/video" or "/audio";
+            path is "/" or "/index.html" or "/stream" or "/video" or "/audio" or "/pad";
 
         private static bool PartyPinMatches(string pin) =>
             _partyPin.Length > 0 && pin.Length == _partyPin.Length &&
@@ -326,18 +336,21 @@ namespace GameLauncher.Services
         /// PIN that only unlocks the screen/audio feed and is revoked by <see cref="EndParty"/>. No hosted relay needed.
         /// Returns (port, pin).
         /// </summary>
-        public static (int Port, string Pin) StartParty()
+        public static (int Port, string Pin) StartParty(bool allowControl = false)
         {
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Watch parties need Windows screen capture.");
             if (_listener == null) { Start(); _partyStartedHost = _listener != null; }
             if (_listener == null) throw new InvalidOperationException(_status);
             _partyPin = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+            _partyControl = allowControl;
             return (_port, _partyPin);
         }
 
         public static void EndParty()
         {
             _partyPin = "";
+            _partyControl = false;
+            if (OperatingSystem.IsWindows()) VirtualPadService.Reset();
             if (_partyStartedHost) { _partyStartedHost = false; Stop(); }
         }
 
@@ -623,7 +636,7 @@ namespace GameLauncher.Services
 
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
 
-        private static string ViewerHtml(string pin) => @"<!doctype html><html><head><meta charset='utf-8'>
+        private static string ViewerHtml(string pin, bool padOn = false) => @"<!doctype html><html><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='apple-mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'><title>Game OS Stream</title>
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:-apple-system,sans-serif}
@@ -645,7 +658,7 @@ body.immersive #controls.hide{opacity:0;pointer-events:none}
 <script>
 var s=document.getElementById('s'), audioButton=document.getElementById('audio'), status=document.getElementById('audioStatus');
 var userQ=encodeURIComponent(new URLSearchParams(location.search).get('user')||'');
-var pinQ='" + Uri.EscapeDataString(pin) + @"';
+var pinQ='" + Uri.EscapeDataString(pin) + @"';var padOn=" + (padOn ? "true" : "false") + @";
 var cfg=JSON.parse(localStorage.getItem('gameOS_stream_cfg')||'{}');
 function go(){var a='';if(cfg.fps)a+='&fps='+cfg.fps;if(cfg.w)a+='&w='+cfg.w;if(cfg.q)a+='&q='+cfg.q;s.src='/stream?pin='+pinQ+a+'&t='+Date.now();}
 var wl=null;async function keepAwake(){try{if(navigator.wakeLock&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -749,6 +762,49 @@ function fsChange(){if(!(document.fullscreenElement||document.webkitFullscreenEl
 document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
 ['s','v'].forEach(function(id){document.getElementById(id).addEventListener('click',function(){if(document.body.classList.contains('immersive')){ctl.classList.contains('hide')?showCtl():ctl.classList.add('hide')}})});
 setImmersive(true);
+if(padOn){(function(){
+ var gid=localStorage.getItem('gameOS_pad_id');if(!gid){gid=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('gameOS_pad_id',gid)}
+ var st={b:0,lx:0,ly:0,rx:0,ry:0,lt:0,rt:0},last='',lastAt=0,keys={},touch={b:0,lx:0,ly:0},hasPad=false;
+ var BTN={0:0x1000,1:0x2000,2:0x4000,3:0x8000,4:0x100,5:0x200,8:0x20,9:0x10,10:0x40,11:0x80,12:1,13:2,14:4,15:8};
+ var KEY={KeyJ:0x1000,KeyK:0x2000,KeyU:0x4000,KeyI:0x8000,KeyQ:0x100,KeyE:0x200,Enter:0x10,Escape:0x20,ArrowUp:1,ArrowDown:2,ArrowLeft:4,ArrowRight:8};
+ function ax(v){return Math.abs(v)<.12?0:Math.round(Math.max(-1,Math.min(1,v))*32767)}
+ function compute(){
+  var o={b:touch.b,lx:touch.lx,ly:touch.ly,rx:0,ry:0,lt:0,rt:0},pads=navigator.getGamepads?navigator.getGamepads():[],p=null;
+  for(var i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){p=pads[i];break}
+  hasPad=!!p;
+  if(p){for(var k in BTN)if(p.buttons[k]&&p.buttons[k].pressed)o.b|=BTN[k];
+   if(p.axes.length>=4){o.lx=ax(p.axes[0]);o.ly=-ax(p.axes[1]);o.rx=ax(p.axes[2]);o.ry=-ax(p.axes[3])}
+   o.lt=p.buttons[6]?Math.round(p.buttons[6].value*255):0;o.rt=p.buttons[7]?Math.round(p.buttons[7].value*255):0}
+  for(var c in keys)if(keys[c]&&KEY[c])o.b|=KEY[c];
+  if(keys.KeyA)o.lx=-32767;if(keys.KeyD)o.lx=32767;if(keys.KeyW)o.ly=32767;if(keys.KeyS)o.ly=-32767;
+  if(keys.Digit1)o.lt=255;if(keys.Digit3)o.rt=255;
+  return o}
+ function send(o){var q='b='+o.b+'&lx='+o.lx+'&ly='+o.ly+'&rx='+o.rx+'&ry='+o.ry+'&lt='+o.lt+'&rt='+o.rt,now=performance.now();
+  if(q===last&&now-lastAt<250)return;last=q;lastAt=now;
+  fetch('/pad?pin='+pinQ+'&g='+gid+'&'+q,{cache:'no-store',keepalive:true}).catch(function(){})}
+ function tick(){send(compute());setTimeout(tick,16)}
+ addEventListener('keydown',function(e){if(e.target&&/input|select|textarea/i.test(e.target.tagName))return;keys[e.code]=true;if(KEY[e.code]||/^Key[WASD]$|^Digit[13]$/.test(e.code))e.preventDefault()});
+ addEventListener('keyup',function(e){keys[e.code]=false});
+ // On-screen controller for phones/tablets without a paired controller.
+ var isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+ if(isTouch){
+  var box=document.createElement('div');box.style.cssText='position:fixed;z-index:2;inset:auto 0 0 0;height:46vh;pointer-events:none;touch-action:none';document.body.appendChild(box);
+  function mk(label,css){var d=document.createElement('div');d.textContent=label;d.style.cssText='position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:rgba(0,0,0,.45);border:1px solid #aaa;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font:bold 18px sans-serif;'+css;box.appendChild(d);return d}
+  function hold(d,bit){var on=function(e){e.preventDefault();touch.b|=bit;d.style.background='rgba(255,255,255,.4)'},off=function(e){e.preventDefault();touch.b&=~bit;d.style.background='rgba(0,0,0,.45)'};
+   d.addEventListener('touchstart',on,{passive:false});d.addEventListener('touchend',off,{passive:false});d.addEventListener('touchcancel',off,{passive:false})}
+  var W='width:56px;height:56px;';
+  [['A',0x1000,'right:14px;bottom:50px;'],['B',0x2000,'right:76px;bottom:90px;'],['X',0x4000,'right:76px;bottom:12px;'],['Y',0x8000,'right:138px;bottom:50px;']].forEach(function(x){hold(mk(x[0],W+x[2]),x[1])});
+  hold(mk('LB',W+'left:14px;top:0;border-radius:14px;'),0x100);hold(mk('RB',W+'right:14px;top:0;border-radius:14px;'),0x200);
+  hold(mk('☰',W+'width:48px;height:48px;left:50%;bottom:14px;margin-left:8px;'),0x10);hold(mk('⧉',W+'width:48px;height:48px;left:50%;bottom:14px;margin-left:-56px;'),0x20);
+  var stick=mk('',W+'width:110px;height:110px;left:24px;bottom:24px;'),knob=document.createElement('div');knob.style.cssText='width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.55)';stick.appendChild(knob);
+  function mv(e){e.preventDefault();var t=e.touches[0],r=stick.getBoundingClientRect(),dx=(t.clientX-(r.left+r.width/2))/(r.width/2),dy=(t.clientY-(r.top+r.height/2))/(r.height/2),m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+   touch.lx=Math.round(dx*32767);touch.ly=Math.round(-dy*32767);knob.style.transform='translate('+dx*30+'px,'+dy*30+'px)'}
+  function rel(e){e.preventDefault();touch.lx=touch.ly=0;knob.style.transform=''}
+  stick.addEventListener('touchstart',mv,{passive:false});stick.addEventListener('touchmove',mv,{passive:false});stick.addEventListener('touchend',rel,{passive:false});stick.addEventListener('touchcancel',rel,{passive:false});
+  addEventListener('gamepadconnected',function(){box.style.display='none'});addEventListener('gamepaddisconnected',function(){box.style.display='block'});
+ }
+ tick();
+})()}
 </script></body></html>";
     }
 }

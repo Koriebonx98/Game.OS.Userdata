@@ -82,7 +82,7 @@ public partial class App : Application
             _ = Task.Run(StreamHostService.Start).ContinueWith(
                 _ => Dispatcher.UIThread.Post(mainVm.SettingsVm.RefreshStreamInfo),
                 TaskScheduler.Default);
-            desktop.Exit += (_, _) => StreamHostService.Stop();
+            desktop.Exit += (_, _) => { StreamHostService.Stop(); GameLauncher.Services.VirtualNetworkService.Standby.Disable(); };
 
             // Resolve the intro video path:
             //   1. Default fixed location  — Data/Intro/Intro.mp4 (matches PS5 OS reference)

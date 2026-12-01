@@ -2148,6 +2148,14 @@ async function loadInbox() {
                     <button class="btn-decline-friend" onclick="handleRespondInvite('${escapeHtml(inv.inviteId)}', 'declined', '${escapeHtml(inv.viaMessage ? inv.from : '')}')">❌ Decline</button>
                 </div>
             </div>
+        ` : inv.kind === 'watch' && inv.control ? `
+            <div class="friend-item">
+                <span class="friend-name">🎮 ${escapeHtml(inv.from)} <span style="color:#666;font-size:0.8em;font-weight:400;">invited you to play together: <strong>${escapeHtml(inv.gameName)}</strong> (you control it with your own controller)</span></span>
+                <div class="friend-actions">
+                    <button class="btn-accept-friend" onclick="handleAcceptPlayTogether('${escapeHtml(inv.inviteId)}', '${escapeHtml(inv.viaMessage ? inv.from : '')}')">▶ Accept</button>
+                    <button class="btn-decline-friend" onclick="handleRespondInvite('${escapeHtml(inv.inviteId)}', 'declined', '${escapeHtml(inv.viaMessage ? inv.from : '')}')">❌ Decline</button>
+                </div>
+            </div>
         ` : inv.kind === 'watch' ? `
             <div class="friend-item">
                 <span class="friend-name">🍿 ${escapeHtml(inv.from)} <span style="color:#666;font-size:0.8em;font-weight:400;">invited you to a watch party: <strong>${escapeHtml(inv.gameName)}</strong></span></span>
@@ -2571,6 +2579,20 @@ async function handleAcceptWatchInvite(inviteId, encodedUrl, fromFriend) {
         alert('Invite accepted. This watch party streams over a private Game OS room, so open the Game OS launcher to watch.');
         loadInbox();
     }
+}
+
+/** Play-together streams over the host's private Game OS network, so the web accepts and the launcher does the joining. */
+async function handleAcceptPlayTogether(inviteId, fromFriend) {
+    const user = getCurrentUser();
+    if (!user) return;
+    try {
+        await answerInvite(user, inviteId, 'accepted', fromFriend);
+    } catch (err) {
+        console.error('Failed to accept play-together invite:', err);
+        return;
+    }
+    alert('Invite accepted. Open the Game OS launcher to see the host\'s screen and use your controller.');
+    loadInbox();
 }
 
 async function handleRespondInvite(inviteId, response, fromFriend) {
