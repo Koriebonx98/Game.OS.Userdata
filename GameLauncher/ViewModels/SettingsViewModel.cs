@@ -451,6 +451,8 @@ public partial class SettingsViewModel : ViewModelBase
     }
 
     [ObservableProperty] private string _keyboardTheme = "Default";
+    [ObservableProperty] private string _loginTheme = "Default";
+    public IReadOnlyList<string> AvailableLoginThemes { get; } = new[] { "Default", "Xbox" };
     public IReadOnlyList<string> AvailableKeyboardThemes { get; } = new[] { "Default", "PS5", "XBOne" };
     public IReadOnlyList<string> AvailableGamesThemes { get; } = new[] { "Default", "PS5", "PS6", "Wii", "Switch", "SteamBPM", "XBOne" };
 
@@ -715,6 +717,8 @@ public partial class SettingsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsControllerSection))]
     [NotifyPropertyChangedFor(nameof(IsBrowserSection))]
     [NotifyPropertyChangedFor(nameof(IsDownloadsSection))]
+    [NotifyPropertyChangedFor(nameof(IsNetworkSection))]
+    [NotifyPropertyChangedFor(nameof(IsAboutSection))]
     private string _selectedSection = "app";
 
     public bool IsAppSection           => SelectedSection == "app";
@@ -757,6 +761,8 @@ public partial class SettingsViewModel : ViewModelBase
     private void SelectSection(string section)
     {
         SelectedSection = section;
+        if (section == "network") _ = RefreshNetworkAsync();
+        if (section == "about") { OnPropertyChanged(nameof(AboutAccount)); }
         if (section == "controller")
             StartControllerPreview();
         else
@@ -1103,6 +1109,7 @@ public partial class SettingsViewModel : ViewModelBase
         DesignTheme                = NormaliseDesignTheme(appSettings.DesignTheme);
         GamesTheme                 = NormaliseGamesLibTheme(appSettings.GamesTheme);
         KeyboardTheme              = NormaliseKeyboardTheme(appSettings.KeyboardTheme);
+        LoginTheme                 = NormaliseLoginTheme(appSettings.LoginTheme);
         StoreTheme                 = NormaliseStoreTheme(appSettings.StoreTheme);
         MoviesTvTheme              = NormaliseMoviesTvTheme(appSettings.MoviesTvTheme);
         MusicTheme                 = NormaliseMusicTheme(appSettings.MusicTheme);
@@ -1361,6 +1368,7 @@ public partial class SettingsViewModel : ViewModelBase
             DesignTheme                = NormaliseDesignTheme(DesignTheme),
             GamesTheme                 = NormaliseGamesLibTheme(GamesTheme),
             KeyboardTheme              = NormaliseKeyboardTheme(KeyboardTheme),
+            LoginTheme                 = NormaliseLoginTheme(LoginTheme),
             StoreTheme                 = NormaliseStoreTheme(StoreTheme),
             MoviesTvTheme              = NormaliseMoviesTvTheme(MoviesTvTheme),
             MusicTheme                 = NormaliseMusicTheme(MusicTheme),
@@ -1530,6 +1538,9 @@ public partial class SettingsViewModel : ViewModelBase
         if (string.Equals(v, "SteamBPM", StringComparison.OrdinalIgnoreCase)) return "SteamBPM";
         return NormaliseGamesTheme(value);
     }
+
+    private static string NormaliseLoginTheme(string value) =>
+        string.Equals((value ?? "").Trim(), "Xbox", StringComparison.OrdinalIgnoreCase) ? "Xbox" : "Default";
 
     private static string NormaliseKeyboardTheme(string value) =>
         string.Equals((value ?? "").Trim(), "XBOne", StringComparison.OrdinalIgnoreCase) ? "XBOne" : NormaliseGamesTheme(value);

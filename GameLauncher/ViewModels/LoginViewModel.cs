@@ -29,6 +29,12 @@ public partial class LoginViewModel : ViewModelBase
     /// <summary>Game OS on-screen keyboard used for controller text entry on the sign-in / register forms.</summary>
     public OnScreenKeyboardViewModel Keyboard { get; } = new();
 
+    /// <summary>Login screen layout: "Default" or "Xbox".</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsXboxTheme))]
+    private string _theme = "Default";
+    public bool IsXboxTheme => Theme == "Xbox";
+
     /// <summary>Id of the controller-highlighted control (user, pass, remember, submit, toggle, email, confirm, acct:N).</summary>
     [ObservableProperty] private string _focusId = "";
 

@@ -706,6 +706,7 @@ namespace GameLauncher.Models
 
         /// <summary>On-screen keyboard style: "Default" or "PS5".</summary>
         [JsonPropertyName("keyboardTheme")] public string KeyboardTheme { get; set; } = "Default";
+        [JsonPropertyName("loginTheme")] public string LoginTheme { get; set; } = "Default";
 
         /// <summary>Style of quick menu overlay: "GameOS", "PS5", "XB360", "Wii", "Switch", "SteamBPM", or "XBOne".</summary>
         /// <summary>Quick guide actions switched off in Settings → Design → Quick Menu ⚙ (keys such as "screenshot", "record", "keyboard").</summary>
