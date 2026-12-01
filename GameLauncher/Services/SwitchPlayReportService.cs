@@ -31,6 +31,30 @@ public static class SwitchPlayReportService
         "player_name", "nickname", "ip", "mac", "serial", "device_id",
     };
 
+    private static readonly Regex _loaded = new(
+        @"Application Loaded:\s*(?<name>.*?)\s+v[^\[]*\[(?<id>[0-9A-Fa-f]{16})\]", RegexOptions.Compiled);
+
+    /// <summary>Title ID (and name, when the emulator knows it) from the "Application Loaded" log line.</summary>
+    public static (string TitleId, string? Name)? ReadLoadedApplication(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var sr = new StreamReader(fs, Encoding.UTF8);
+            string? line;
+            for (int i = 0; i < 2000 && (line = sr.ReadLine()) != null; i++)
+            {
+                var m = _loaded.Match(line);
+                if (!m.Success) continue;
+                string name = m.Groups["name"].Value.Trim();
+                return (m.Groups["id"].Value.ToUpperInvariant(),
+                        name.Length == 0 || name.StartsWith("<Unknown", StringComparison.OrdinalIgnoreCase) ? null : name);
+            }
+        }
+        catch { }
+        return null;
+    }
+
     /// <summary>Reads reports from <paramref name="offset"/> onwards and advances it.</summary>
     public static List<PlayReport> ReadNew(string path, ref long offset)
     {

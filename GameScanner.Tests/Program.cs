@@ -1854,6 +1854,11 @@ class Program
         Console.WriteLine(autoOk ? "  ✅ Auto-generated report rules unlock only matching values" : "  ❌ Auto rules wrong: " + string.Join(",", autoUnlocks));
         cappy &= autoOk;
 
+        var loaded = GameLauncher.Services.SwitchPlayReportService.ReadLoadedApplication(log!);
+        bool tid = loaded?.TitleId == "0100000000010000" && loaded?.Name == null;
+        Console.WriteLine(tid ? "  ✅ Title ID read from log (unknown name -> null)" : "  ❌ Title ID parse failed");
+        cappy &= tid;
+
         var demo = reports.First(r => r.Room == "demo_event").Data!;
         var clean = GameLauncher.Services.SwitchPlayReportService.Sanitize((System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(demo.ToJsonString())!);
         bool stripped = !clean.ContainsKey("save_data_id");

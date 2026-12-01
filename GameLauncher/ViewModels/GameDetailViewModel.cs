@@ -4040,6 +4040,17 @@ public partial class GameDetailViewModel : ViewModelBase
             string? upId = _currentLocalRom?.TitleId ?? _databaseTitleId;
             if (string.IsNullOrEmpty(upId))
                 upId = Services.GitHubDataService.TryGetTitleIdFromLocalCache("Switch", gameTitle);
+            var loaded = string.IsNullOrEmpty(upLog) ? null : SwitchPlayReportService.ReadLoadedApplication(upLog);
+            if (string.IsNullOrEmpty(upId)) upId = loaded?.TitleId;
+            if (loaded != null && !Services.GitHubDataService.IsTitleIdInLocalCache("Switch", loaded.Value.TitleId))
+            {
+                string qUser = _currentUsername!, qId = loaded.Value.TitleId, qName = loaded.Value.Name ?? gameTitle;
+                _ = System.Threading.Tasks.Task.Run(async () =>
+                {
+                    try { using var svc = new Services.GitHubDataService(); await svc.QueueSwitchTitleAsync(qUser, qId, qName); }
+                    catch (Exception ex) { DevLogService.Log($"[SwitchTitleQueue] Failed: {ex.Message}"); }
+                });
+            }
             if (!string.IsNullOrEmpty(upLog) && !string.IsNullOrEmpty(upId))
             {
                 string u = _currentUsername!;

@@ -279,6 +279,19 @@ namespace GameLauncher.Services
             }, $"Queue compatibility vote: {title} ({platform})", null, ct);
         }
 
+        /// <summary>Queues a Switch title ID seen in an emulator log so it can be added to the games database.</summary>
+        public async Task QueueSwitchTitleAsync(string username, string titleId, string title, CancellationToken ct = default)
+        {
+            if (!System.Text.RegularExpressions.Regex.IsMatch(titleId, "^[0-9A-F]{16}$")) return;
+            string path = $"switch-title-queue/{username.ToLowerInvariant()}/{titleId}.json";
+            var (existing, _) = await ReadFileAsync<JsonElement?>(path, ct);
+            if (existing != null) return;
+            await WriteFileAsync(path, new Dictionary<string, object?>
+            {
+                ["titleId"] = titleId, ["title"] = title, ["queuedAt"] = DateTime.UtcNow.ToString("o"),
+            }, $"Queue Switch title: {title} ({titleId})", null, ct);
+        }
+
         /// <summary>Queues de-identified Switch play reports for the automated achievement pipeline.</summary>
         public async Task QueueSwitchLogReportsAsync(
             string username, string titleId, string title, object reports, string hash, CancellationToken ct = default)
