@@ -5,6 +5,12 @@ A **graphical Windows/Linux/macOS PC game launcher** for Game.OS — designed li
 
 Built with **.NET 8** + [Avalonia UI](https://avaloniaui.net/) (cross-platform WPF-style GUI).
 
+Windows launcher artifacts include [PeerParty](https://github.com/MaximumFreak/PeerParty)
+v1.4.1 in the `PeerParty` folder, along with its license and third-party notices.
+It can currently be opened separately; Game.OS does not yet expose its controls.
+PeerParty supports Windows 10/11, not anti-cheat games, and cannot replace
+publisher-hosted game servers.
+
 > **Same backend as the website** — the launcher authenticates and stores data directly in the
 > same private GitHub repository that the web frontend uses.  No separate Node.js server is needed.
 
