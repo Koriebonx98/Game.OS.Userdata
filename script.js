@@ -2152,7 +2152,7 @@ async function loadInbox() {
             <div class="friend-item">
                 <span class="friend-name">🎮 ${escapeHtml(inv.from)} <span style="color:#666;font-size:0.8em;font-weight:400;">invited you to play together: <strong>${escapeHtml(inv.gameName)}</strong> (you control it with your own controller)</span></span>
                 <div class="friend-actions">
-                    <button class="btn-accept-friend" onclick="handleAcceptPlayTogether('${escapeHtml(inv.inviteId)}', '${escapeHtml(inv.viaMessage ? inv.from : '')}')">▶ Accept</button>
+                    <button class="btn-accept-friend" onclick="handleAcceptPlayTogether('${escapeHtml(inv.inviteId)}', '${escapeHtml(inv.viaMessage ? inv.from : '')}', '${encodeURIComponent(buildWatchPartyUrl(inv)).replace(/'/g, '%27')}')">▶ Accept</button>
                     <button class="btn-decline-friend" onclick="handleRespondInvite('${escapeHtml(inv.inviteId)}', 'declined', '${escapeHtml(inv.viaMessage ? inv.from : '')}')">❌ Decline</button>
                 </div>
             </div>
@@ -2581,8 +2581,8 @@ async function handleAcceptWatchInvite(inviteId, encodedUrl, fromFriend) {
     }
 }
 
-/** Play-together streams over the host's private Game OS network, so the web accepts and the launcher does the joining. */
-async function handleAcceptPlayTogether(inviteId, fromFriend) {
+/** Play-together: opens the relay viewer (with controls) when the host streams through the relay; otherwise the launcher joins. */
+async function handleAcceptPlayTogether(inviteId, fromFriend, encodedUrl) {
     const user = getCurrentUser();
     if (!user) return;
     try {
@@ -2591,6 +2591,8 @@ async function handleAcceptPlayTogether(inviteId, fromFriend) {
         console.error('Failed to accept play-together invite:', err);
         return;
     }
+    const url = decodeURIComponent(encodedUrl || '');
+    if (new URLSearchParams(url.split('?')[1] || '').get('relay')) { window.location.href = url; return; }
     alert('Invite accepted. Open the Game OS launcher to see the host\'s screen and use your controller.');
     loadInbox();
 }

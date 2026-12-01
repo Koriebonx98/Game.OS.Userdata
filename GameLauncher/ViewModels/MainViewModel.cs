@@ -210,7 +210,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     private bool _broadcastStarting;
 
     /// <summary>Starts the public relay broadcast and marks the account live so the profile shows "Watch Stream".</summary>
-    private async Task<bool> BeginBroadcastAsync(string title)
+    private async Task<bool> BeginBroadcastAsync(string title, bool allowControl = false)
     {
         try
         {
@@ -218,7 +218,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             var (relayUrl, relayKey) = ResolveStreamRelay(s);
             var (roomId, relay) = await StreamHostService.StartBroadcastAsync(
                 relayUrl, relayKey, title, s.StreamAudioEnabled,
-                s.StreamFrameRate, s.StreamMaxWidth, s.StreamJpegQuality);
+                s.StreamFrameRate, s.StreamMaxWidth, s.StreamJpegQuality, allowControl);
             await _client.SetBroadcastAsync(new Models.BroadcastInfo
             {
                 Live = true, RelayUrl = relay, RoomId = roomId, Title = title,
@@ -256,7 +256,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             && (relayUri.Scheme == "http" || relayUri.Scheme == "https")
             && OperatingSystem.IsWindows())
         {
-            if (await BeginBroadcastAsync(req.Title))
+            if (await BeginBroadcastAsync(req.Title, req.AllowControl))
                 return (StreamHostService.BroadcastRoomId, StreamHostService.BroadcastRelayUrl, null, null);
             // Relay unreachable: fall back to a direct party over the private room.
         }
@@ -3660,63 +3660,64 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     {
         try
         {
-            // Collect unique platforms from all current My Games cards
+            // Called on the UI thread; snapshot the cards here, then do all matching and I/O off it so a big library never stalls the UI.
             var sources = LibraryVm.GetMyGameSources();
             if (sources.Count == 0) return;
-
-            var byPlatform = sources
-                .GroupBy(s => s.Platform, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Select(s => (s.Title, s.TitleId)).ToList(),
-                    StringComparer.OrdinalIgnoreCase);
-
-            foreach (var (platform, entries) in byPlatform)
-            {
-                try
-                {
-                    var dbGames = await GameOsClient.FetchGamesDatabaseAsync(platform);
-                    if (dbGames.Count == 0) continue;
-
-                    foreach (var (title, titleId) in entries)
-                    {
-                        var db = FindDatabaseGame(dbGames, title, titleId);
-                        if (db == null) continue;
-
-                        var card = LibraryVm.FindMyGameCard(title, platform);
-                        if (card == null) continue;
-
-                        // Resolve the real game title for TitleID-based ROM cards
-                        // (e.g. a PS4 folder named "CUSA00572" → "God of War Ragnarök").
-                        // This must be updated regardless of whether we have a cover URL.
-                        string? realTitle = (!string.IsNullOrEmpty(titleId) &&
-                                             db.Title != null &&
-                                             !string.Equals(card.Title, db.Title, StringComparison.OrdinalIgnoreCase))
-                                            ? db.Title : null;
-
-                        string? coverUrl = string.IsNullOrEmpty(card.CoverUrl)
-                                           ? db.CoverUrl : null;
-
-                        // Only post an update if there is actually something new to set
-                        if (coverUrl == null && realTitle == null) continue;
-
-                        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                        {
-                            if (!string.IsNullOrEmpty(coverUrl))
-                                card.CoverUrl = coverUrl;
-
-                            if (!string.IsNullOrEmpty(realTitle))
-                                card.DisplayTitle = realTitle;
-                        },
-                Avalonia.Threading.DispatcherPriority.Background);
-                    }
-                }
-                catch { /* best-effort per platform */ }
-            }
-
-            await EnrichFromMetadataProvidersAsync(sources.Select(x => (x.Title, x.Platform, x.TitleId)));
+            var cards = LibraryVm.GetMyGameCardsDictionary();
+            await Task.Run(() => EnrichMyGamesCoreAsync(sources, cards)).ConfigureAwait(false);
         }
         catch { /* best-effort — cards already show gradient placeholder */ }
+    }
+
+    private async Task EnrichMyGamesCoreAsync(IReadOnlyList<(string Title, string Platform, string? TitleId)> sources,
+                                              Dictionary<string, LocalGameCardVm> cards)
+    {
+        static string CardKey(string platform, string title) => $"{platform.ToLowerInvariant()}||{title.ToLowerInvariant()}";
+        var byPlatform = sources
+            .GroupBy(s => s.Platform, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Select(s => (s.Title, s.TitleId)).ToList(), StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (platform, entries) in byPlatform)
+        {
+            try
+            {
+                var dbGames = await GameOsClient.FetchGamesDatabaseAsync(platform).ConfigureAwait(false);
+                if (dbGames.Count == 0) continue;
+
+                var updates = new List<(LocalGameCardVm Card, string? Cover, string? Title)>();
+                foreach (var (title, titleId) in entries)
+                {
+                    var db = FindDatabaseGame(dbGames, title, titleId);
+                    if (db == null || !cards.TryGetValue(CardKey(platform, title), out var card)) continue;
+
+                    // Resolve the real game title for TitleID-based ROM cards (e.g. "CUSA00572" → "God of War Ragnarök").
+                    string? realTitle = (!string.IsNullOrEmpty(titleId) && db.Title != null &&
+                                         !string.Equals(card.Title, db.Title, StringComparison.OrdinalIgnoreCase)) ? db.Title : null;
+                    string? coverUrl = string.IsNullOrEmpty(card.CoverUrl) ? db.CoverUrl : null;
+                    if (coverUrl != null || realTitle != null) updates.Add((card, coverUrl, realTitle));
+                }
+                if (updates.Count == 0) continue;
+
+                // One small batch at a time keeps the UI responsive while covers appear progressively.
+                const int batch = 25;
+                for (int i = 0; i < updates.Count; i += batch)
+                {
+                    var chunk = updates.GetRange(i, Math.Min(batch, updates.Count - i));
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    {
+                        foreach (var (card, cover, real) in chunk)
+                        {
+                            if (!string.IsNullOrEmpty(cover)) card.CoverUrl = cover;
+                            if (!string.IsNullOrEmpty(real)) card.DisplayTitle = real;
+                        }
+                    }, Avalonia.Threading.DispatcherPriority.Background);
+                    await Task.Delay(30).ConfigureAwait(false);
+                }
+            }
+            catch { /* best-effort per platform */ }
+        }
+
+        await EnrichFromMetadataProvidersAsync(sources, cards).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -3724,7 +3725,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     /// PC (title or steam_appid.txt, so cracked copies work), plus SteamGridDB / TheGamesDB / IGDB when keys are set.
     /// Results are cached locally and queued for the Game OS games database.
     /// </summary>
-    private async Task EnrichFromMetadataProvidersAsync(IEnumerable<(string Title, string Platform, string? TitleId)> sources)
+    private async Task EnrichFromMetadataProvidersAsync(IEnumerable<(string Title, string Platform, string? TitleId)> sources,
+                                                        Dictionary<string, LocalGameCardVm> cards)
     {
         var cfg = AppSettingsService.Load();
         bool keyed = !string.IsNullOrWhiteSpace(cfg.SteamGridDbApiKey) || !string.IsNullOrWhiteSpace(cfg.TheGamesDbApiKey)
@@ -3734,8 +3736,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         {
             bool pc = string.Equals(platform, "PC", StringComparison.OrdinalIgnoreCase);
             if (!pc && !keyed) continue;
-            var card = LibraryVm.FindMyGameCard(title, platform);
-            if (card == null || !string.IsNullOrEmpty(card.CoverUrl)) continue;
+            if (!cards.TryGetValue($"{platform.ToLowerInvariant()}||{title.ToLowerInvariant()}", out var card) || !string.IsNullOrEmpty(card.CoverUrl)) continue;
             // A raw title id (e.g. CUSA00572) is not searchable; use the resolved name or skip.
             string search = card.DisplayTitle ?? (string.IsNullOrEmpty(titleId) ? title : "");
             if (search == "") continue;
@@ -3745,7 +3746,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 if (!cached && budget-- <= 0) break;
                 string? dir = card.SourceGame?.FolderPath;
                 var meta = await GameMetadataResolver.ResolveAsync(search, dir, platform,
-                    cfg.SteamGridDbApiKey, cfg.TheGamesDbApiKey, cfg.IgdbClientId, cfg.IgdbClientSecret);
+                    cfg.SteamGridDbApiKey, cfg.TheGamesDbApiKey, cfg.IgdbClientId, cfg.IgdbClientSecret).ConfigureAwait(false);
                 if (meta.IsEmpty) continue;
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
