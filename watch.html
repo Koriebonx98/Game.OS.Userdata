@@ -69,6 +69,7 @@
             const user = params.get('user');
             if (!user) return null;
             const b = await getLiveBroadcast(user);
+            if (b && b.direct) { location.replace(b.relayUrl.replace(/\/+$/, '') + '/'); return null; }
             return b ? { relayUrl: b.relayUrl, roomId: b.roomId, title: `${user} – ${b.title || 'Live'}` } : null;
         }
 

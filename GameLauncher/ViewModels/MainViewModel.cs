@@ -216,9 +216,18 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         {
             var s = Services.AppSettingsService.Load();
             var (relayUrl, relayKey) = ResolveStreamRelay(s);
-            var (roomId, relay) = await StreamHostService.StartBroadcastAsync(
-                relayUrl, relayKey, title, s.StreamAudioEnabled,
-                s.StreamFrameRate, s.StreamMaxWidth, s.StreamJpegQuality, allowControl);
+            string roomId, relay;
+            if (Uri.TryCreate(relayUrl, UriKind.Absolute, out var ru) && (ru.Scheme == "http" || ru.Scheme == "https"))
+            {
+                try
+                {
+                    (roomId, relay) = await StreamHostService.StartBroadcastAsync(
+                        relayUrl, relayKey, title, s.StreamAudioEnabled,
+                        s.StreamFrameRate, s.StreamMaxWidth, s.StreamJpegQuality, allowControl);
+                }
+                catch { (roomId, relay) = await StartFreeBroadcastAsync(); }
+            }
+            else (roomId, relay) = await StartFreeBroadcastAsync();
             await _client.SetBroadcastAsync(new Models.BroadcastInfo
             {
                 Live = true, RelayUrl = relay, RoomId = roomId, Title = title,
@@ -228,6 +237,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         }
         catch (Exception ex) { _broadcastError = "Broadcast failed: " + ex.Message; return false; }
     }
+
+    /// <summary>No relay configured: broadcast straight from this PC through a free public HTTPS tunnel (no PIN to watch).</summary>
+    private static async Task<(string RoomId, string Relay)> StartFreeBroadcastAsync()
+        => ("direct", await StreamHostService.StartPublicBroadcastAsync());
 
     /// <summary>
     /// The relay website / iOS viewers use: the user's own relay if set, otherwise the signed-in backend's built-in
@@ -360,8 +373,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (_partyOwnsRoom) { _partyOwnsRoom = false; _lfg?.StopHosting(); }
             return;
         }
-        bool wasLive = StreamHostService.IsBroadcasting;
+        bool wasLive = StreamHostService.IsBroadcasting || StreamHostService.IsPublicBroadcast;
         StreamHostService.StopBroadcast();
+        StreamHostService.StopPublicBroadcast();
         try { await _client.SetBroadcastAsync(null); } catch { }
         if (wasLive) Views.BroadcastCountdownWindow.Flash("⏹", "Broadcast stopped.", 2500);
     }

@@ -219,7 +219,7 @@ namespace GameLauncher.Services
                         return;
                     }
                     var qp = ParseQuery(query);
-                    if (!PinMatches(pin) && !(PartyPinMatches(pin) && IsPartyPath(path)))
+                    if (!PinMatches(pin) && !(PartyPinMatches(pin) && IsPartyPath(path)) && !(_publicBroadcast && IsViewPath(path)))
                     {
                         await Respond(stream, 401, "text/html", "<h3>Wrong or missing PIN</h3>");
                         return;
@@ -323,6 +323,9 @@ namespace GameLauncher.Services
         public static bool PartyAllowsControl => _partyControl;
         public static bool IsPartyActive => _partyPin.Length > 0;
         public static string PartyPin => _partyPin;
+
+        // Public broadcasts are watch-only: no PIN, and never the library/launch/pad endpoints.
+        private static bool IsViewPath(string path) => path is "/" or "/index.html" or "/stream" or "/video" or "/audio";
 
         private static bool IsPartyPath(string path) =>
             path is "/" or "/index.html" or "/stream" or "/video" or "/audio" or "/pad";

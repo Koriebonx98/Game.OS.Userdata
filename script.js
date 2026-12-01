@@ -1820,6 +1820,12 @@ async function getLiveBroadcast(username) {
         const file = await githubRead(`accounts/${username.toLowerCase()}/broadcast.json`);
         const b = file && file.content;
         if (!b || !b.live || !b.relayUrl || !b.roomId) return null;
+        if (b.roomId === 'direct') {
+            // Free tunnel broadcast: reachable if the PC's stream page answers (opaque no-cors response is enough).
+            try { await fetch(`${b.relayUrl.replace(/\/+$/, '')}/ping`, { mode: 'no-cors', cache: 'no-store' }); }
+            catch (_) { return null; }
+            return Object.assign({}, b, { viewers: 0, direct: true });
+        }
         const resp = await fetch(`${b.relayUrl.replace(/\/+$/, '')}/api/rooms/${encodeURIComponent(b.roomId)}`, { cache: 'no-store' });
         if (!resp.ok) return null;
         const info = await resp.json();
