@@ -37,6 +37,8 @@ public partial class App : Application
 
     // Default intro video location — mirrors the PS5 OS reference:
     // the user places Intro.mp4 in {AppDir}/Data/Intro/Intro.mp4.
+    private MainWindow? _pendingMainWindow;
+
     private static readonly string DefaultIntroPath =
         Path.Combine(AppContext.BaseDirectory, "Data", "Intro", "Intro.mp4");
 
@@ -73,7 +75,9 @@ public partial class App : Application
                 throw;
             }
             DevLogService.Log("[App] MainWindow constructed OK.");
-            desktop.MainWindow = mainWindow;
+            // With an intro video the main window stays unassigned (so it can't show or log in)
+            // until ShowMainWindow(); otherwise assign it now.
+            _pendingMainWindow = mainWindow;
             // Socket bind, config IO and ffmpeg probing must not delay the first frame.
             _ = Task.Run(StreamHostService.Start).ContinueWith(
                 _ => Dispatcher.UIThread.Post(mainVm.SettingsVm.RefreshStreamInfo),
@@ -98,8 +102,7 @@ public partial class App : Application
 
                 // Hide the main window until the intro finishes; IntroWindow calls
                 // ShowMainWindow() to reveal it fullscreen once playback ends.
-                mainWindow.IsVisible = false;
-
+                desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var intro = new IntroWindow(introPath);
                 intro.Show();
             }
@@ -111,6 +114,8 @@ public partial class App : Application
                     DevLogService.Log("[App] No intro video found — skipping. " +
                                       $"Place an intro video at '{DefaultIntroPath}' to enable it.");
 
+                desktop.MainWindow = mainWindow;
+                mainWindow.WindowState = WindowState.FullScreen;
                 mainWindow.Show();
                 DevLogService.Log("[App] Main window shown.");
                 mainVm.BeginStartup();
@@ -160,8 +165,10 @@ public partial class App : Application
     public void ShowMainWindow()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop &&
-            desktop.MainWindow is { } main)
+            (desktop.MainWindow ?? _pendingMainWindow) is { } main)
         {
+            desktop.MainWindow = main;
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             main.WindowState = WindowState.FullScreen;
             main.Show();
             main.Activate();

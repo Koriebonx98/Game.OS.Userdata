@@ -898,6 +898,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
         // Wire Settings → SyncNow so the Resync button triggers TryRefreshUserDataAsync
         SettingsVm.SyncNowAction = RequestManualSyncAsync;
+        SettingsVm.ActivateAccountAction = ActivateLocalAccountAsync;
 
         // Wire Settings → update prompt so the auto-update can show a dialog from the UI.
         SettingsVm.GetCurrentUsernameAction = () => _profile?.Username ?? "";
@@ -1893,7 +1894,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
             // Start the reconnect timer so the app automatically transitions back online
             // as soon as a live server connection becomes available.
-            StartOfflineReconnectTimer();
+            if (!LocalAccountService.IsLocal(profile.Username))
+                StartOfflineReconnectTimer();
         }
 
         var localCards = GetDashboardCards();
@@ -3218,12 +3220,18 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     /// dashboard "Continue Playing" section and the Recent Achievements game list.
     /// Extracted into a helper to avoid duplicating the same LINQ chain at every call site.
     /// </summary>
-    private List<LocalGameCardVm> GetDashboardCards() =>
-        LibraryVm.GetMyGameSources()
-            .Select(s => LibraryVm.FindMyGameCard(s.Title, s.Platform))
-            .Where(c => c != null)
-            .Cast<LocalGameCardVm>()
-            .ToList();
+    private List<LocalGameCardVm> GetDashboardCards()
+    {
+        var byKey = LibraryVm.GetMyGameCardsDictionary();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var cards = new List<LocalGameCardVm>();
+        foreach (var (title, platform, _) in LibraryVm.GetMyGameSources())
+        {
+            string key = $"{platform.ToLowerInvariant()}||{title.ToLowerInvariant()}";
+            if (seen.Add(key) && byKey.TryGetValue(key, out var card)) cards.Add(card);
+        }
+        return cards;
+    }
 
     /// <summary>
     /// Opens the detail overlay for a card from the unified "My Games" section.
@@ -4495,6 +4503,69 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     /// reachable again the session is restored, local caches are refreshed, pending changes
     /// are flushed, and the timer is stopped.
     /// </summary>
+    /// <summary>
+    /// Turns the current offline account into a real site account: registers it, moves the local data to the
+    /// final username, uploads the local library and playtime, then reloads as an online session.
+    /// Returns an error message to show, or null on success.
+    /// </summary>
+    private async Task<string?> ActivateLocalAccountAsync(string newName, string email, string password)
+    {
+        string? oldName = _profile?.Username;
+        if (!LocalAccountService.IsLocal(oldName)) return "This account is already active.";
+        string? invalid = LocalAccountService.ValidateUsername(newName);
+        if (invalid != null) return invalid;
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@')) return "Enter a valid email address.";
+        if (password.Length < 8) return "Password must be at least 8 characters.";
+        newName = newName.Trim();
+
+        UserProfile profile;
+        try { profile = await _client.RegisterAsync(newName, email.Trim(), password); }
+        catch (GameOsException ex) when (ex.StatusCode == 409
+            || ex.Message.Contains("taken", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("exist", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("already", StringComparison.OrdinalIgnoreCase))
+        { return $"The username '{newName}' is already used by another account. Change your username above and try again."; }
+        catch (GameOsException ex) { return ex.Message; }
+        catch (Exception ex) { return $"Couldn't reach the server: {ex.Message}"; }
+
+        var localLibrary = _library.ToList();
+        LocalAccountService.RenameData(oldName!, profile.Username, UserDataService.DataRoot);
+        LocalAccountService.Remove(oldName!);
+        PlaytimeService.SetCurrentUser(profile.Username);
+        MediaStatsService.SetCurrentUser(profile.Username);
+        Services.StoreAccountsService.SetCurrentUser(profile.Username);
+        _sessionCache.SaveSession(new CachedSession
+        {
+            Username = profile.Username, Email = profile.Email, Token = _client.Token ?? "",
+            AvatarColor = "#1e90ff", SavedAt = DateTime.UtcNow.ToString("o"), RememberMe = true,
+        });
+
+        try
+        {
+            await FlushPendingChangesAsync(profile.Username);
+            var cloud = await _client.GetGamesAsync();
+            var cloudKeys = new HashSet<string>(cloud.Select(g => $"{g.Platform}||{g.Title}".ToLowerInvariant()));
+            foreach (var g in localLibrary.Where(g => cloudKeys.Add($"{g.Platform}||{g.Title}".ToLowerInvariant())))
+            {
+                try { await _client.AddGameAsync(g); } catch (Exception ex) { DevLogService.Log($"[Activate] AddGame '{g.Title}' failed: {ex.Message}"); }
+            }
+            foreach (var g in localLibrary.Where(g => g.PlaytimeMinutes > 0))
+            {
+                try { await _client.UpdateGamePlaytimeAsync(g.Platform, g.Title, g.PlaytimeMinutes, DateTime.UtcNow.ToString("o")); }
+                catch (Exception ex) { DevLogService.Log($"[Activate] Playtime '{g.Title}' failed: {ex.Message}"); }
+            }
+            var games = await _client.GetGamesAsync();
+            var achievements = await _client.GetAchievementsAsync();
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => OnLoginSuccess(profile, games, achievements, false));
+            return null;
+        }
+        catch (Exception ex)
+        {
+            DevLogService.Log($"[Activate] Sync failed: {ex.Message}");
+            return $"Account created as '{profile.Username}', but syncing failed ({ex.Message}). Sign in again to finish syncing.";
+        }
+    }
+
     private void StartOfflineReconnectTimer()
     {
         _offlineReconnectTimer?.Dispose();
