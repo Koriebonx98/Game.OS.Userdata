@@ -85,10 +85,37 @@ public partial class QuickMenuViewModel
         else
             yield return Act("🎥", "Record Screen", () => CaptureAfterDismiss(() => { Services.CaptureService.StartRecording(cp, ct); return null; }), "Saved to your Media folder", "record");
         yield return Act("⌨", "On-Screen Keyboard", OpenGameOsKeyboard, "Types into your game / app", "keyboard");
+        foreach (var a in SplitScreenActions()) yield return a;
         if (Services.StreamHostService.IsBroadcasting)
             yield return Act("⏹", "Stop Streaming", () => { OnDismiss?.Invoke(); _ = OnStopBroadcast?.Invoke(); }, "Ends your public broadcast", "broadcast");
         else if (OnStartBroadcast != null)
             yield return Act("📡", "Start Broadcasting", () => { OnDismiss?.Invoke(); _ = OnStartBroadcast(); }, "Anyone on your profile can watch", "broadcast");
+    }
+
+    /// <summary>Split-screen controls while a session runs: layout, zoom, and each player's drop / rejoin (the others' windows resize).</summary>
+    private System.Collections.Generic.IEnumerable<QuickMenuHubActionVm> SplitScreenActions()
+    {
+        var st = Services.SplitScreenControlService.ReadState();
+        if (st == null) yield break;
+        string[] names = { "horizontal", "vertical", "grid2x2", "top2", "bottom2" };
+        string[] labels = { "Side by side", "Top and bottom", "Quarters", "Two on top", "Two on bottom" };
+        int cur = Array.IndexOf(names, st.Layout);
+        int next = (cur + 1) % names.Length;
+        yield return Act("▦", "Split-screen layout", () => { Services.SplitScreenControlService.Layout(names[next]); OnDismiss?.Invoke(); },
+            $"Now: {(cur >= 0 ? labels[cur] : st.Layout)} · press for {labels[next]}", "splitlayout");
+        yield return Act("⛶", st.Zoomed ? "Show all players" : "Zoom focused player",
+            () => { Services.SplitScreenControlService.Zoom(); OnDismiss?.Invoke(); }, "", "splitzoom");
+        foreach (var p in st.Players)
+        {
+            int n = p.N;
+            string how = p.Input == "keyboard" ? "keyboard & mouse" : "controller";
+            if (p.State == "playing" && st.Players.Count(x => x.State == "playing") > 1)
+                yield return Act("🚪", $"Player {n} leaves", () => { Services.SplitScreenControlService.Drop(n); OnDismiss?.Invoke(); },
+                    $"{how} · the others' windows resize", "splitdrop" + n);
+            else if (p.State == "left")
+                yield return Act("➕", $"Player {n} rejoins", () => { Services.SplitScreenControlService.Rejoin(n); OnDismiss?.Invoke(); },
+                    $"{how} · windows resize to fit", "splitrejoin" + n);
+        }
     }
 
     /// <summary>Wired by MainViewModel: starts / stops the public relay broadcast of this screen.</summary>
