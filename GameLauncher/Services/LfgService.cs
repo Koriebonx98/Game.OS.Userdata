@@ -115,11 +115,12 @@ namespace GameLauncher.Services
             _vpnFallbackReason = "";
             if (mode == LfgMode.Server)
             {
-                var mc = GameSettingsService.Load(game).ModClient;
-                if (mc == null || string.IsNullOrWhiteSpace(mc.ServerFile))
-                    throw new InvalidOperationException("Set a server file (.bat/.ps1/.exe) in Game Settings first.");
-                if (!System.IO.File.Exists(mc.ServerFile))
-                    throw new InvalidOperationException("Server file not found: " + mc.ServerFile);
+                var servers = GameSettingsService.Load(game).Servers.Where(e => e.Enabled).ToList();
+                if (servers.Count == 0)
+                    throw new InvalidOperationException("Add and switch on a server in Game Settings > Online first.");
+                var missing = servers.FirstOrDefault(e => !System.IO.File.Exists(e.File));
+                if (missing != null)
+                    throw new InvalidOperationException("Server file not found: " + missing.File);
             }
             if (mode == LfgMode.Crossplay)
             {
