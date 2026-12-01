@@ -6186,6 +6186,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         var seedList = new[]
         {
             ("010028600EBDA000", "Super Mario 3D World & Bowser's Fury.json"),
+            ("0100000000010000", "Super Mario Odyssey.json"),
         };
 
         string switchAchDir = System.IO.Path.Combine(AppContext.BaseDirectory, "Switch Ach", "Games");

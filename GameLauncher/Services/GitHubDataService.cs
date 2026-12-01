@@ -279,6 +279,19 @@ namespace GameLauncher.Services
             }, $"Queue compatibility vote: {title} ({platform})", null, ct);
         }
 
+        /// <summary>Queues de-identified Switch play reports for the automated achievement pipeline.</summary>
+        public async Task QueueSwitchLogReportsAsync(
+            string username, string titleId, string title, object reports, string hash, CancellationToken ct = default)
+        {
+            string user = username.ToLowerInvariant();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(titleId, "^[A-Za-z0-9]+$")) return;
+            await WriteFileAsync($"switch-log-queue/{user}/{titleId}__{hash}.json", new Dictionary<string, object?>
+            {
+                ["username"] = user, ["titleId"] = titleId, ["title"] = title,
+                ["reports"] = reports, ["uploadedAt"] = DateTime.UtcNow.ToString("o"),
+            }, $"Queue Switch log data: {title}", null, ct);
+        }
+
         /// <summary>
         /// Create or overwrite a JSON file in the data repository.
         /// Pass <paramref name="sha"/> when overwriting an existing file.

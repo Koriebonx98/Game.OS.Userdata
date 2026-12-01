@@ -37,6 +37,9 @@
     <Content Include="gameos-backend.url">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\Switch Ach\Games\*.json" Link="Switch Ach\Games\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\Switch Ach\Translate.txt" Link="Switch Ach\Translate.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

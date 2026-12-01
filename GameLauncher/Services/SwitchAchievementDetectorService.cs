@@ -107,6 +107,54 @@ public static class SwitchAchievementDetectorService
         return [];
     }
 
+    // ── Report-driven games (Super Mario Odyssey) ─────────────────────────────
+
+    public static bool IsSuperMarioOdyssey(string gameTitle) =>
+        gameTitle.Replace("™", "").Replace("®", "")
+                 .Contains("mario odyssey", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Detects unlocks from raw play reports for games that have no dedicated parser.
+    /// Odyssey: first <c>demo_event</c> = Cappy cutscene, <c>complete_main_scenario_event</c> =
+    /// story Power Moon, <c>get_collect_bgm_event</c> = music note.
+    /// </summary>
+    public static IReadOnlyList<string> DetectReportUnlocks(
+        string gameTitle,
+        IReadOnlyList<SwitchPlayReportService.PlayReport> reports,
+        SessionState session,
+        IReadOnlySet<string>? alreadyUnlockedNames,
+        IReadOnlyList<Achievement>? achievementsList)
+    {
+        if (reports.Count == 0 || achievementsList == null || !IsSuperMarioOdyssey(gameTitle)) return [];
+
+        var wanted = new List<string>();
+        foreach (var r in reports)
+        {
+            switch (r.Room)
+            {
+                case "demo_event" when SwitchPlayReportService.GetInt(r.Data, "is_first_demo") == 1:
+                    wanted.Add("Meet Cappy"); break;
+                case "complete_main_scenario_event":
+                    wanted.Add("Collect a story Power Moon"); break;
+                case "get_collect_bgm_event":
+                    wanted.Add("Collect a music note"); break;
+            }
+        }
+
+        var unlocks = new List<string>();
+        foreach (var desc in wanted.Distinct())
+        {
+            var ach = achievementsList.FirstOrDefault(a =>
+                string.Equals(a.Description, desc, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(a.Name, desc, StringComparison.OrdinalIgnoreCase));
+            if (ach == null) continue;
+            if (alreadyUnlockedNames != null && alreadyUnlockedNames.Contains(ach.Name)) continue;
+            if (!session.AlreadyToasted.Add(ach.Name)) continue;
+            unlocks.Add(ach.Name);
+        }
+        return unlocks;
+    }
+
     // ── Mario Kart 8 Deluxe ────────────────────────────────────────────────────
 
     private static bool IsMarioKart8Deluxe(string gameTitle)

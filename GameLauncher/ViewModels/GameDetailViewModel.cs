@@ -3932,7 +3932,35 @@ public partial class GameDetailViewModel : ViewModelBase
         var session      = new SwitchAchievementDetectorService.SessionState();
         var translations = SwitchTranslateService.Load();
         long fileOffset  = 0;
+        long reportOffset = 0;
         string? logPath  = null;
+
+        void AnnounceSwitchUnlock(string achName, string gameTitle)
+        {
+                Services.NotificationService.ShowAchievementUnlockedNotification(achName, gameTitle);
+                DevLogService.Log($"[SwitchAch] Unlocked: {achName}");
+
+                // Update in-memory achievement list so the detail view reflects the unlock
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    var existing = Achievements.FirstOrDefault(a =>
+                        string.Equals(a.Name, achName, StringComparison.OrdinalIgnoreCase));
+                    string resolvedAchievementId = achName;
+                    string? iconUrl = null;
+                    if (existing != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(existing.AchievementId))
+                            resolvedAchievementId = existing.AchievementId;
+                        iconUrl = existing.IconUrl;
+                        existing.UnlockedAt = DateTime.UtcNow.ToString("o");
+                        RefreshVisibleAchievements();
+                    }
+
+                    if (OnRequestAchievementUnlockAsync != null)
+                        _ = OnRequestAchievementUnlockAsync(
+                            "Switch", gameTitle, resolvedAchievementId, achName, iconUrl);
+                });
+        }
 
         async System.Threading.Tasks.Task PollOnceAsync()
         {
@@ -3957,38 +3985,21 @@ public partial class GameDetailViewModel : ViewModelBase
                 notifiedReadingLog = true;
             }
 
+            if (SwitchAchievementDetectorService.IsSuperMarioOdyssey(gameTitle))
+            {
+                var reports = SwitchPlayReportService.ReadNew(logPath, ref reportOffset);
+                foreach (string achName in SwitchAchievementDetectorService.DetectReportUnlocks(
+                             gameTitle, reports, session, alreadyCachedNames, Achievements))
+                    AnnounceSwitchUnlock(achName, gameTitle);
+            }
+
             var newResults = SwitchLogReaderService.ReadRaceResultsFromNewContent(logPath, ref fileOffset, out var newGpResults, out var newStageResults);
             if (newResults.Count == 0 && newGpResults.Count == 0 && newStageResults.Count == 0) return;
 
             var newUnlocks = SwitchAchievementDetectorService.DetectNewUnlocks(
                 gameTitle, newResults, newGpResults, newStageResults, session, alreadyCachedNames, Achievements, translations);
 
-            foreach (string achName in newUnlocks)
-            {
-                Services.NotificationService.ShowAchievementUnlockedNotification(achName, gameTitle);
-                DevLogService.Log($"[SwitchAch] Unlocked: {achName}");
-
-                // Update in-memory achievement list so the detail view reflects the unlock
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                {
-                    var existing = Achievements.FirstOrDefault(a =>
-                        string.Equals(a.Name, achName, StringComparison.OrdinalIgnoreCase));
-                    string resolvedAchievementId = achName;
-                    string? iconUrl = null;
-                    if (existing != null)
-                    {
-                        if (!string.IsNullOrWhiteSpace(existing.AchievementId))
-                            resolvedAchievementId = existing.AchievementId;
-                        iconUrl = existing.IconUrl;
-                        existing.UnlockedAt = DateTime.UtcNow.ToString("o");
-                        RefreshVisibleAchievements();
-                    }
-
-                    if (OnRequestAchievementUnlockAsync != null)
-                        _ = OnRequestAchievementUnlockAsync(
-                            "Switch", gameTitle, resolvedAchievementId, achName, iconUrl);
-                });
-            }
+            foreach (string achName in newUnlocks) AnnounceSwitchUnlock(achName, gameTitle);
         }
 
         if (gameProc != null)
@@ -4020,6 +4031,24 @@ public partial class GameDetailViewModel : ViewModelBase
         // Final poll to catch any events written just before/after exit
         try { await PollOnceAsync(); }
         catch { /* best-effort */ }
+
+        // Queue de-identified play reports for the shared achievement pipeline (signed-in users only).
+        if (!string.IsNullOrEmpty(_currentUsername))
+        {
+            string? upLog = logPath ?? SwitchLogReaderService.FindLatestLog(ryujinxExePath);
+            string? upId = _currentLocalRom?.TitleId ?? _databaseTitleId;
+            if (string.IsNullOrEmpty(upId))
+                upId = Services.GitHubDataService.TryGetTitleIdFromLocalCache("Switch", gameTitle);
+            if (!string.IsNullOrEmpty(upLog) && !string.IsNullOrEmpty(upId))
+            {
+                string u = _currentUsername!;
+                _ = System.Threading.Tasks.Task.Run(async () =>
+                {
+                    try { await SwitchLogUploadService.UploadAsync(u, upId, gameTitle, upLog); }
+                    catch (Exception ex) { DevLogService.Log($"[SwitchLogUpload] Failed (will retry next session): {ex.Message}"); }
+                });
+            }
+        }
 
         // Optional post-session full-log recording (ReadSwitchLog setting).
         if (!writeSessionLogSnippet) return;
