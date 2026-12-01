@@ -414,6 +414,9 @@ jobs:
             echo "ℹ  gameos-backend.url — empty (launcher will use GitHub-direct mode)"
           fi
 
+      - name: Bundle PeerParty in Windows package
+        run: bash GameLauncher/bundle-peerparty.sh /tmp/GameOS-Launcher-win-x64
+
       # ── Publish Linux x64 ────────────────────────────────────────────────
       - name: Publish Linux x64 standalone binary
         run: |

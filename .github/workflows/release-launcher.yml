@@ -147,6 +147,9 @@ jobs:
             echo "   Set DATA_REPO_TOKEN in repository secrets and re-run this workflow."
           fi
 
+      - name: Bundle PeerParty in Windows package
+        run: bash GameLauncher/bundle-peerparty.sh /tmp/GameOS-Launcher-win-x64
+
       - name: Publish Linux x64 standalone binary
         run: |
           dotnet publish GameLauncher/GameLauncher.csproj \
