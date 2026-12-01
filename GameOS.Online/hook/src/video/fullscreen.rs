@@ -1686,6 +1686,7 @@ mod tests {
         assert_eq!(crate::window::target_window_size(pane, None), (1720, 1440));
         assert_eq!(crate::window::target_window_size(pane, Some((720, 576))), (720, 576));
         assert_eq!(crate::window::target_window_size(pane, Some((64, 64))), (1720, 1440), "tiny throwaway ignored");
+        assert_eq!(crate::window::target_window_size(pane, Some((3440, 1440))), (1720, 720), "oversized frame fits the pane, aspect kept");
     }
 
     #[test]
