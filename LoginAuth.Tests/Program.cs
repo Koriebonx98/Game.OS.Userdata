@@ -257,6 +257,16 @@ class Program
             "Only valid non-loopback IPv4 room endpoints are accepted");
         Check(RoomConnectionService.ConnectArgument("-connect {IP}", "192.168.1.2", "10.77.1.1", "Ghosts", "PC", "Ghosts", "PC") == "-connect 10.77.1.1",
             "A matching room supplies the Ghosts connect address");
+        var hostAddress = RoomConnectionService.MatchingRoomAddress("10.77.1.1", "Ghosts", "PC", "Ghosts", "PC");
+        Check(RoomConnectionService.TryExpandRoomArguments("-connect $IP -port 28960", hostAddress, out var expanded)
+            && expanded == "-connect 10.77.1.1 -port 28960",
+            "Game launch arguments resolve the matching room host");
+        Check(!RoomConnectionService.TryExpandRoomArguments("-connect $IP",
+                RoomConnectionService.MatchingRoomAddress("10.77.1.1", "Ghosts", "PC", "Another Game", "PC"), out _)
+            && !RoomConnectionService.TryExpandRoomArguments("-connect {IP}", "", out _),
+            "Room placeholders fail when no matching room exists");
+        Check(RoomConnectionService.TryExpandRoomArguments("-windowed", "", out var unchanged) && unchanged == "-windowed",
+            "Arguments without a room placeholder are unchanged");
         Check(RoomConnectionService.ConnectArgument("connect {IP}", "192.168.1.2", "10.77.1.1", "Ghosts", "PC", "Another Game", "PC") == "connect 192.168.1.2",
             "A different game keeps its configured server address");
         Check(RoomConnectionService.ConnectArgument("connect {IP}", "", "10.77.1.1", "Call of Duty: Ghosts", "PC", "Call of Duty - Ghosts", "PC") == "connect 10.77.1.1",

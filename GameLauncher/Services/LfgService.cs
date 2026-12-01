@@ -160,7 +160,8 @@ namespace GameLauncher.Services
             HostedGame = game;
             HostedPlatform = platform;
             HostedAddress = address.Address.ToString();
-            StartHostedServer(mode);
+            try { StartHostedServer(mode); }
+            catch { StopHosting(stopServer: false); throw; }
             StartRoomTimer();
         }
 
@@ -196,7 +197,12 @@ namespace GameLauncher.Services
                 _vpnFallbackReason = VirtualNetworkService.UnavailableReason;
                 return false;
             }
-            if (!_client.IsBackendMode) return TryHostP2p(game, platform, maxPlayers, mode);
+            if (!_client.IsBackendMode)
+            {
+                if (group) return TryHostP2p(game, platform, maxPlayers, mode);
+                _vpnFallbackReason = "Public LFG rooms require a backend with a configured VPN relay; direct rooms support friend invites only";
+                return false;
+            }
             string? id = null;
             try
             {
@@ -218,8 +224,9 @@ namespace GameLauncher.Services
                 if (id != null) { try { await _client.CloseLfgAsync(id).ConfigureAwait(false); } catch { } }
                 _vpnFallbackReason = ex.Message;
                 _vpn.Stop();
-                // No relay available: connect friends directly instead.
-                return TryHostP2p(game, platform, maxPlayers, mode);
+                if (group) return TryHostP2p(game, platform, maxPlayers, mode);
+                _vpnFallbackReason += ". Public LFG rooms require a configured VPN relay; direct rooms support friend invites only";
+                return false;
             }
         }
 
