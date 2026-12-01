@@ -1,0 +1,382 @@
+//! C++ stand-in objects, as Steam's and Galaxy's front ends hand them to a game: a vtable
+//! of PeerParty's methods for the slots it answers and, for every other slot, a stub
+//! that swaps in the real object and jumps to the real method, whatever its signature.
+//!
+//! A stand-in starts `#[repr(C)] { vtable: *const usize, real: usize, .. }`: the stubs
+//! read the real object at `this + pointer size`.
+//!
+//! On x86 C++ methods are `thiscall` (`this` in ecx, callee pops); on x64 they're the
+//! ordinary convention (`vmethod!` picks).
+
+use std::sync::OnceLock;
+
+/// Defines a C++ virtual method for a stand-in vtable.
+macro_rules! vmethod {
+    // A `bool` return only defines al, in Rust as in MSVC, and the rest of eax/rax is
+    // whatever the method left there. A game may still test the whole register (its
+    // compiler widened the result, or it declared the method `BOOL`), and then reads
+    // false as true; so a `bool` method returns 0 or 1 in the full register.
+    ($(#[$m:meta])* fn $name:ident($($a:ident: $t:ty),* $(,)?) -> bool $body:block) => {
+        $(#[$m])*
+        #[cfg(target_arch = "x86")]
+        unsafe extern "thiscall" fn $name($($a: $t),*) -> usize {
+            unsafe fn inner($($a: $t),*) -> bool $body
+            unsafe { inner($($a),*) as usize }
+        }
+        $(#[$m])*
+        #[cfg(not(target_arch = "x86"))]
+        unsafe extern "C" fn $name($($a: $t),*) -> usize {
+            unsafe fn inner($($a: $t),*) -> bool $body
+            unsafe { inner($($a),*) as usize }
+        }
+    };
+    ($(#[$m:meta])* fn $name:ident($($a:ident: $t:ty),* $(,)?) $(-> $r:ty)? $body:block) => {
+        $(#[$m])*
+        #[cfg(target_arch = "x86")]
+        unsafe extern "thiscall" fn $name($($a: $t),*) $(-> $r)? $body
+        $(#[$m])*
+        #[cfg(not(target_arch = "x86"))]
+        unsafe extern "C" fn $name($($a: $t),*) $(-> $r)? $body
+    };
+}
+pub(crate) use vmethod;
+
+/// A layout's method names in vtable order. The generated tables (steam/vt.rs,
+/// galaxy/vt.rs) keep each name once in a pool and a layout as indices into it: a table
+/// of `&str`s costs 16 bytes a slot on x64 and a relocation each on x86.
+#[derive(Clone, Copy)]
+pub struct Names {
+    pool: &'static [&'static str],
+    ix: &'static [u16],
+}
+
+impl Names {
+    pub const fn new(pool: &'static [&'static str], ix: &'static [u16]) -> Self {
+        Names { pool, ix }
+    }
+
+    pub fn len(self) -> usize {
+        self.ix.len()
+    }
+
+    pub fn get(self, i: usize) -> Option<&'static &'static str> {
+        self.pool.get(*self.ix.get(i)? as usize)
+    }
+
+    pub fn iter(self) -> NamesIter {
+        self.into_iter()
+    }
+
+    pub fn contains(self, name: &str) -> bool {
+        self.iter().any(|n| *n == name)
+    }
+}
+
+pub type NamesIter = std::iter::Map<std::iter::Zip<std::slice::Iter<'static, u16>, std::iter::Repeat<&'static [&'static str]>>, fn((&'static u16, &'static [&'static str])) -> &'static &'static str>;
+
+impl IntoIterator for Names {
+    type Item = &'static &'static str;
+    type IntoIter = NamesIter;
+
+    fn into_iter(self) -> NamesIter {
+        self.ix.iter().zip(std::iter::repeat(self.pool)).map(|(&i, pool)| &pool[i as usize])
+    }
+}
+
+impl PartialEq for Names {
+    fn eq(&self, other: &Names) -> bool {
+        self.iter().eq(other.iter())
+    }
+}
+
+impl std::fmt::Debug for Names {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
+}
+
+/// The most slots a stand-in's vtable forwards.
+pub const MAX_SLOTS: usize = 128;
+const STUB: usize = 16;
+
+/// A block of `n` executable stubs of `each` bytes, `code(i)` in the ith (the rest of
+/// each is int3). 0 when the memory can't be had.
+///
+/// # Safety
+/// Each `code(i)` is no longer than `each`, and is code that's safe to run.
+pub unsafe fn exec_block(n: usize, each: usize, code: impl Fn(usize) -> Vec<u8>) -> usize {
+    use windows_sys::Win32::System::Memory::{
+        MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_EXECUTE_READ, PAGE_READWRITE, VirtualAlloc,
+        VirtualFree, VirtualProtect,
+    };
+    let Some(size) = n.checked_mul(each).filter(|&s| s > 0) else {
+        return 0;
+    };
+    let p = unsafe { VirtualAlloc(std::ptr::null(), size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) } as *mut u8;
+    if p.is_null() {
+        return 0;
+    }
+    for i in 0..n {
+        let c = code(i);
+        debug_assert!(c.len() <= each);
+        unsafe {
+            std::ptr::write_bytes(p.add(i * each), 0xCC, each);
+            std::ptr::copy_nonoverlapping(c.as_ptr(), p.add(i * each), c.len().min(each));
+        }
+    }
+    let mut old = 0;
+    if unsafe { VirtualProtect(p.cast(), size, PAGE_EXECUTE_READ, &mut old) } == 0 {
+        unsafe { VirtualFree(p.cast(), 0, MEM_RELEASE) };
+        return 0;
+    }
+    p as usize
+}
+
+/// Every slot's forwarding stub, in one executable block.
+fn stubs() -> Option<usize> {
+    static BASE: OnceLock<usize> = OnceLock::new();
+    let base = *BASE.get_or_init(|| unsafe {
+        exec_block(MAX_SLOTS, STUB, |i| {
+            let disp = ((i * size_of::<usize>()) as u32).to_le_bytes();
+            #[cfg(target_arch = "x86_64")]
+            // mov rcx,[rcx+8]; mov rax,[rcx]; jmp [rax+disp32]
+            let code: Vec<u8> = [&[0x48, 0x8B, 0x49, 0x08, 0x48, 0x8B, 0x01, 0xFF, 0xA0][..], &disp].concat();
+            #[cfg(target_arch = "x86")]
+            // mov ecx,[ecx+4]; mov eax,[ecx]; jmp [eax+disp32]
+            let code: Vec<u8> = [&[0x8B, 0x49, 0x04, 0x8B, 0x01, 0xFF, 0xA0][..], &disp].concat();
+            code
+        })
+    });
+    (base != 0).then_some(base)
+}
+
+/// The stub that forwards vtable slot `i` to the object at `this + pointer size`.
+#[cfg(test)]
+pub fn forward_stub(i: usize) -> Option<usize> {
+    (i < MAX_SLOTS).then(|| stubs().map(|b| b + i * STUB)).flatten()
+}
+
+/// A stand-in's vtable of `slots` entries, kept for the process's life: slot `i` is
+/// `ours(i)` where that's Some, else the stub forwarding it to the real object. Also how
+/// many slots are PeerParty's. None when it can't forward them all.
+pub fn build(slots: usize, ours: impl FnMut(usize) -> Option<usize>) -> Option<(*const usize, usize)> {
+    build_noted(slots, ours, None)
+}
+
+/// What a noting stub calls the first time the game calls a slot PeerParty forwards:
+/// the stand-in and the slot. It runs before the real method, with the method's own
+/// arguments kept aside, and must not unwind.
+pub type Note = unsafe extern "C" fn(this: usize, slot: usize);
+
+/// `build`, with `note` (when given) told of the first call to each forwarded slot: those
+/// slots start on a noting stub, which calls `note`, then goes on to the forwarding stub.
+/// `note` puts the forwarding stub in the slot (`forwarded`), so every later call costs
+/// nothing more than an unnoted one.
+pub fn build_noted(slots: usize, mut ours: impl FnMut(usize) -> Option<usize>, note: Option<Note>) -> Option<(*const usize, usize)> {
+    if slots > MAX_SLOTS {
+        return None;
+    }
+    let base = stubs()?;
+    let noting = note.and_then(note_stubs);
+    let mut count = 0;
+    let table: Vec<usize> = (0..slots)
+        .map(|i| match ours(i) {
+            Some(f) => {
+                count += 1;
+                f
+            }
+            None => match noting {
+                Some(n) => n + i * NOTE_STUB,
+                None => base + i * STUB,
+            },
+        })
+        .collect();
+    Some((Box::leak(table.into_boxed_slice()).as_mut_ptr() as *const usize, count))
+}
+
+/// Puts the plain forwarding stub in slot `i` of a stand-in vtable that `build_noted`
+/// made, once its first call has been noted.
+///
+/// # Safety
+/// `vtable` is a table `build_noted` returned, with more than `i` slots.
+pub unsafe fn forwarded(vtable: *const usize, i: usize) {
+    let Some(base) = stubs() else { return };
+    if i >= MAX_SLOTS || vtable.is_null() {
+        return;
+    }
+    // The tables are leaked heap memory of PeerParty's own: an aligned word, written
+    // atomically, while other threads may be calling through it.
+    let slot = unsafe { std::sync::atomic::AtomicUsize::from_ptr(vtable.add(i) as *mut usize) };
+    slot.store(base + i * STUB, std::sync::atomic::Ordering::Release);
+}
+
+const NOTE_STUB: usize = 128;
+
+/// Every slot's noting stub for `note`, in one executable block per note (a game asks
+/// for one; a test process may ask for more).
+fn note_stubs(note: Note) -> Option<usize> {
+    static BLOCKS: OnceLock<std::sync::Mutex<Vec<(usize, usize)>>> = OnceLock::new();
+    let base = stubs()?;
+    let f = note as usize;
+    let mut blocks = BLOCKS.get_or_init(Default::default).lock().unwrap();
+    if let Some(&(_, block)) = blocks.iter().find(|&&(n, _)| n == f) {
+        return (block != 0).then_some(block);
+    }
+    let block = unsafe { exec_block(MAX_SLOTS, NOTE_STUB, |i| note_code(i, f, base + i * STUB)) };
+    blocks.push((f, block));
+    (block != 0).then_some(block)
+}
+
+/// A noting stub: keeps the argument registers, calls `note(this, i)`, puts them back and
+/// jumps to `forward` (slot `i`'s forwarding stub), so the real method sees the call as
+/// the game made it.
+fn note_code(i: usize, note: usize, forward: usize) -> Vec<u8> {
+    let slot = (i as u32).to_le_bytes();
+    #[cfg(target_arch = "x86_64")]
+    {
+        // On entry rsp is 8 past a 16-byte boundary; four pushes and 0x68 bring it to one
+        // for the call: 32 bytes of shadow space, then xmm0-3 (floating-point arguments).
+        let mut c: Vec<u8> = vec![
+            0x51, // push rcx
+            0x52, // push rdx
+            0x41, 0x50, // push r8
+            0x41, 0x51, // push r9
+            0x48, 0x83, 0xEC, 0x68, // sub rsp,0x68
+            0xF3, 0x0F, 0x7F, 0x44, 0x24, 0x20, // movdqu [rsp+0x20],xmm0
+            0xF3, 0x0F, 0x7F, 0x4C, 0x24, 0x30, // movdqu [rsp+0x30],xmm1
+            0xF3, 0x0F, 0x7F, 0x54, 0x24, 0x40, // movdqu [rsp+0x40],xmm2
+            0xF3, 0x0F, 0x7F, 0x5C, 0x24, 0x50, // movdqu [rsp+0x50],xmm3
+            0xBA, // mov edx,slot (rcx is still `this`)
+        ];
+        c.extend_from_slice(&slot);
+        c.extend_from_slice(&[0x48, 0xB8]); // mov rax,note
+        c.extend_from_slice(&(note as u64).to_le_bytes());
+        c.extend_from_slice(&[
+            0xFF, 0xD0, // call rax
+            0xF3, 0x0F, 0x6F, 0x44, 0x24, 0x20, // movdqu xmm0,[rsp+0x20]
+            0xF3, 0x0F, 0x6F, 0x4C, 0x24, 0x30, // movdqu xmm1,[rsp+0x30]
+            0xF3, 0x0F, 0x6F, 0x54, 0x24, 0x40, // movdqu xmm2,[rsp+0x40]
+            0xF3, 0x0F, 0x6F, 0x5C, 0x24, 0x50, // movdqu xmm3,[rsp+0x50]
+            0x48, 0x83, 0xC4, 0x68, // add rsp,0x68
+            0x41, 0x59, // pop r9
+            0x41, 0x58, // pop r8
+            0x5A, // pop rdx
+            0x59, // pop rcx
+            0x48, 0xB8, // mov rax,forward
+        ]);
+        c.extend_from_slice(&(forward as u64).to_le_bytes());
+        c.extend_from_slice(&[0xFF, 0xE0]); // jmp rax
+        c
+    }
+    #[cfg(target_arch = "x86")]
+    {
+        // thiscall: `this` in ecx, the rest on the stack, which this leaves as it was.
+        let mut c: Vec<u8> = vec![
+            0x51, // push ecx
+            0x52, // push edx
+            0x68, // push slot
+        ];
+        c.extend_from_slice(&slot);
+        c.push(0x51); // push ecx
+        c.push(0xB8); // mov eax,note
+        c.extend_from_slice(&(note as u32).to_le_bytes());
+        c.extend_from_slice(&[
+            0xFF, 0xD0, // call eax
+            0x83, 0xC4, 0x08, // add esp,8
+            0x5A, // pop edx
+            0x59, // pop ecx
+            0xB8, // mov eax,forward
+        ]);
+        c.extend_from_slice(&(forward as u32).to_le_bytes());
+        c.extend_from_slice(&[0xFF, 0xE0]); // jmp eax
+        c
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    vmethod! { fn twenty(this: usize, a: u32) -> usize { this.wrapping_add(20 + a as usize) } }
+    vmethod! { fn ours(_this: usize, a: u32) -> usize { 1000 + a as usize } }
+    vmethod! {
+        fn is_nonzero(_this: usize, a: u32) -> bool {
+            if a == 0 {
+                return false;
+            }
+            true
+        }
+    }
+
+    #[repr(C)]
+    struct Proxy {
+        vtable: *const usize,
+        real: usize,
+    }
+
+    #[test]
+    fn stand_ins_forward_what_they_dont_answer() {
+        // A "real" object whose slot 1 is `twenty`.
+        let real_vt = [0usize, twenty as *const () as usize];
+        let real = Box::leak(Box::new(real_vt.as_ptr())) as *const *const usize as usize;
+        let (vt, count) = build(2, |i| (i == 0).then_some(ours as *const () as usize)).unwrap();
+        assert_eq!(count, 1);
+        let proxy = Proxy { vtable: vt, real };
+        let this = &proxy as *const Proxy as usize;
+        #[cfg(not(target_arch = "x86"))]
+        type M = unsafe extern "C" fn(usize, u32) -> usize;
+        #[cfg(target_arch = "x86")]
+        type M = unsafe extern "thiscall" fn(usize, u32) -> usize;
+        let slot = |i: usize| -> M { unsafe { std::mem::transmute(*vt.add(i)) } };
+        assert_eq!(unsafe { slot(0)(this, 5) }, 1005, "ours");
+        assert_eq!(unsafe { slot(1)(this, 5) }, real + 25, "the real method, on the real object");
+        assert!(build(MAX_SLOTS + 1, |_| None).is_none());
+        assert!(forward_stub(MAX_SLOTS).is_none() && forward_stub(0).is_some());
+    }
+
+    static NOTED: std::sync::Mutex<Vec<(usize, usize)>> = std::sync::Mutex::new(Vec::new());
+    unsafe extern "C" fn note(this: usize, slot: usize) {
+        NOTED.lock().unwrap().push((this, slot));
+        let vt = unsafe { *(this as *const *const usize) };
+        unsafe { forwarded(vt, slot) };
+    }
+    vmethod! {
+        fn many(this: usize, a: u32, b: f64, c: u32, d: f32, e: u32, f: f64) -> usize {
+            this.wrapping_add(a as usize * 1 + b as usize * 10 + c as usize * 100 + d as usize * 1000 + e as usize * 10000 + f as usize * 100000)
+        }
+    }
+
+    #[test]
+    fn noted_slots_are_told_once_and_still_reach_the_real_method() {
+        let real_vt = [0usize, twenty as *const () as usize, many as *const () as usize];
+        let real = Box::leak(Box::new(real_vt.as_ptr())) as *const *const usize as usize;
+        let (vt, count) = build_noted(3, |i| (i == 0).then_some(ours as *const () as usize), Some(note)).unwrap();
+        assert_eq!(count, 1);
+        let proxy = Proxy { vtable: vt, real };
+        let this = &proxy as *const Proxy as usize;
+        #[cfg(not(target_arch = "x86"))]
+        type M = unsafe extern "C" fn(usize, u32) -> usize;
+        #[cfg(target_arch = "x86")]
+        type M = unsafe extern "thiscall" fn(usize, u32) -> usize;
+        #[cfg(not(target_arch = "x86"))]
+        type Many = unsafe extern "C" fn(usize, u32, f64, u32, f32, u32, f64) -> usize;
+        #[cfg(target_arch = "x86")]
+        type Many = unsafe extern "thiscall" fn(usize, u32, f64, u32, f32, u32, f64) -> usize;
+        let slot = |i: usize| -> M { unsafe { std::mem::transmute(*vt.add(i)) } };
+        let noting = unsafe { *vt.add(1) };
+        assert_ne!(noting, forward_stub(1).unwrap(), "starts on the noting stub");
+        assert_eq!(unsafe { slot(1)(this, 5) }, real + 25, "the real method, arguments kept");
+        assert_eq!(unsafe { *vt.add(1) }, forward_stub(1).unwrap(), "then the plain stub");
+        assert_eq!(unsafe { slot(1)(this, 6) }, real + 26);
+        let m: Many = unsafe { std::mem::transmute(*vt.add(2)) };
+        assert_eq!(unsafe { m(this, 1, 2.0, 3, 4.0, 5, 6.0) }, real + 654321, "register and stack arguments, floats too");
+        let noted: Vec<(usize, usize)> = NOTED.lock().unwrap().iter().copied().filter(|(t, _)| *t == this).collect();
+        assert_eq!(noted, vec![(this, 1), (this, 2)], "each forwarded slot once, ours never");
+    }
+
+    #[test]
+    fn bool_vmethods_widen_to_full_register() {
+        assert_eq!(unsafe { is_nonzero(0, 0) }, 0usize);
+        assert_eq!(unsafe { is_nonzero(0, 7) }, 1usize);
+    }
+}

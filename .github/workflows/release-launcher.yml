@@ -54,9 +54,26 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  build-online:
+    name: Build Game OS online helper
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build gameos-online.exe
+        shell: bash
+        working-directory: GameOS.Online
+        run: |
+          rustup show
+          cargo build --release -p peerparty
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gameos-online
+          path: GameOS.Online/target/release/gameos-online.exe
+
   build-and-release:
     name: Build & Publish GitHub Release
     runs-on: ubuntu-latest
+    needs: build-online
 
     steps:
       - name: Checkout
@@ -147,8 +164,14 @@ jobs:
             echo "   Set DATA_REPO_TOKEN in repository secrets and re-run this workflow."
           fi
 
-      - name: Bundle PeerParty in Windows package
-        run: bash GameLauncher/bundle-peerparty.sh /tmp/GameOS-Launcher-win-x64
+      - name: Download Game OS online helper
+        uses: actions/download-artifact@v4
+        with:
+          name: gameos-online
+          path: /tmp/gameos-online
+
+      - name: Bundle online helper in Windows package
+        run: bash GameLauncher/bundle-online.sh /tmp/GameOS-Launcher-win-x64 /tmp/gameos-online
 
       - name: Bundle Wintun in Windows package
         run: bash GameLauncher/bundle-wintun.sh /tmp/GameOS-Launcher-win-x64
