@@ -32,3 +32,4 @@ desktop/snake-plus/dist/
 # Quizy desktop build output
 desktop/quizy/dist/
 lan-server/data/
+/GameOS.Online/target/

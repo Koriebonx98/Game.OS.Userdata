@@ -8,7 +8,7 @@ namespace GameLauncher.Services
     /// <summary>Starts the bundled PeerParty (Windows) as a fallback for games the Game.OS virtual LAN cannot connect.</summary>
     public static class PeerPartyService
     {
-        public static string ExePath => Path.Combine(AppContext.BaseDirectory, "Online", "peerparty.exe");
+        public static string ExePath => Path.Combine(AppContext.BaseDirectory, "Online", "gameos-online.exe");
 
         public static bool IsAvailable => OperatingSystem.IsWindows() && File.Exists(ExePath);
 

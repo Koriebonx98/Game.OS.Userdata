@@ -5,9 +5,9 @@ A **graphical Windows/Linux/macOS PC game launcher** for Game.OS — designed li
 
 Built with **.NET 8** + [Avalonia UI](https://avaloniaui.net/) (cross-platform WPF-style GUI).
 
-Windows launcher artifacts include the MIT-licensed
-[PeerParty](https://github.com/MaximumFreak/PeerParty) v1.4.1 online helper in the `Online`
-folder (license and notices included). Game.OS drives it from each game's Online settings; its own
+Windows launcher artifacts include the Game OS online helper (`Online/gameos-online.exe`),
+built in CI from the source in `GameOS.Online/`. It derives from the MIT-licensed
+[PeerParty](https://github.com/MaximumFreak/PeerParty) (license and notices included). Game.OS drives it from each game's Online settings; its own
 window, overlay and Guide hotkey are switched off, so the Guide button always opens the Game.OS
 quick menu. It supports Windows 10/11, not anti-cheat games, and cannot replace
 publisher-hosted game servers.
