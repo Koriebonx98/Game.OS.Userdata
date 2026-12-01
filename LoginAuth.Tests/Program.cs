@@ -44,7 +44,7 @@ class Program
 
     static async Task<int> Main(string[] args)
     {
-        if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan()) ? 0 : 1;
+        if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan() & TestSteamEmuLan()) ? 0 : 1;
         if (args.Contains("--room-tests")) return TestRoomConnections() ? 0 : 1;
         Banner();
         bool allPassed = true;
@@ -98,6 +98,7 @@ class Program
         allPassed &= TestMetadataResolver();
         allPassed &= TestRoomConnections();
         allPassed &= await TestVirtualLanRequiredAsync();
+        allPassed &= TestSteamEmuLan();
         allPassed &= TestEmulatorLan();
 
         // ── Summary ───────────────────────────────────────────────────────────
@@ -116,6 +117,29 @@ class Program
         }
         Console.WriteLine("═══════════════════════════════════════════════════════════════════");
         return allPassed ? 0 : 1;
+    }
+
+    static bool TestSteamEmuLan()
+    {
+        Section("Goldberg custom_broadcasts for the virtual LAN");
+        var t = SteamEmuLanService.BuildTargets(7, 2, new[] { 1, 2, 3, 3 });
+        bool ok = string.Join(",", t) == "10.77.7.255,10.77.7.1,10.77.7.3";
+        string dir = Path.Combine(Path.GetTempPath(), "gameos-emu-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "steam_settings"));
+            string exe = Path.Combine(dir, "game.exe"), file = Path.Combine(dir, "steam_settings", "custom_broadcasts.txt");
+            File.WriteAllText(file, "192.168.1.50\n");
+            ok &= SteamEmuLanService.TryApply(exe, t) && SteamEmuLanService.TryApply(exe, t);
+            var lines = File.ReadAllLines(file);
+            ok &= lines.Count(l => l == "10.77.7.255") == 1 && lines.Contains("192.168.1.50");
+            SteamEmuLanService.Clear(exe);
+            ok &= File.ReadAllText(file).Trim() == "192.168.1.50";
+            ok &= !SteamEmuLanService.TryApply(Path.Combine(Path.GetTempPath(), "gameos-none-" + Guid.NewGuid().ToString("N"), "game.exe"), t);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+        Pass(ok, "custom_broadcasts is written idempotently, keeps user lines and is cleared");
+        return ok;
     }
 
     static async Task<bool> TestVirtualLanRequiredAsync()

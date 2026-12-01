@@ -3113,6 +3113,15 @@ public partial class GameDetailViewModel : ViewModelBase
             return;
         }
 
+        // Goldberg/GBE games discover peers by broadcast; point them at the virtual LAN (or remove stale room addresses).
+        foreach (var emuExe in new[] { saved.ExePath, saved.ModClient?.ClientExe })
+        {
+            if (string.IsNullOrWhiteSpace(emuExe) || !System.IO.File.Exists(emuExe)) continue;
+            var targets = Lfg?.IsVirtualLanFor(Title, Platform) == true ? Lfg.SteamEmuBroadcastTargets : null;
+            if (targets is { Count: > 0 }) SteamEmuLanService.TryApply(emuExe, targets);
+            else SteamEmuLanService.Clear(emuExe);
+        }
+
         // A dedicated server must be up (IP:port listening) before the mod client tries to connect to it.
         if (!_serverStarting && NeedsServerFirst(saved.ModClient))
         {
@@ -4743,6 +4752,13 @@ public partial class GameDetailViewModel : ViewModelBase
         catch (Exception ex) { LfgStatus = "Could not start: " + ex.Message; }
         IsLfgBusy = false;
         await RefreshLfg();
+    }
+
+    [RelayCommand]
+    private void OpenPeerParty()
+    {
+        PeerPartyService.TryLaunch(out var msg);
+        LfgStatus = msg;
     }
 
     [RelayCommand] private System.Threading.Tasks.Task StartLfg()   => StartRoomAsync(false);

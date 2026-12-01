@@ -93,6 +93,7 @@
                         <Button Classes="btn-primary" Command="{Binding StartLfgCommand}" Content="🔍  Looking for players"/>
                         <Button Classes="btn-secondary" Command="{Binding StartGroupCommand}" Content="👥  Start a group"/>
                     </StackPanel>
+                    <Button Classes="btn-secondary" Command="{Binding OpenPeerPartyCommand}" Content="🌐  Open PeerParty (fallback)"/>
                     <Button Classes="btn-secondary" Command="{Binding StopLfgCommand}" Content="⏹  Close my room"
                             IsVisible="{Binding IsLfgHosting}"/>
                     <Button Classes="btn-secondary" Command="{Binding DisconnectLfgCommand}" Content="Disconnect"

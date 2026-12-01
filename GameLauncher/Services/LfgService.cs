@@ -132,14 +132,17 @@ namespace GameLauncher.Services
                 StartRoomTimer();
                 return;
             }
-            if (mode is LfgMode.Lan or LfgMode.Server
-                || (mode == LfgMode.Auto && string.IsNullOrWhiteSpace(hostAddress)))
+            if (mode is LfgMode.Lan or LfgMode.Server or LfgMode.Auto)
             {
-                if (!await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers, mode).ConfigureAwait(false))
+                if (await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers, mode).ConfigureAwait(false))
+                {
+                    try { StartHostedServer(mode); }
+                    catch { StopHosting(stopServer: false); throw; }
+                    return;
+                }
+                // Auto may still use a manually entered LAN/VPN address when the virtual adapter can't start.
+                if (mode != LfgMode.Auto || string.IsNullOrWhiteSpace(hostAddress))
                     throw new InvalidOperationException("Virtual LAN unavailable: " + _vpnFallbackReason);
-                try { StartHostedServer(mode); }
-                catch { StopHosting(stopServer: false); throw; }
-                return;
             }
             string id;
             var endpoint = string.IsNullOrWhiteSpace(hostAddress) ? ResolveHostEndpoint() : hostAddress.Trim() + ":" + DefaultPort;
@@ -332,6 +335,10 @@ namespace GameLauncher.Services
                 && string.Equals(PlatformHelper.NormalizePlatform(roomPlatform),
                     PlatformHelper.NormalizePlatform(platform), StringComparison.OrdinalIgnoreCase);
         }
+
+        /// <summary>Broadcast targets for Goldberg-style emulators in the current virtual LAN room; empty when not in one.</summary>
+        public IReadOnlyList<string> SteamEmuBroadcastTargets => !_vpn.IsRunning || !_virtualRoom ? Array.Empty<string>()
+            : SteamEmuLanService.BuildTargets(_vpn.Subnet, _vpn.MyVip, _vpn.PeerVips);
 
         public string VpnStatus => _vpn.IsRunning ? $"{_vpn.Status} · {_vpn.PeerSummary()}" : "";
 

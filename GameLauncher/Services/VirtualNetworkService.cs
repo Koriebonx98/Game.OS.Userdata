@@ -45,6 +45,9 @@ namespace GameLauncher.Services
         public string Status { get; private set; } = "";
         public string LocalIp { get; private set; } = "";
         public string InterfaceName { get; private set; } = "";
+        public int Subnet => _subnet;
+        public int MyVip => _myVip;
+        public System.Collections.Generic.IEnumerable<int> PeerVips => _peers.Keys;
         /// <summary>Public "ip:port" found through STUN when running without a relay; friends punch through to this address.</summary>
         public string? PublicEndpoint { get; private set; }
 
