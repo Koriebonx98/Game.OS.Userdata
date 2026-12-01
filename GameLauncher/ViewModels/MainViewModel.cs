@@ -576,9 +576,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     public bool IsHome        => ActivePage == "dashboard";
-    /// <summary>The console dashboards fit the viewport exactly, so the page scroll bar is hidden there.</summary>
+    /// <summary>Every dashboard fits the viewport exactly, so the page scroll bar is hidden there.</summary>
     public Avalonia.Controls.Primitives.ScrollBarVisibility PageVerticalScrollBar =>
-        IsHome && DashboardCatalog.Normalise(SettingsVm.DesignTheme) is not ("Default" or DashboardCatalog.Xb360Kinetic)
+        IsHome
             ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
             : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
     public bool IsLibrary     => ActivePage == "library";

@@ -39,6 +39,7 @@ public partial class QuickMenuViewModel
     /// <summary>PS6 guide: false = focus on the dock (L1/R1 switch tabs), true = focus inside the tab's menu.</summary>
     [ObservableProperty] private bool _ps6ListFocused;
     partial void OnPs6ListFocusedChanged(bool value) => SyncHubCursor();
+    partial void OnXb360ToolsSubModeChanged(bool value) => SyncHubCursor();
 
     /// <summary>Rebuilds the action list for the active page (or the fixed Wii bubble row).</summary>
     public void RebuildHubActions()
@@ -64,7 +65,7 @@ public partial class QuickMenuViewModel
 
     private void SyncHubCursor()
     {
-        for (int i = 0; i < HubActions.Count; i++) HubActions[i].IsCursor = i == HubActionIndex && (!IsPs6Theme || Ps6ListFocused);
+        for (int i = 0; i < HubActions.Count; i++) HubActions[i].IsCursor = i == HubActionIndex && (!IsPs6Theme || Ps6ListFocused) && (!IsXb360Theme || Xb360ToolsSubMode);
     }
 
     private static QuickMenuHubActionVm Act(string glyph, string title, Action run, string sub = "", string key = "") =>
@@ -145,6 +146,13 @@ public partial class QuickMenuViewModel
 
     private System.Collections.Generic.IEnumerable<QuickMenuHubActionVm> BuildHubActions()
     {
+        if (IsXb360Theme)
+        {
+            foreach (var t in SharedTools()) yield return t;
+            if (HasAchievementsProgress) yield return Act("🏆", "Achievements", () => OpenAchievementsCommand.Execute(null), AchievementsLabel, "achievements");
+            yield break;
+        }
+
         if (IsWiiTheme)
         {
             if (IsFriendsPage)
@@ -315,7 +323,7 @@ public partial class QuickMenuViewModel
     /// <summary>Up / Down cursor inside the current page's action list (all four D-pad directions in the Wii bubble row).</summary>
     public void MoveHubItem(int delta)
     {
-        if (IsXb360Theme || HubActions.Count == 0) return;
+        if ((IsXb360Theme && !Xb360ToolsSubMode) || HubActions.Count == 0) return;
         if (IsPs6Theme && !Ps6ListFocused) return;
         int i = HubActionIndex;
         do

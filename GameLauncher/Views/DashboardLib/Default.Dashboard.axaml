@@ -24,7 +24,10 @@
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Margin="32,28,32,28" Spacing="0" Classes="dashboard-default-layout">
+    <!-- Scaled down (never up) and centred so the whole dashboard is always in view without a scroll bar. -->
+    <Border Height="{Binding $parent[ScrollViewer].Bounds.Height}" ClipToBounds="True">
+    <Viewbox StretchDirection="DownOnly" Stretch="Uniform" VerticalAlignment="Center">
+    <StackPanel Width="1280" Margin="32,28,32,28" Spacing="0" Classes="dashboard-default-layout">
 
         <!-- Greeting -->
         <StackPanel IsVisible="{Binding Options.ShowGreeting}">
@@ -299,4 +302,6 @@
         </StackPanel>
 
     </StackPanel>
+    </Viewbox>
+    </Border>
 </UserControl>

@@ -33,7 +33,7 @@ public partial class QuickMenuViewModel : ViewModelBase
     // XB360 two-axis navigation arrays
     // Up/Down navigates the center list; Left/Right navigates between blade tabs.
     private static readonly string[] Xb360CenterItemKeys =
-        { "home", "friends", "achievements", "inbox", "notifications", "recent", "downloads", "exit" };
+        { "home", "friends", "achievements", "inbox", "notifications", "recent", "downloads", "tools", "exit" };
 
     private static readonly string[] Xb360BladeOrder =
         { "games", "profile", "main", "media", "settings" };
@@ -108,7 +108,10 @@ public partial class QuickMenuViewModel : ViewModelBase
     public bool Xb360CursorNotifications => IsXb360Theme && Xb360BladeId == "main" && Xb360CenterIndex == 4;
     public bool Xb360CursorRecent        => IsXb360Theme && Xb360BladeId == "main" && Xb360CenterIndex == 5;
     public bool Xb360CursorDownloads     => IsXb360Theme && Xb360BladeId == "main" && Xb360CenterIndex == 6;
-    public bool Xb360CursorExit          => IsXb360Theme && Xb360BladeId == "main" && Xb360CenterIndex == 7;
+    public bool Xb360CursorExit          => IsXb360Theme && Xb360BladeId == "main" && Xb360CenterIndex == 8;
+    public bool Xb360CursorTools         => IsXb360Theme && Xb360BladeId == "main" && Xb360CenterIndex == 7;
+    /// <summary>XB360: inside the Tools list (Up/Down move through the shared actions, B returns).</summary>
+    [ObservableProperty] private bool _xb360ToolsSubMode;
 
     // Friend context action booleans — which row is highlighted in the action panel.
     public bool Xb360FriendContextView    => Xb360FriendContextMenuOpen && Xb360FriendContextIndex == 0;
@@ -318,6 +321,7 @@ public partial class QuickMenuViewModel : ViewModelBase
         OnPropertyChanged(nameof(Xb360CursorRecent));
         OnPropertyChanged(nameof(Xb360CursorDownloads));
         OnPropertyChanged(nameof(Xb360CursorExit));
+        OnPropertyChanged(nameof(Xb360CursorTools));
     }
 
     private void NotifyXb360BladeProps()
@@ -347,6 +351,7 @@ public partial class QuickMenuViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsAchievementsPage));
         UpdateMenuHeader(value);
         Ps6ListFocused = false;
+        Xb360ToolsSubMode = false;
         RebuildHubActions();
 
         // XB360 uses Xb360CenterIndex/BladeId for navigation — do not sync ActivePage ↔ SelectedHubIndex.
@@ -390,6 +395,12 @@ public partial class QuickMenuViewModel : ViewModelBase
         if (ShowChatWindow)
         {
             CloseChatWindow();
+            return true;
+        }
+
+        if (IsXb360Theme && Xb360ToolsSubMode)
+        {
+            Xb360ToolsSubMode = false;
             return true;
         }
 
@@ -512,6 +523,12 @@ public partial class QuickMenuViewModel : ViewModelBase
     {
         if (!IsXb360Theme || Xb360BladeId != "main") return;
 
+        if (Xb360ToolsSubMode)
+        {
+            MoveHubItem(delta);
+            return;
+        }
+
         if (Xb360RecentSubMode)
         {
             Xb360RecentIndex = Math.Clamp(Xb360RecentIndex + delta, 0, Xb360RecentRows.Count - 1);
@@ -556,6 +573,13 @@ public partial class QuickMenuViewModel : ViewModelBase
     }
 
     /// <summary>Activates (A button) the current item in the friends sub-panel.</summary>
+    [RelayCommand]
+    private void OpenXb360Tools()
+    {
+        Xb360CenterIndex = Array.IndexOf(Xb360CenterItemKeys, "tools");
+        ActivateSelectedHub();
+    }
+
     public void ActivateXb360FriendItem()
     {
         if (!Xb360FriendsSubMode) return;
@@ -679,6 +703,12 @@ public partial class QuickMenuViewModel : ViewModelBase
                 return;
         }
 
+        if (Xb360ToolsSubMode)
+        {
+            ActivateHubAction();
+            return;
+        }
+
         if (Xb360RecentSubMode)
         {
             ActivateXb360RecentRow();
@@ -725,6 +755,13 @@ public partial class QuickMenuViewModel : ViewModelBase
                 break;
             case "downloads":
                 OpenDownloadsPageCommand.Execute(null);
+                break;
+            case "tools":
+                if (HubActions.Any(a => a.IsActionable))
+                {
+                    HubActionIndex = Array.FindIndex(HubActions.ToArray(), a => a.IsActionable);
+                    Xb360ToolsSubMode = true;
+                }
                 break;
             case "exit":
                 PowerSignOutCommand.Execute(null);

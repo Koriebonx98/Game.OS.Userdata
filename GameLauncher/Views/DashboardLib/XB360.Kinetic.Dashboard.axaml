@@ -53,7 +53,7 @@
         </Style>
     </UserControl.Styles>
 
-    <Border>
+    <Border Height="{Binding $parent[ScrollViewer].Bounds.Height}" ClipToBounds="True">
         <Border.Background>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                 <GradientStop Color="#5c5c5c" Offset="0"/>
