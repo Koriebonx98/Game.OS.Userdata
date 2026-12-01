@@ -126,7 +126,7 @@
                 <!-- Recent games row: hero + cards + library end card -->
                 <ScrollViewer Grid.Row="2"
                               Name="GamesScroller"
-                              HorizontalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Hidden"
                               VerticalScrollBarVisibility="Disabled"
                               AllowAutoHide="True"
                               Margin="0,14,0,0">
@@ -275,11 +275,11 @@
                     <ScrollViewer Grid.Row="1" Name="ShelfScroller"
                                   IsVisible="{Binding Options.ShowShelf}"
                                   HorizontalScrollBarVisibility="Hidden"
-                                  VerticalScrollBarVisibility="Auto">
+                                  VerticalScrollBarVisibility="Hidden">
                         <StackPanel Margin="0,14,0,0">
                             <TextBlock Text="{Binding SteamShelfTitle}" Classes="steam-shelf-title"
                                        Margin="54,0,54,10"/>
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                            <ScrollViewer HorizontalScrollBarVisibility="Hidden"
                                           VerticalScrollBarVisibility="Disabled"
                                           AllowAutoHide="True">
                                 <ItemsControl ItemsSource="{Binding SteamShelfTiles}" Margin="54,8,54,20">

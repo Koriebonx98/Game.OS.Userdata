@@ -3,7 +3,7 @@
 //! `GAMEOS_SESSION_CONTROL`, and reads `state.json` the session writes back.
 //!
 //! Commands (one per line, players counted from 1): `layout <name>`, `drop <n>`,
-//! `rejoin <n>`, `focus <n>`, `zoom`.
+//! `rejoin <n>`, `focus <n>`, `zoom`, `block` (renewed while the Quick Guide is open) and `unblock`.
 
 use peerparty_protocol::session::LayoutPreset;
 use std::path::PathBuf;
@@ -20,6 +20,8 @@ pub enum Cmd {
     Rejoin(usize),
     Focus(usize),
     Zoom,
+    /// Game OS's Quick Guide is open (a lease: it must be renewed) or closed.
+    Guide(bool),
 }
 
 pub struct Control {
@@ -52,6 +54,8 @@ pub fn parse(text: &str) -> Vec<Cmd> {
                 "rejoin" => seat(words.next()).map(Cmd::Rejoin),
                 "focus" => seat(words.next()).map(Cmd::Focus),
                 "zoom" => Some(Cmd::Zoom),
+                "block" => Some(Cmd::Guide(true)),
+                "unblock" => Some(Cmd::Guide(false)),
                 _ => None,
             }
         })

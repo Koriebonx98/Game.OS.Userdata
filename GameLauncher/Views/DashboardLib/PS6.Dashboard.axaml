@@ -233,7 +233,7 @@
                                TextTrimming="CharacterEllipsis"/>
                     <ProgressBar Grid.Row="1" Minimum="0" Maximum="100" Value="{Binding FocusedCardAchPercent}" Height="6"
                                  Foreground="#9BE7FF" Background="#26305F" Margin="0,8,0,10"/>
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Hidden">
                         <ItemsControl ItemsSource="{Binding FocusedCardAllAchievements}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:Achievement">

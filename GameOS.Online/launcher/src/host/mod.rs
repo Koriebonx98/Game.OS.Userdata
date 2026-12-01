@@ -441,6 +441,8 @@ struct SessionHost {
     /// Keyboard and mouse are kept from reaching the games (controllers only); overlay
     /// and session hotkeys still work.
     kbm_off: bool,
+    /// Until when the Quick Guide has the controllers (a lease its launcher renews).
+    guide_until: Option<Instant>,
     /// The mouse went to another player (`set_focus`): the pointer goes into its pane
     /// once no overlay is open (`update_pointer`).
     pointer_to_focus: bool,
@@ -637,6 +639,7 @@ impl SessionHost {
             panics: 0,
             inputs: Vec::new(),
             kbm_off: false,
+            guide_until: None,
             pointer_to_focus: false,
             kbm_player: Vec::new(),
             kbm_seen: KbmSeen::default(),
@@ -1827,7 +1830,8 @@ impl SessionHost {
             self.release_pads(i);
         }
         self.frame_toasts();
-        let open: Vec<bool> = self.panes.iter().map(|p| p.visible || self.layout_studio.active).collect();
+        let guide = self.guide_until.is_some_and(|t| t > Instant::now());
+        let open: Vec<bool> = self.panes.iter().map(|p| p.visible || self.layout_studio.active || guide).collect();
         let pads_held: Vec<bool> = self.panes.iter().map(|p| !p.visible && p.nav.pads_held.is_some()).collect();
         // The keyboard and mouse are the focused player's only while the session is in
         // front, Layout Studio is closed, and keyboard/mouse input to games is enabled.
@@ -1886,6 +1890,9 @@ impl SessionHost {
                         c.set_layout(l);
                         self.panes_stale = true;
                     }
+                }
+                control::Cmd::Guide(on) => {
+                    self.guide_until = on.then(|| Instant::now() + Duration::from_secs(6));
                 }
                 control::Cmd::Zoom => {
                     if let Some(c) = self.compositor.as_mut() {

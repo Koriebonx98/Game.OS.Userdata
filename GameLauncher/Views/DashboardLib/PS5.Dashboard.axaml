@@ -18,7 +18,7 @@
 
             <!-- Horizontal card row -->
             <ScrollViewer Grid.Row="1"
-                          HorizontalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Hidden"
                           VerticalScrollBarVisibility="Disabled"
                           Padding="20,0">
                 <StackPanel Orientation="Horizontal">
@@ -84,7 +84,7 @@
             </ScrollViewer>
 
             <!-- Content under the strip: store brief / trophies of the highlighted game, then a shelf of play cards -->
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
             <!-- Store brief (Store tile highlighted) -->
             <StackPanel Margin="40,14,40,0" Spacing="6" IsVisible="{Binding IsStoreFocused}">
@@ -136,7 +136,7 @@
             <!-- Shelf: recommended games (Store tile) or games related to the highlighted game -->
             <StackPanel Margin="28,16,0,8" Spacing="8" IsVisible="{Binding HasPs5Shelf}">
                 <TextBlock Text="{Binding Ps5ShelfTitle}" Foreground="#ECECEC" FontSize="15" FontWeight="SemiBold" Margin="8,0,0,0"/>
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{Binding Ps5Shelf}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

@@ -37,9 +37,9 @@
             <Setter Property="Foreground" Value="#FFFFFF"/>
         </Style>
         <Style Selector="Button.ps6-guide-action">
-            <Setter Property="Padding" Value="14,12"/>
-            <Setter Property="Margin" Value="6,4"/>
-            <Setter Property="Width" Value="236"/>
+            <Setter Property="Padding" Value="18,14"/>
+            <Setter Property="Margin" Value="6,3"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Foreground" Value="#F4F3FF"/>
         </Style>
@@ -96,11 +96,11 @@
                            HorizontalAlignment="Center" Margin="0,0,0,10"/>
                 <TextBlock Text="{Binding InviteStatusMessage}" IsVisible="{Binding IsFriendsPage}"
                            Foreground="#C5C2E8" FontSize="12" TextWrapping="Wrap" HorizontalAlignment="Center"/>
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                              MaxWidth="1100" HorizontalAlignment="Center">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden"
+                              MaxHeight="330" Width="480" HorizontalAlignment="Center">
                     <ItemsControl ItemsSource="{Binding HubActions}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><StackPanel Orientation="Vertical" Spacing="2"/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:QuickMenuHubActionVm">
@@ -112,7 +112,7 @@
                                         <TextBlock Text="{Binding Glyph}" FontSize="24" Foreground="#9BE7FF"
                                                    VerticalAlignment="Center" Margin="0,0,12,0"/>
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14"
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16"
                                                        TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding Subtitle}" Foreground="#C5C2E8"
                                                        FontSize="11" TextTrimming="CharacterEllipsis"

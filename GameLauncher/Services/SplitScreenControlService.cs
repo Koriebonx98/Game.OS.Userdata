@@ -44,6 +44,18 @@ namespace GameLauncher.Services
         public static void Rejoin(int player) => Send("rejoin " + player);
         public static void Zoom() => Send("zoom");
 
+        private static System.Threading.Timer? _guideLease;
+
+        /// <summary>While the Quick Guide is open the game's controllers read at rest; the lease is renewed until it closes.</summary>
+        public static void GuideOpen(bool open)
+        {
+            _guideLease?.Dispose();
+            _guideLease = null;
+            if (!open) { Send("unblock"); return; }
+            Send("block");
+            _guideLease = new System.Threading.Timer(_ => Send("block"), null, 2000, 2000);
+        }
+
         /// <summary>The session's state, or null when no split-screen session is running (the file is stale after 10 s).</summary>
         public static SplitState? ReadState()
         {

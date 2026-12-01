@@ -98,7 +98,7 @@
 
                         <!-- Recent games horizontal scroll -->
                         <TextBlock Text="Recently Played" Classes="xb360-strip-header" Margin="0,8,0,0"/>
-                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding LocalLibraryGames}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
@@ -245,7 +245,7 @@
                 <Grid ColumnDefinitions="*,340" Margin="32,20,32,20" IsVisible="{Binding IsXb360GamesBlade}">
                     <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Text="Games Library" Classes="xb360-strip-header"/>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="540">
+                        <ScrollViewer VerticalScrollBarVisibility="Hidden" MaxHeight="540">
                             <ItemsControl ItemsSource="{Binding LocalLibraryGames}"
                                           IsVisible="{Binding HasLocalLibraryGames}">
                                 <ItemsControl.ItemTemplate>
