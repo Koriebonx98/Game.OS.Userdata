@@ -681,7 +681,7 @@ namespace GameLauncher
         {
             if (invite.InviteId.StartsWith("msg-", StringComparison.Ordinal))
             {
-                await SendMessageAsync(invite.From, InviteMessageService.EncodeResponse(invite.InviteId, response), ct);
+                await SendMessageAsync(invite.From, InviteMessageService.EncodeResponse(invite.InviteId, response, invite.AcceptEndpoint), ct);
                 return;
             }
             if (_backend != null)
@@ -696,6 +696,10 @@ namespace GameLauncher
             watch.ConnectionType = "Watch Party";
             return await SendMessageInviteAsync(toUsername, watch, ct);
         }
+
+        /// <summary>Response to a message invite plus the guest's peer-to-peer endpoint (when they accepted a virtual LAN invite).</summary>
+        public async Task<(string? Response, string? Endpoint)> GetInviteAcceptanceAsync(string toUsername, string inviteId, CancellationToken ct = default) =>
+            InviteMessageService.Detail(await GetRawMessagesAsync(toUsername, ct), toUsername, inviteId);
 
         public async Task<string?> GetInviteStatusAsync(string toUsername, string inviteId, CancellationToken ct = default)
         {

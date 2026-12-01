@@ -775,10 +775,18 @@ public partial class GameDetailViewModel : ViewModelBase
         });
     }
 
+    /// <summary>Downloads the shared connection recipe for this game's mod client so Play can use it.</summary>
+    private void PrefetchCommunityFix()
+    {
+        string game = Title, exe = Services.GameSettingsService.Load(Title).ModClient?.ClientExe ?? "";
+        if (exe.Length > 0) _ = Services.GameFixService.PrefetchAsync(game, exe);
+    }
+
     private void RefreshCompatVotes()
     {
         ShowCompatVotes = !IsPcPlatformName(Platform);
         LoadRemoteCompatVotes();
+        PrefetchCommunityFix();
         var votes = new Dictionary<string, string>(_remoteCompatVotes, StringComparer.OrdinalIgnoreCase);
         foreach (var kv in Services.GameReviewService.LoadCompatVotes(Platform, Title)) votes[kv.Key] = kv.Value;
         CompatGreen = votes.Values.Count(v => v == "green");
@@ -2426,6 +2434,7 @@ public partial class GameDetailViewModel : ViewModelBase
             },
         };
         GameSettingsService.Save(settings);
+        PrefetchCommunityFix();
         SettingsStatus = "✓  Settings saved.";
     }
 
@@ -3179,6 +3188,8 @@ public partial class GameDetailViewModel : ViewModelBase
                     string emulatorFileName = Path.GetFileName(emuSettings.EmulatorPath) ?? "";
                     bool isSwitchRyujinx = IsSwitch
                         && emulatorFileName.StartsWith("ryujinx", StringComparison.OrdinalIgnoreCase);
+                    if (isSwitchRyujinx && Lfg?.VirtualLanInterfaceId is { } lanId)
+                        EmulatorLanService.TrySetRyujinxLanInterface(emuSettings.EmulatorPath, lanId);
                     bool readSwitchLog = isSwitchRyujinx && AppSettingsService.Load().ReadSwitchLog;
 
                     if (isSwitchRyujinx)
@@ -3260,8 +3271,16 @@ public partial class GameDetailViewModel : ViewModelBase
             string roomAddr = Lfg?.JoinedEndpoint ?? "", roomGame = Lfg?.JoinedGame ?? "", roomPlat = Lfg?.JoinedPlatform ?? "";
             if (roomAddr.Length == 0 && mc.AutoStartServer && !string.IsNullOrWhiteSpace(mc.ServerFile) && GameServerService.IsReady(Title))
             { roomAddr = ServerAddress(); roomGame = Title; roomPlat = Platform; }
-            if (roomAddr.Length > 0) roomAddr = RoomConnectionService.WithPort(roomAddr, mc.ServerPort);
-            string connectArg = RoomConnectionService.ConnectArgument(mc.ConnectArgTemplate, mc.ServerIp,
+            // A blank connection falls back to the community-reported recipe for this game + client exe.
+            string connectTemplate = mc.ConnectArgTemplate;
+            int connectPort = mc.ServerPort;
+            if (string.IsNullOrWhiteSpace(connectTemplate) && GameFixService.Cached(Title, mc.ClientExe) is { } communityFix)
+            {
+                connectTemplate = communityFix.Template;
+                if (connectPort <= 0) connectPort = communityFix.Port;
+            }
+            if (roomAddr.Length > 0) roomAddr = RoomConnectionService.WithPort(roomAddr, connectPort);
+            string connectArg = RoomConnectionService.ConnectArgument(connectTemplate, mc.ServerIp,
                 roomAddr, roomGame, roomPlat, Title, Platform, mc.ClientExe);
 
             System.Diagnostics.Process? modProc = null;
@@ -4586,6 +4605,57 @@ public partial class GameDetailViewModel : ViewModelBase
         RefreshInstalledMods();
         IsModBrowserOpen = true;
     }
+    // ── Report a problem (wrong name / picture / multiplayer connection) ───────
+    public string[] ReportKinds { get; } = { "Multiplayer connection fix", "Wrong name", "Wrong picture" };
+    [NotifyPropertyChangedFor(nameof(IsReportConnection), nameof(IsReportNeedsSuggestion), nameof(ReportSuggestionHint))]
+    [ObservableProperty] private string _reportKind = "Multiplayer connection fix";
+    [ObservableProperty] private bool   _isReportOpen;
+    [ObservableProperty] private bool   _isReportBusy;
+    [ObservableProperty] private string _reportSuggestion = "";
+    [ObservableProperty] private string _reportExe = "";
+    [ObservableProperty] private string _reportTemplate = "";
+    [ObservableProperty] private string _reportPort = "";
+    [ObservableProperty] private string _reportStatus = "";
+    public bool IsReportConnection => ReportKind == "Multiplayer connection fix";
+    public bool IsReportNeedsSuggestion => !IsReportConnection;
+    public string ReportSuggestionHint => ReportKind == "Wrong name" ? "Correct game name" : "Link to the correct picture (blank = let Game OS find one)";
+
+    [RelayCommand]
+    private void MenuOpenReport()
+    {
+        IsActionMenuOpen = false;
+        var mc = Services.GameSettingsService.Load(Title).ModClient;
+        ReportExe = System.IO.Path.GetFileName(mc?.ClientExe ?? "");
+        ReportTemplate = mc?.ConnectArgTemplate ?? "";
+        ReportPort = mc is { ServerPort: > 0 } ? mc.ServerPort.ToString() : "";
+        ReportSuggestion = "";
+        ReportStatus = "";
+        IsReportOpen = true;
+    }
+
+    [RelayCommand] private void CloseReport() => IsReportOpen = false;
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task SubmitReport()
+    {
+        var kind = ReportKind == "Wrong name" ? "name" : ReportKind == "Wrong picture" ? "picture" : "connection";
+        try
+        {
+            IsReportBusy = true;
+            await Services.GameFixService.SubmitAsync(new Services.GameFixReport
+            {
+                Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "",
+                Suggestion = ReportSuggestion.Trim(), Exe = ReportExe.Trim(), ClientType = "mod client",
+                Template = ReportTemplate.Trim(), Port = int.TryParse(ReportPort.Trim(), out var p) && p is > 0 and <= 65535 ? p : 0,
+            });
+            ReportStatus = kind == "connection"
+                ? "✓ Thanks! Everyone with this game and client now gets this connection."
+                : "✓ Thanks! Your report was added to the fix queue.";
+        }
+        catch (Exception ex) { ReportStatus = "Could not send: " + ex.Message; }
+        IsReportBusy = false;
+    }
+
     // ── Groups / LFG (shared swarm) ────────────────────────────────────────────
     /// <summary>Set by the shell once the user is signed in.</summary>
     public LfgService? Lfg { get; set; }
@@ -4598,6 +4668,8 @@ public partial class GameDetailViewModel : ViewModelBase
     public string[] LfgModeLabels { get; } = LfgMode.All.Select(LfgMode.Label).ToArray();
     [NotifyPropertyChangedFor(nameof(SelectedLfgMode), nameof(ShowLfgHostAddress))]
     [ObservableProperty] private string _selectedLfgModeLabel = LfgMode.Label(LfgMode.Auto);
+    public int[] LfgRoomSizes { get; } = { 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64 };
+    [ObservableProperty] private int _selectedLfgRoomSize = 8;
     public string SelectedLfgMode => LfgMode.FromLabel(SelectedLfgModeLabel);
     public bool ShowLfgHostAddress => IsLfgNotHosting && SelectedLfgMode is LfgMode.Auto or LfgMode.HostIp;
     public bool IsLfgHosting => Lfg?.IsHosting == true;
@@ -4648,7 +4720,7 @@ public partial class GameDetailViewModel : ViewModelBase
         try
         {
             IsLfgBusy = true;
-            await Lfg.HostAsync(Title, Platform, group, hostAddress: LfgHostAddress, mode: SelectedLfgMode);
+            await Lfg.HostAsync(Title, Platform, group, SelectedLfgRoomSize, hostAddress: LfgHostAddress, mode: SelectedLfgMode);
             LfgStatus = (group ? "✓ Group is live." : "✓ Looking for players…") + " " + Lfg.ConnectionInfo + ".";
         }
         catch (Exception ex) { LfgStatus = "Could not start: " + ex.Message; }

@@ -202,6 +202,13 @@ namespace GameLauncher.Models
         // Direct watch parties: the viewer opens http://{room address}:{StreamPort}/?pin={StreamPin} over the shared virtual LAN.
         [JsonPropertyName("streamPort")] public int?    StreamPort { get; set; }
         [JsonPropertyName("streamPin")]  public string? StreamPin  { get; set; }
+        // Peer-to-peer virtual LAN rooms (no backend): the invite carries everything the guest needs to connect.
+        [JsonPropertyName("lanSubnet")] public int?    LanSubnet { get; set; }
+        [JsonPropertyName("lanVip")]    public int?    LanVip    { get; set; }
+        [JsonPropertyName("lanHostEp")] public string? LanHostEp { get; set; }
+        /// <summary>Set locally while accepting a peer-to-peer invite; sent back to the host in the accept response.</summary>
+        [JsonIgnore] public string? AcceptEndpoint { get; set; }
+        [JsonIgnore] public bool IsP2pLan => LanSubnet != null && LanVip != null && !string.IsNullOrWhiteSpace(LanHostEp);
         [JsonIgnore] public bool IsWatchParty => string.Equals(Kind, "watch", StringComparison.OrdinalIgnoreCase);
         [JsonIgnore] public bool IsOnlineGameInvite => !string.IsNullOrWhiteSpace(Game) && !string.IsNullOrWhiteSpace(RoomId);
         [JsonIgnore] public string Glyph => IsWatchParty ? "📺" : "🎮";
@@ -716,6 +723,11 @@ namespace GameLauncher.Models
         /// Switch game session and displays any relevant output in the launcher.
         /// </summary>
         [JsonPropertyName("readSwitchLog")] public bool ReadSwitchLog { get; set; } = false;
+
+        /// <summary>How App Store apps install: "release" (latest GitHub release) or "source" (clone + build).</summary>
+        [JsonPropertyName("appInstallMode")] public string AppInstallMode { get; set; } = "release";
+        /// <summary>Keep the cloned source after a source build so the app can be rebuilt offline.</summary>
+        [JsonPropertyName("keepAppSource")] public bool KeepAppSource { get; set; } = true;
 
         /// <summary>
         /// When <see langword="true"/>, all debug output, trace messages, and unhandled

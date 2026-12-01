@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Process user fix reports (run from a Games.Database checkout).
+
+Queue/Fixes/{hash}.json items come from the launcher's "Report a problem" menu:
+  picture    -> validate the suggested image (or, when none was given, scrape one: Steam cover,
+                then the Wikipedia article image) and set it when the game has no image
+                or the report asks for a replacement
+  name       -> add the suggested title to AlternateNames (a rename needs "Approved": true,
+                which an admin sets by editing the queue file)
+  connection -> store {Exe, Template, Port} in the game's ConnectionFixes (template is re-validated)
+Reports for unknown games are kept for a few runs, then dropped. Network errors never count.
+"""
+import glob
+import json
+import os
+import re
+import sys
+import urllib.parse
+import urllib.request
+
+UA = 'GameOS-Fix-Queue/1.0 (https://github.com/Koriebonx98/Game.OS.Userdata)'
+MAX_ATTEMPTS = 6
+TEMPLATE_RE = re.compile(r'^[A-Za-z0-9 _\-+=.:/{}$]{1,120}$')
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+
+
+def norm(t):
+    return re.sub(r'[^a-z0-9]+', '', (t or '').lower())
+
+
+def http(url, method='GET', limit=None):
+    req = urllib.request.Request(url, method=method, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        body = resp.read(limit) if limit else resp.read()
+        return resp.headers.get('Content-Type', ''), body
+
+
+def is_image(url):
+    if not url.startswith('https://'):
+        return False
+    try:
+        ctype, body = http(url, limit=MAX_IMAGE_BYTES)
+    except Exception:
+        return False
+    return ctype.lower().startswith('image/') and len(body) > 1024
+
+
+def scrape_image(entry, title):
+    appid = entry.get('appid')
+    if appid:
+        url = f'https://cdn.akamai.steamstatic.com/steam/apps/{int(appid)}/library_600x900.jpg'
+        if is_image(url):
+            return url
+    q = urllib.parse.quote(title + ' video game')
+    _, raw = http('https://en.wikipedia.org/w/api.php?action=query&format=json&generator=search'
+                  f'&gsrsearch={q}&gsrlimit=3&prop=pageimages&piprop=original')
+    for pg in ((json.loads(raw).get('query') or {}).get('pages') or {}).values():
+        src = (pg.get('original') or {}).get('source', '')
+        if norm(re.sub(r'\s*\(.*?\)\s*$', '', pg.get('title', ''))) == norm(title) and is_image(src):
+            return src
+    return None
+
+
+def load_platform(platform):
+    path = f'{platform}.Games.json'
+    if not os.path.isfile(path):
+        return None, None, None
+    with open(path, encoding='utf-8') as fh:
+        text = fh.read()
+    data = json.loads(text)
+    arr = data if isinstance(data, list) else data.get('Games') or data.get('games')
+    return path, data, arr
+
+
+def title_of(e):
+    return (e.get('Title') or e.get('title') or e.get('Name') or '').strip()
+
+
+def find(arr, game):
+    want = norm(game)
+    for e in arr:
+        if isinstance(e, dict) and (norm(title_of(e)) == want
+                                    or want in {norm(a) for a in e.get('AlternateNames') or []}):
+            return e
+    return None
+
+
+def apply(entry, item):
+    kind = item.get('Kind')
+    sug = (item.get('Suggestion') or '').strip()
+    if kind == 'picture':
+        if sug and not is_image(sug):
+            return False, 'suggested picture is not a reachable https image'
+        url = sug or scrape_image(entry, title_of(entry))
+        if not url:
+            return None, 'no picture found yet'
+        entry['image'] = url
+        return True, 'picture set'
+    if kind == 'name':
+        if not sug or len(sug) > 120:
+            return False, 'bad name'
+        if item.get('Approved') is True:
+            alts = entry.setdefault('AlternateNames', [])
+            old = title_of(entry)
+            if old and old not in alts:
+                alts.append(old)
+            entry['Title'] = sug
+        else:
+            alts = entry.setdefault('AlternateNames', [])
+            if sug not in alts:
+                alts.append(sug)
+        return True, 'name recorded'
+    if kind == 'connection':
+        tpl = (item.get('Template') or '').strip()
+        exe = re.sub(r'\.exe$', '', os.path.basename((item.get('Exe') or '').replace('\\', '/')), flags=re.I).lower()
+        if not exe or not TEMPLATE_RE.match(tpl) or not ('{IP}' in tpl.upper() or '$IP' in tpl.upper()):
+            return False, 'unsafe connection template'
+        fixes = [f for f in entry.setdefault('ConnectionFixes', []) if f.get('Exe') != exe]
+        fixes.append({'Exe': exe, 'Type': (item.get('ClientType') or '')[:40], 'Template': tpl,
+                      'Port': int(item.get('Port') or 0)})
+        entry['ConnectionFixes'] = fixes
+        return True, 'connection stored'
+    return False, 'unknown kind'
+
+
+def main():
+    files = sorted(glob.glob('Queue/Fixes/*.json'))
+    print(f'📥 {len(files)} fix report(s).')
+    remove, dirty, applied = [], {}, 0
+    for f in files:
+        try:
+            with open(f, encoding='utf-8') as fh:
+                item = json.load(fh)
+            platform = (item.get('Platform') or 'PC').strip()
+            if not re.fullmatch(r'[A-Za-z0-9._ -]+', platform) or not (item.get('Game') or '').strip():
+                raise ValueError('invalid report')
+            path, data, arr = load_platform(platform)
+            entry = find(arr, item['Game']) if arr is not None else None
+            if entry is None:
+                item['Attempts'] = int(item.get('Attempts') or 0) + 1
+                if item['Attempts'] >= MAX_ATTEMPTS:
+                    remove.append(f)
+                else:
+                    with open(f, 'w', encoding='utf-8') as fh:
+                        json.dump(item, fh, ensure_ascii=False)
+                continue
+            ok, why = apply(entry, item)
+            print(f'{"✅" if ok else "⏳" if ok is None else "🗑️ "} {item["Game"]} ({item.get("Kind")}): {why}')
+            if ok:
+                dirty[path] = (data, arr)
+                applied += 1
+            if ok is not None:
+                remove.append(f)
+        except Exception as e:
+            print(f'⚠️  {f}: {e}')
+            if not isinstance(e, OSError):
+                remove.append(f)
+    for path, (data, _) in dirty.items():
+        with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump(data, fh, separators=(',', ':'), ensure_ascii=False)
+    for f in remove:
+        os.remove(f)
+    os.makedirs('Queue/Fixes', exist_ok=True)
+    open('Queue/Fixes/.gitkeep', 'a').close()
+    print(f'📊 {applied} fix(es) applied')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

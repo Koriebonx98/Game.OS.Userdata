@@ -81,6 +81,8 @@ public partial class SettingsViewModel : ViewModelBase
     public System.Action<System.Action<string>>? BrowseFolderRequested { get; set; }
     /// <summary>Read the Ryujinx log after each Switch game session.</summary>
     [ObservableProperty] private bool _readSwitchLog = false;
+    [ObservableProperty] private bool _appInstallFromSource = false;
+    [ObservableProperty] private bool _keepAppSource = true;
     /// <summary>Write all debug output and exceptions to Dev.log next to the exe.</summary>
     [ObservableProperty] private bool _devLogs = false;
 
@@ -1061,6 +1063,8 @@ public partial class SettingsViewModel : ViewModelBase
         MediaLocation          = appSettings.MediaLocation;
         GameSavesLocationsText = string.Join("\n", appSettings.GameSavesLocations ?? new());
         ReadSwitchLog          = appSettings.ReadSwitchLog;
+        AppInstallFromSource   = appSettings.AppInstallMode == "source";
+        KeepAppSource          = appSettings.KeepAppSource;
         DevLogs                = appSettings.DevLogs;
         _syncingShell          = true;
         ShellReplace           = ShellReplacementService.IsEnabled();
@@ -1329,6 +1333,8 @@ public partial class SettingsViewModel : ViewModelBase
             GameSavesLocations    = GameSavesLocationsText.Split(new[] { '\n', '\r' }, System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries).ToList(),
             HasCompletedFirstRunSetup = true,
             ReadSwitchLog         = ReadSwitchLog,
+            AppInstallMode        = AppInstallFromSource ? "source" : "release",
+            KeepAppSource         = KeepAppSource,
             DevLogs               = DevLogs,
             MinimizeOnGameLaunch  = MinimizeOnGameLaunch,
             TrackFolderProcesses  = TrackFolderProcesses,

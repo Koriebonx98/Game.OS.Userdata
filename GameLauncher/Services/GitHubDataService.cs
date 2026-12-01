@@ -1336,7 +1336,7 @@ namespace GameLauncher.Services
             {
                 RoomId = id, Host = host, Game = game, Platform = platform,
                 Kind = kind == "group" ? "group" : "lfg", Endpoint = endpoint,
-                MaxPlayers = Math.Clamp(maxPlayers, 2, 16), Members = new() { host },
+                MaxPlayers = Math.Clamp(maxPlayers, 2, 64), Members = new() { host },
                 LastSeen = DateTimeOffset.UtcNow.ToString("o"),
             });
             await WriteFileAsync(LfgRoomsKey, rooms, $"LFG room by {host}", sha, ct);

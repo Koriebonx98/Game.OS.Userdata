@@ -15,6 +15,7 @@ namespace GameLauncher.Services
             public GameInvite? Invite { get; set; }
             public string? InviteId { get; set; }
             public string? Response { get; set; }
+            public string? Endpoint { get; set; }
         }
 
         public static bool IsInviteMessage(string? text) =>
@@ -23,8 +24,8 @@ namespace GameLauncher.Services
         public static string EncodeInvite(GameInvite invite) =>
             Marker + JsonSerializer.Serialize(new Envelope { Invite = invite });
 
-        public static string EncodeResponse(string id, string response) =>
-            Marker + JsonSerializer.Serialize(new Envelope { InviteId = id, Response = response });
+        public static string EncodeResponse(string id, string response, string? endpoint = null) =>
+            Marker + JsonSerializer.Serialize(new Envelope { InviteId = id, Response = response, Endpoint = endpoint });
 
         private static Envelope? Parse(string? text)
         {
@@ -55,9 +56,15 @@ namespace GameLauncher.Services
             return pending;
         }
 
-        public static string? Response(IEnumerable<Message> messages, string friend, string id) =>
-            messages.Where(m => string.Equals(m.From, friend, StringComparison.OrdinalIgnoreCase))
+        public static string? Response(IEnumerable<Message> messages, string friend, string id) => Detail(messages, friend, id).Response;
+
+        /// <summary>The friend's response to an invite plus the peer-to-peer endpoint they attached when accepting.</summary>
+        public static (string? Response, string? Endpoint) Detail(IEnumerable<Message> messages, string friend, string id)
+        {
+            var e = messages.Where(m => string.Equals(m.From, friend, StringComparison.OrdinalIgnoreCase))
                 .Select(m => Parse(m.Text))
-                .LastOrDefault(e => e?.InviteId == id && e.Response is "accepted" or "declined")?.Response;
+                .LastOrDefault(e => e?.InviteId == id && e.Response is "accepted" or "declined");
+            return (e?.Response, e?.Endpoint);
+        }
     }
 }
