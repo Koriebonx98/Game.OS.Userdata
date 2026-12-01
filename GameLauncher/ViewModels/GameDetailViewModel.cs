@@ -3412,6 +3412,7 @@ public partial class GameDetailViewModel : ViewModelBase
             }
 
             System.Diagnostics.Process? gameProc = null;
+            var keptProfiles = new List<(string User, int Player)>();
             try
             {
                 var baselinePids = CaptureProcessSnapshot();
@@ -3434,11 +3435,27 @@ public partial class GameDetailViewModel : ViewModelBase
                     psi.Arguments = PeerPartyService.BuildArguments(saved, exePath, exeArgs, StoreAccountsService.CurrentUser);
                     psi.UseShellExecute = false;
                     foreach (var kv in PeerPartyService.BuildEnvironment(saved)) psi.Environment[kv.Key] = kv.Value;
+                    var kept = new List<(string User, int Player)>();
+                    if (saved.SplitScreen.Enabled)
+                        for (int p = 2; p <= Math.Clamp(saved.SplitScreen.Players, 2, 4); p++)
+                        {
+                            string u = p - 2 < saved.SplitScreen.Profiles.Count ? saved.SplitScreen.Profiles[p - 2] : "";
+                            if (string.IsNullOrWhiteSpace(u) || saved.SplitScreen.SharedSaves) continue;
+                            ProfileSavesService.Restore(u, exePath, p);
+                            kept.Add((u, p));
+                        }
+                    keptProfiles = kept;
                     psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";
                 }
                 else if (PeerPartyService.WantsWrap(saved))
                     SettingsStatus = LfgStatus = "Other services and split screen need the Windows build, so the game launched normally.";
                 gameProc = System.Diagnostics.Process.Start(psi);
+                if (gameProc != null && keptProfiles.Count > 0)
+                {
+                    var toKeep = keptProfiles; string keptExe = exePath;
+                    gameProc.EnableRaisingEvents = true;
+                    gameProc.Exited += (_, _) => { foreach (var (u, p) in toKeep) ProfileSavesService.Keep(u, keptExe, p); };
+                }
 
                 if (gameProc != null)
                 {
