@@ -1043,6 +1043,15 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- ── Online (ROM games: emulator virtual LAN) ── -->
+                        <Border Background="#21262d" CornerRadius="8" Padding="16,12"
+                                IsVisible="{Binding ShowRomOnlineSection}">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="🌐  Virtual LAN" FontSize="13" FontWeight="Bold" Foreground="#d29922"/>
+                                <TextBlock Text="{Binding RomOnlineText}" FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- ── Online (PC games only) ── -->
                         <Border Background="#21262d" CornerRadius="8" Padding="16,12"
                                 IsVisible="{Binding ShowOnlineSection}">

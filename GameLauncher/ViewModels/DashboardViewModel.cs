@@ -298,6 +298,7 @@ public partial class DashboardViewModel : ViewModelBase
                     CoverUrl        = cloudGame.CoverUrl,
                     CoverGradient   = cloudGame.CoverGradient ?? DefaultCloudCardGradient,
                     SourceCloudGame = cloudGame,
+                    IsInstalledLocal = false,
                 };
                 card.PlaytimeLabel = FormatMinutes(Math.Max(cloudGame.PlaytimeMinutes, minutes));
                 RecentLocalGames.Add(card);
@@ -319,6 +320,7 @@ public partial class DashboardViewModel : ViewModelBase
                 Platform        = platform,
                 CoverGradient   = DefaultCloudCardGradient,
                 SourceCloudGame = syntheticGame,
+                IsInstalledLocal = false,
             };
             activityCard.PlaytimeLabel = FormatMinutes(minutes);
             RecentLocalGames.Add(activityCard);

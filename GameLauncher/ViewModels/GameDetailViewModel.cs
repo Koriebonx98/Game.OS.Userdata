@@ -2129,13 +2129,25 @@ public partial class GameDetailViewModel : ViewModelBase
     public bool IsSettingsTabDuring => SettingsTab == 2;
     public bool IsSettingsTabAfter  => SettingsTab == 3;
     public bool ShowOnlineSection => SettingsTab == 4 && !IsRom;
+    public bool ShowRomOnlineSection => SettingsTab == 4 && IsRom;
+    public string RomOnlineText => EmulatorLanService.IsSupported(SelectedRomEmulatorPath())
+        ? "Online play uses the Game.OS virtual LAN. When you host or join a room for this game, the emulator's network adapter is set to the virtual LAN before it launches. No relay, no extra setup."
+        : "This emulator has no LAN adapter setting Game.OS can change yet (Ryujinx and Yuzu-family emulators are set automatically). Start or join a room, then pick the Game.OS virtual adapter in the emulator's network settings.";
+    private string SelectedRomEmulatorPath()
+    {
+        var saved = GameSettingsService.Load(Title);
+        var e = string.IsNullOrWhiteSpace(saved.PreferredEmulatorName)
+            ? EmulatorSettingsService.Load(Platform)
+            : EmulatorSettingsService.LoadByName(Platform, saved.PreferredEmulatorName);
+        return e.EmulatorPath ?? "";
+    }
     public string SettingsTabTitle => SettingsTab switch
     {
         0 => "Game · launch file, files and folders",
         1 => "Before launch · runs before the game starts",
         2 => "During launch · runs alongside the game",
         3 => "After launch · runs when the game exits",
-        _ => IsRom ? "Online · not available for ROM games" : "Online · servers, other services and split screen",
+        _ => IsRom ? "Online · virtual LAN for emulators" : "Online · servers, other services and split screen",
     };
     partial void OnSettingsTabChanged(int value)
     {
@@ -2144,6 +2156,8 @@ public partial class GameDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsSettingsTabDuring));
         OnPropertyChanged(nameof(IsSettingsTabAfter));
         OnPropertyChanged(nameof(ShowOnlineSection));
+        OnPropertyChanged(nameof(ShowRomOnlineSection));
+        OnPropertyChanged(nameof(RomOnlineText));
         OnPropertyChanged(nameof(SettingsTabTitle));
     }
     [RelayCommand]
@@ -3207,14 +3221,15 @@ public partial class GameDetailViewModel : ViewModelBase
                     string emulatorFileName = Path.GetFileName(emuSettings.EmulatorPath) ?? "";
                     bool isSwitchRyujinx = IsSwitch
                         && emulatorFileName.StartsWith("ryujinx", StringComparison.OrdinalIgnoreCase);
-                    if (isSwitchRyujinx && Lfg?.IsVirtualLanFor(Title, Platform) == true)
+                    if (Lfg?.IsVirtualLanFor(Title, Platform) == true && EmulatorLanService.IsSupported(emuSettings.EmulatorPath))
                     {
+                        // Point the emulator at the virtual LAN adapter before it starts
                         string? lanId = Lfg.VirtualLanInterfaceId;
                         string error = "The Game.OS virtual network adapter could not be found.";
-                        if (lanId == null || !EmulatorLanService.TrySetRyujinxLanInterface(emuSettings.EmulatorPath, lanId, out error))
+                        if (lanId == null || !EmulatorLanService.TryApplyVirtualLan(emuSettings.EmulatorPath, lanId, out error))
                         {
                             SettingsStatus = LfgStatus = error;
-                            NotificationService.ShowDeveloperNotification("Ryujinx LAN setup failed", error);
+                            NotificationService.ShowDeveloperNotification("Emulator LAN setup failed", error);
                             return;
                         }
                     }
