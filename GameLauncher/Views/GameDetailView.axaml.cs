@@ -92,6 +92,7 @@ public partial class GameDetailView : UserControl
         if (vm.CloseCaptureViewer()) { }
         else if (vm.IsReportOpen)        vm.CloseReportCommand.Execute(null);
         else if (vm.ShowSettings)        vm.CloseSettingsCommand.Execute(null);
+        else if (vm.ShowControllerPanel) vm.ToggleControllerPanelCommand.Execute(null);
         else if (vm.IsModBrowserOpen)    vm.CloseModBrowserCommand.Execute(null);
         else if (vm.IsActionMenuOpen)    vm.CloseActionMenuCommand.Execute(null);
         else if (vm.IsVlcPlayerOpen)     CloseVlcOverlay();

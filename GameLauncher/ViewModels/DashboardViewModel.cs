@@ -814,6 +814,9 @@ public partial class DashboardViewModel : ViewModelBase
     private IReadOnlyList<StoreGame> StoreCatalog() =>
         StoreCatalogProvider?.Invoke() ?? (IReadOnlyList<StoreGame>)GameCatalog.Store;
 
+    /// <summary>Rebuilds the recommended/related shelf once real games finish loading (no-op while the highlight is on it).</summary>
+    public void RefreshShelves() { if (!IsPs5ShelfActive) RefreshPs5Shelf(); if (SteamTab == 1) RebuildSteamShelf(); }
+
     private void RefreshPs5Shelf()
     {
         ExitPs5Shelf();

@@ -113,6 +113,12 @@ public partial class StoreViewModel : ViewModelBase, IDisposable
     // Shelf candidates gathered from every platform's database (not just the selected one),
     // like the website which keeps all platform games in memory.
     private readonly Dictionary<string, List<StoreGame>> _shelfPool = new();
+    // Every platform's real games (capped), so dashboard "related" shelves find sequels/series, not just recent titles.
+    private readonly Dictionary<string, List<StoreGame>> _fullPool = new();
+    private const int FullPoolPerPlatform = 30000;
+    private List<StoreGame> _feedUpdated = new();
+    /// <summary>Raised on the UI thread when more real games become available (dashboard refreshes its shelf).</summary>
+    public event Action? CatalogChanged;
     private CancellationTokenSource? _shelfCts;
 
     private static StoreGame ToStoreGame(DatabaseGame g, string platform) => new()
@@ -143,7 +149,9 @@ public partial class StoreViewModel : ViewModelBase, IDisposable
             try
             {
                 var db = await GameOsClient.FetchGamesDatabaseAsync(platform, cts.Token).ConfigureAwait(false);
-                var picked = db.Select(g => ToStoreGame(g, platform))
+                var all = db.Select(g => ToStoreGame(g, platform)).ToList();
+                var full = all.Where(g => !string.IsNullOrWhiteSpace(g.Title)).Take(FullPoolPerPlatform).ToList();
+                var picked = all
                     .Where(g => g.Categories != null || g.UpdatedAt is { } d && d > cutoff)
                     .Where(g => g.HasCategory("Updated") || g.HasCategory("Exclusive") || g.HasCategory("Coming Soon")
                                 || (g.UpdatedAt is { } u && u > cutoff))
@@ -152,7 +160,9 @@ public partial class StoreViewModel : ViewModelBase, IDisposable
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
                     _shelfPool[platform] = picked;
+                    _fullPool[platform] = full;
                     RebuildShelves();
+                    CatalogChanged?.Invoke();
                 });
             }
             catch { /* best-effort: skip platforms that fail to load */ }
@@ -180,9 +190,12 @@ public partial class StoreViewModel : ViewModelBase, IDisposable
         }
         var cutoff = DateTime.UtcNow.AddDays(-30);
         var pools = _shelfPool.OrderBy(k => k.Key).Select(k => k.Value).ToList();
-        Fill(UpdatedShelf, Mix(pools.Select(l => l
+        // Games the database feed flagged as updated come first, then dated/categorised ones; no duplicates.
+        var seenUpdated = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Fill(UpdatedShelf, _feedUpdated.Concat(Mix(pools.Select(l => l
             .Where(g => g.HasCategory("Updated") || (g.UpdatedAt is { } d && d > cutoff))
-            .OrderByDescending(g => g.UpdatedAt ?? DateTime.MinValue))));
+            .OrderByDescending(g => g.UpdatedAt ?? DateTime.MinValue))))
+            .Where(g => seenUpdated.Add($"{g.Platform}|{g.Title}")));
         Fill(ExclusivesShelf, Mix(pools.Select(l => l.Where(g => g.HasCategory("Exclusive")))));
         Fill(ComingSoonShelf, Mix(pools.Select(l => l.Where(g => g.HasCategory("Coming Soon")))));
         OnPropertyChanged(nameof(HasUpdatedShelf));
@@ -209,8 +222,15 @@ public partial class StoreViewModel : ViewModelBase, IDisposable
                     Description = $"Recently {NewSourceLabel(e.Source).ToLowerInvariant()}.",
                     StorePageUrl = e.SteamAppId is > 0 ? $"https://store.steampowered.com/app/{e.SteamAppId}" : null,
                 }).ToList();
+            var updatedFromFeed = entries
+                .Where(e => e.Source == "admin-edit" && !string.IsNullOrWhiteSpace(e.Title))
+                .Take(ShelfMax)
+                .Select(e => items.FirstOrDefault(i => i.Title == e.Title && i.Platform == e.Platform))
+                .Where(g => g != null).Select(g => g!).ToList();
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
+                _feedUpdated = updatedFromFeed;
+                RebuildShelves();
                 NewGames.Clear();
                 foreach (var g in items) NewGames.Add(g);
                 OnPropertyChanged(nameof(HasNewGames));
@@ -238,7 +258,7 @@ public partial class StoreViewModel : ViewModelBase, IDisposable
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var result = new List<StoreGame>();
-        foreach (var g in _allStoreBase.Concat(_shelfPool.Values.SelectMany(l => l)))
+        foreach (var g in _allStoreBase.Concat(_fullPool.Values.SelectMany(l => l)).Concat(_shelfPool.Values.SelectMany(l => l)))
             if (seen.Add($"{g.Platform}|{g.Title}")) result.Add(g);
         return result;
     }

@@ -1540,6 +1540,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         };
         StoreVm.OnOpenDetail          = OpenDetailFromStoreGame;
         DashboardVm.StoreCatalogProvider = () => StoreVm.CatalogForRecommendations();
+        StoreVm.CatalogChanged += () => DashboardVm.RefreshShelves();
         FriendsVm.OnViewFriendProfile = OpenFriendProfile;
         FriendsVm.OnInviteFriend = async (friendUsername, gameName, platform, connectionType) =>
         {
