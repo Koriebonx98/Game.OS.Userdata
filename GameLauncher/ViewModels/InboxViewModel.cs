@@ -37,7 +37,7 @@ public partial class InboxViewModel : ViewModelBase
     private string _username = "";
 
     public Action<string>? OnViewFriendProfile { get; set; }
-    public Action<GameInvite>? OnInviteAccepted { get; set; }
+    public Func<GameInvite, Task>? OnInviteAccepted { get; set; }
     public Func<GameInvite, Task>? BeforeInviteAccepted { get; set; }
 
     public void Load(GameOsClient client, string username)
@@ -169,7 +169,7 @@ public partial class InboxViewModel : ViewModelBase
         PendingInvites.Remove(invite);
         OnPropertyChanged(nameof(HasPendingInvites));
         OnPropertyChanged(nameof(HasEmptyInbox));
-        try { OnInviteAccepted?.Invoke(invite); }
+        try { if (OnInviteAccepted != null) await OnInviteAccepted(invite); }
         catch (Exception ex) { ErrorMessage = "Invite accepted, but it could not be opened: " + ex.Message; }
     }
 

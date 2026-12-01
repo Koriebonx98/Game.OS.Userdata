@@ -13,6 +13,7 @@ namespace GameLauncher.Services
     public static class GameServerService
     {
         private static readonly ConcurrentDictionary<string, Process> Running = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<string, string> ServerAddresses = new(StringComparer.OrdinalIgnoreCase);
 
         public static bool IsRunning(string game) => Running.TryGetValue(game, out var p) && !p.HasExited;
 
@@ -56,7 +57,17 @@ namespace GameLauncher.Services
             var mc = GameSettingsService.Load(game).ModClient;
             if (mc == null || !(mc.AutoStartServer || force) || string.IsNullOrWhiteSpace(mc.ServerFile)) return false;
             if (!File.Exists(mc.ServerFile)) { message = "Server file not found: " + mc.ServerFile; return false; }
-            if (IsRunning(game)) { message = "Server already running"; return true; }
+            if (IsRunning(game))
+            {
+                if (!ServerAddresses.TryGetValue(game, out var runningAddress)
+                    || !string.Equals(runningAddress, address, StringComparison.OrdinalIgnoreCase))
+                {
+                    message = "Server is already running with a different address; stop it and start the room again.";
+                    return false;
+                }
+                message = "Server already running";
+                return true;
+            }
             try
             {
                 string args = RoomConnectionService.ExpandAddress(mc.ServerArgs ?? "", address)
@@ -73,6 +84,7 @@ namespace GameLauncher.Services
                 var proc = Process.Start(psi);
                 if (proc == null) { message = "Could not start the server"; return false; }
                 Running[game] = proc;
+                ServerAddresses[game] = address;
                 message = "Dedicated server started";
                 return true;
             }
@@ -81,6 +93,7 @@ namespace GameLauncher.Services
 
         public static void Stop(string game)
         {
+            ServerAddresses.TryRemove(game, out _);
             if (!Running.TryRemove(game, out var p)) return;
             try { if (!p.HasExited) p.Kill(true); } catch { }
             p.Dispose();

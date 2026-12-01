@@ -17,9 +17,9 @@ namespace GameLauncher.Services
     /// <summary>How a Group/LFG/invite room connects its players.</summary>
     public static class LfgMode
     {
-        /// <summary>Game server if one is set up, otherwise the host's address (Game.OS virtual LAN, falling back to LAN/VPN).</summary>
+        /// <summary>Game.OS virtual LAN unless an existing LAN/VPN address is explicitly supplied.</summary>
         public const string Auto = "Auto";
-        /// <summary>Run the game's server file and connect everyone (including the host) to it.</summary>
+        /// <summary>Run the game's server file over the Game.OS virtual LAN.</summary>
         public const string Server = "Server";
         /// <summary>Connect to the host's own LAN/VPN IP.</summary>
         public const string HostIp = "HostIp";
@@ -35,11 +35,11 @@ namespace GameLauncher.Services
 
         public static string Label(string? mode) => Normalize(mode) switch
         {
-            Server => "Game server (server file)",
+            Server => "Game server (server file + virtual LAN)",
             HostIp => "Host IP (LAN / VPN)",
             Crossplay => "Crossplay (Steam / Online-Fix / own launcher)",
             Lan => "Virtual LAN (like Radmin)",
-            _ => "Automatic (server, else host IP)",
+            _ => "Automatic (Game.OS virtual LAN)",
         };
 
         public static string FromLabel(string? label) =>
@@ -52,6 +52,7 @@ namespace GameLauncher.Services
         private readonly GameOsClient _client;
         private Timer? _roomTimer;
         private readonly VirtualNetworkService _vpn = new();
+        private bool _virtualRoom;
 
         /// <summary>Last connection result shown to the host.</summary>
         public string ConnectionInfo { get; private set; } = "";
@@ -131,14 +132,15 @@ namespace GameLauncher.Services
                 StartRoomTimer();
                 return;
             }
-            if (mode == LfgMode.Lan)
+            if (mode is LfgMode.Lan or LfgMode.Server
+                || (mode == LfgMode.Auto && string.IsNullOrWhiteSpace(hostAddress)))
             {
                 if (!await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers, mode).ConfigureAwait(false))
                     throw new InvalidOperationException("Virtual LAN unavailable: " + _vpnFallbackReason);
+                try { StartHostedServer(mode); }
+                catch { StopHosting(stopServer: false); throw; }
                 return;
             }
-            if (mode == LfgMode.Auto && string.IsNullOrWhiteSpace(hostAddress)
-                && await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers, mode).ConfigureAwait(false)) return;
             string id;
             var endpoint = string.IsNullOrWhiteSpace(hostAddress) ? ResolveHostEndpoint() : hostAddress.Trim() + ":" + DefaultPort;
             if (!IPEndPoint.TryParse(endpoint, out var address)
@@ -165,8 +167,10 @@ namespace GameLauncher.Services
         private void StartHostedServer(string mode)
         {
             ServerStatus = "";
-            if (GameServerService.TryStart(HostedGame, HostedAddress, out var msg, force: mode == LfgMode.Server)) ServerStatus = msg;
-            else if (msg.Length > 0) ServerStatus = msg;
+            bool started = GameServerService.TryStart(HostedGame, HostedAddress, out var msg, force: mode == LfgMode.Server);
+            if (!started && mode == LfgMode.Server)
+                throw new InvalidOperationException(string.IsNullOrEmpty(msg) ? "Dedicated server did not start." : msg);
+            ServerStatus = msg;
             if (ServerStatus.Length > 0) ConnectionInfo += ". " + ServerStatus;
         }
 
@@ -184,12 +188,12 @@ namespace GameLauncher.Services
             }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
         }
 
-        /// <summary>Creates a room on the Game.OS virtual LAN; this PC hosts at 10.77.N.1. Returns false to fall back to LAN/VPN.</summary>
+        /// <summary>Creates a room on the Game.OS virtual LAN; this PC hosts at 10.77.N.1.</summary>
         private async Task<bool> TryHostOverVirtualNetworkAsync(string game, string platform, bool group, int maxPlayers, string mode)
         {
             if (!VirtualNetworkService.IsSupported)
             {
-                _vpnFallbackReason = !OperatingSystem.IsWindows() ? "only available on Windows" : "wintun.dll is missing next to the launcher";
+                _vpnFallbackReason = VirtualNetworkService.UnavailableReason;
                 return false;
             }
             if (!_client.IsBackendMode) return TryHostP2p(game, platform, maxPlayers, mode);
@@ -203,9 +207,9 @@ namespace GameLauncher.Services
                 HostedRoomId = id;
                 HostedGame = game;
                 HostedPlatform = platform;
+                _virtualRoom = true;
                 ConnectionInfo = "Game.OS virtual network — private room connected";
                 HostedAddress = session.Ip;
-                StartHostedServer(mode);
                 StartRoomTimer();
                 return true;
             }
@@ -232,10 +236,10 @@ namespace GameLauncher.Services
                 if (!_vpn.Start(new BackendApiService.VpnSession { Subnet = subnet, Vip = 1, Ip = $"10.77.{subnet}.1" }))
                     throw new InvalidOperationException(_vpn.Status);
                 _p2pRoom = true; _p2pSubnet = subnet; _p2pNextVip = 2; _p2pMax = Math.Clamp(maxPlayers, 2, 64);
+                _virtualRoom = true;
                 HostedRoomId = Guid.NewGuid().ToString("N")[..16];
                 HostedGame = game; HostedPlatform = platform; HostedAddress = $"10.77.{subnet}.1";
                 ConnectionInfo = "Game.OS virtual network — direct room; friends connect automatically when they accept your invite";
-                StartHostedServer(mode);
                 return true;
             }
             catch (Exception ex)
@@ -286,7 +290,7 @@ namespace GameLauncher.Services
         {
             if (IsHosting) throw new InvalidOperationException("Close your hosted room before joining another room.");
             if (!VirtualNetworkService.IsSupported)
-                throw new InvalidOperationException(OperatingSystem.IsWindows() ? "wintun.dll is missing next to the launcher" : "The virtual network is only available on Windows");
+                throw new InvalidOperationException(VirtualNetworkService.UnavailableReason);
             int subnet = invite.LanSubnet ?? 0, vip = invite.LanVip ?? 0;
             if (subnet is < 1 or > 254 || vip is < 2 or > 254
                 || !IPEndPoint.TryParse(invite.LanHostEp ?? "", out var hostEp) || hostEp.AddressFamily != AddressFamily.InterNetwork)
@@ -295,6 +299,7 @@ namespace GameLauncher.Services
             if (!_vpn.Start(new BackendApiService.VpnSession { Subnet = subnet, Vip = vip, Ip = $"10.77.{subnet}.{vip}" }))
                 throw new InvalidOperationException(_vpn.Status);
             _vpn.AddPeer(1, hostEp);
+            _virtualRoom = true;
             JoinedEndpoint = $"10.77.{subnet}.1";
             JoinedGame = invite.GameName;
             JoinedPlatform = invite.Platform;
@@ -302,20 +307,44 @@ namespace GameLauncher.Services
             return Task.FromResult(_vpn.PublicEndpoint ?? "");
         }
 
+        public async Task<bool> WaitForDirectHostAsync(TimeSpan timeout)
+        {
+            var until = DateTime.UtcNow + timeout;
+            while (_vpn.IsRunning && DateTime.UtcNow < until)
+            {
+                if (_vpn.IsPeerDirect(1)) return true;
+                await Task.Delay(500).ConfigureAwait(false);
+            }
+            return _vpn.IsPeerDirect(1);
+        }
+
         /// <summary>Network interface id of the Game.OS virtual LAN adapter while connected to a VPN room, else null.</summary>
         public string? VirtualLanInterfaceId => !_vpn.IsRunning ? null
-            : NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name == "GameOS")?.Id;
+            : NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name == _vpn.InterfaceName)?.Id;
+
+        public bool IsVirtualLanFor(string game, string platform)
+        {
+            if (!_virtualRoom) return false;
+            string roomGame = IsHosting ? HostedGame : JoinedGame;
+            string roomPlatform = IsHosting ? HostedPlatform : JoinedPlatform;
+            return string.Equals(PlatformHelper.NormalizeTitleForComparison(roomGame),
+                    PlatformHelper.NormalizeTitleForComparison(game), StringComparison.Ordinal)
+                && string.Equals(PlatformHelper.NormalizePlatform(roomPlatform),
+                    PlatformHelper.NormalizePlatform(platform), StringComparison.OrdinalIgnoreCase);
+        }
 
         public string VpnStatus => _vpn.IsRunning ? $"{_vpn.Status} · {_vpn.PeerSummary()}" : "";
 
-        public void StopHosting()
+        public void StopHosting() => StopHosting(stopServer: true);
+
+        private void StopHosting(bool stopServer)
         {
             Disconnect();
             _roomTimer?.Dispose();
             _roomTimer = null;
             var id = HostedRoomId;
             bool wasP2p = _p2pRoom;
-            if (id != null) GameServerService.Stop(HostedGame);
+            if (id != null && stopServer) GameServerService.Stop(HostedGame);
             HostedRoomId = null;
             _p2pRoom = false;
             InCrossplayRoom = false;
@@ -327,6 +356,7 @@ namespace GameLauncher.Services
         public void Disconnect()
         {
             _vpn.Stop();
+            _virtualRoom = false;
             InCrossplayRoom = false;
             JoinedEndpoint = JoinedGame = JoinedPlatform = "";
         }
@@ -344,11 +374,13 @@ namespace GameLauncher.Services
             if (!res.Crossplay && !RoomConnectionService.IsValidEndpoint(res.Endpoint))
                 throw new InvalidOperationException("The room returned an invalid host address.");
             _vpn.Stop();
+            _virtualRoom = false;
             JoinedEndpoint = JoinedGame = JoinedPlatform = "";
             if (res.Vpn)
             {
                 var session = await _client.GetVpnSessionAsync(room.RoomId).ConfigureAwait(false);
                 if (!_vpn.Start(session)) throw new InvalidOperationException(_vpn.Status);
+                _virtualRoom = true;
                 ConnectionInfo = "Game.OS virtual network — private room connected";
             }
             // Room addresses are temporary and never shown or stored; drop any entry saved by older versions.

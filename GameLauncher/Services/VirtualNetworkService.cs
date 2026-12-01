@@ -12,10 +12,10 @@ using System.Threading;
 namespace GameLauncher.Services
 {
     /// <summary>
-    /// Game.OS virtual LAN (Windows only). Creates a Wintun adapter with a 10.77.N.x address and carries
+    /// Game.OS virtual LAN. Creates an IP tunnel with a 10.77.N.x address and carries
     /// IP packets between room members over UDP: direct peer-to-peer when NAT hole punching succeeds,
-    /// otherwise through the Game.OS relay (vpn-relay/server.js). Needs wintun.dll next to the launcher and
-    /// administrator rights; <see cref="Start"/> reports a readable error otherwise.
+    /// otherwise through the Game.OS relay (vpn-relay/server.js). Creating an interface requires elevated
+    /// network permissions, and Windows also needs wintun.dll next to the launcher.
     /// </summary>
     public sealed class VirtualNetworkService : IDisposable
     {
@@ -35,6 +35,7 @@ namespace GameLauncher.Services
         private UdpClient? _udp;
         private IPEndPoint? _relay;
         private IntPtr _adapter, _session;
+        private UnixVirtualAdapter? _unixAdapter;
         private Thread? _tunReader, _netReader, _keepAlive;
         private volatile bool _running;
         private string _token = "";
@@ -43,18 +44,27 @@ namespace GameLauncher.Services
         public bool IsRunning => _running;
         public string Status { get; private set; } = "";
         public string LocalIp { get; private set; } = "";
+        public string InterfaceName { get; private set; } = "";
         /// <summary>Public "ip:port" found through STUN when running without a relay; friends punch through to this address.</summary>
         public string? PublicEndpoint { get; private set; }
 
-        public static bool IsSupported =>
-            OperatingSystem.IsWindows() && File.Exists(Path.Combine(AppContext.BaseDirectory, "wintun.dll"));
+        public static bool IsSupported => OperatingSystem.IsWindows()
+            ? File.Exists(Path.Combine(AppContext.BaseDirectory, "wintun.dll"))
+            : OperatingSystem.IsMacOS() || (OperatingSystem.IsLinux() && File.Exists("/dev/net/tun"));
+
+        public static string UnavailableReason => OperatingSystem.IsWindows()
+            ? "wintun.dll is missing next to the launcher"
+            : OperatingSystem.IsLinux() ? "/dev/net/tun is unavailable"
+            : "Virtual LAN is not supported on this operating system";
 
         /// <summary>Starts the adapter and tunnel. Returns false with <see cref="Status"/> set on failure.</summary>
         public bool Start(BackendApiService.VpnSession s)
         {
             Stop();
-            if (!OperatingSystem.IsWindows()) { Status = "Virtual network is only available on Windows"; return false; }
-            if (!IsSupported) { Status = "wintun.dll is missing next to the launcher"; return false; }
+            if (s.Subnet is < 1 or > 254 || s.Vip is < 1 or > 254 || s.Ip != $"10.77.{s.Subnet}.{s.Vip}"
+                || (!string.IsNullOrEmpty(s.RelayHost) && s.RelayPort is < 1 or > 65535))
+            { Status = "Invalid virtual network session"; return false; }
+            if (!IsSupported) { Status = UnavailableReason; return false; }
             try
             {
                 _token = s.Token; _myVip = s.Vip; _subnet = s.Subnet; LocalIp = s.Ip;
@@ -68,15 +78,23 @@ namespace GameLauncher.Services
                 }
                 else _relay = null;
 
-                var guid = Guid.Empty;
-                _adapter = Wintun.WintunCreateAdapter(AdapterName, "Game.OS", ref guid);
-                if (_adapter == IntPtr.Zero) { Status = "Could not create the virtual adapter (run Game.OS as administrator)"; return false; }
-                _session = Wintun.WintunStartSession(_adapter, 0x400000);
-                if (_session == IntPtr.Zero) { Status = "Could not start the virtual adapter session"; Stop(); return false; }
-
-                if (!Netsh($"interface ip set address name=\"{AdapterName}\" static {s.Ip} 255.255.255.0"))
-                { Status = "Could not assign the virtual IP (administrator rights needed)"; Stop(); return false; }
-                Netsh($"interface ipv4 set subinterface \"{AdapterName}\" mtu=1280 store=active");
+                if (OperatingSystem.IsWindows())
+                {
+                    var guid = Guid.Empty;
+                    _adapter = Wintun.WintunCreateAdapter(AdapterName, "Game.OS", ref guid);
+                    if (_adapter == IntPtr.Zero) { Status = "Could not create the virtual adapter (run Game.OS as administrator)"; return false; }
+                    _session = Wintun.WintunStartSession(_adapter, 0x400000);
+                    if (_session == IntPtr.Zero) { Status = "Could not start the virtual adapter session"; Stop(); return false; }
+                    if (!Netsh($"interface ip set address name=\"{AdapterName}\" static {s.Ip} 255.255.255.0"))
+                    { Status = "Could not assign the virtual IP (administrator rights needed)"; Stop(); return false; }
+                    Netsh($"interface ipv4 set subinterface \"{AdapterName}\" mtu=1280 store=active");
+                    InterfaceName = AdapterName;
+                }
+                else
+                {
+                    _unixAdapter = UnixVirtualAdapter.Create(s.Ip, s.Subnet);
+                    InterfaceName = _unixAdapter.Name;
+                }
 
                 _udp = new UdpClient(new IPEndPoint(IPAddress.Any, 0));
                 if (_relay == null)
@@ -102,11 +120,14 @@ namespace GameLauncher.Services
             int direct = 0, relayed = 0;
             long now = Environment.TickCount64;
             foreach (var p in _peers.Values) { if (IsDirect(p, now)) direct++; else relayed++; }
-            return $"{direct} direct, {relayed} relayed";
+            return _relay == null ? $"{direct} direct, {relayed} connecting" : $"{direct} direct, {relayed} relayed";
         }
 
         private static bool IsDirect(Peer p, long nowTicks) =>
             p.LastDirectTicks != 0 && nowTicks - p.LastDirectTicks < DirectTimeout.TotalMilliseconds;
+
+        public bool IsPeerDirect(int vip) =>
+            _running && _peers.TryGetValue(vip, out var peer) && IsDirect(peer, Environment.TickCount64);
 
         private static bool Netsh(string args)
         {
@@ -230,8 +251,8 @@ namespace GameLauncher.Services
                 if (msg.Length < 1) continue;
                 switch (msg[0])
                 {
-                    case RegisterAck: HandleAck(msg); break;
-                    case RelayRecv when msg.Length > 5: WriteToTun(msg, 5); break;
+                    case RegisterAck when _relay != null && _relay.Equals(any): HandleAck(msg); break;
+                    case RelayRecv when msg.Length > 5 && _relay != null && _relay.Equals(any): WriteToTun(msg, 5); break;
                     case Direct when msg.Length > 5:
                         if (MarkDirect(any, ReadVip(msg, 1))) WriteToTun(msg, 5);
                         break;
@@ -280,6 +301,25 @@ namespace GameLauncher.Services
 
         private void TunLoop()
         {
+            if (_unixAdapter != null)
+            {
+                try
+                {
+                    while (_running)
+                    {
+                        var packet = _unixAdapter.ReadPacket();
+                        if (packet != null) RoutePacket(packet);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Status = "Virtual network stopped: " + ex.Message;
+                    DevLogService.Log("[VirtualNetwork] " + Status);
+                    _running = false;
+                    _udp?.Close();
+                }
+                return;
+            }
             var evt = Wintun.WintunGetReadWaitEvent(_session);
             while (_running)
             {
@@ -322,6 +362,19 @@ namespace GameLauncher.Services
 
         private void WriteToTun(byte[] msg, int offset)
         {
+            if (!_running) return;
+            if (_unixAdapter != null)
+            {
+                try { _unixAdapter.WritePacket(msg, offset); }
+                catch (Exception ex)
+                {
+                    Status = "Virtual network stopped: " + ex.Message;
+                    DevLogService.Log("[VirtualNetwork] " + Status);
+                    _running = false;
+                    _udp?.Close();
+                }
+                return;
+            }
             int len = msg.Length - offset;
             var session = _session;
             if (session == IntPtr.Zero || !_running) return;
@@ -355,6 +408,9 @@ namespace GameLauncher.Services
                 catch { }
             }
             _session = _adapter = IntPtr.Zero;
+            _unixAdapter?.Dispose();
+            _unixAdapter = null;
+            InterfaceName = "";
             _peers.Clear();
             PublicEndpoint = null;
         }
