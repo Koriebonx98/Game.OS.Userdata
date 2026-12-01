@@ -30,7 +30,7 @@ namespace GameLauncher.Services
 
         /// <summary>Creates a room on the relay and starts pushing frames. Returns (roomId, relayUrl).</summary>
         public static async Task<(string RoomId, string RelayUrl)> StartBroadcastAsync(
-            string relayUrl, string adminKey, string title, bool includeAudio, int frameRate = 20, int maxWidth = 1280, int quality = 60)
+            string relayUrl, string adminKey, string title, bool includeAudio, int frameRate = 20, int maxWidth = 1280, int quality = 60, bool allowControl = false)
         {
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Broadcasting needs Windows screen capture.");
             if (IsBroadcasting) return (_broadcastRoom, _broadcastRelay);
@@ -41,7 +41,7 @@ namespace GameLauncher.Services
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             using var req = new HttpRequestMessage(HttpMethod.Post, relayUrl + "/api/rooms")
             {
-                Content = new StringContent(JsonSerializer.Serialize(new { title }), Encoding.UTF8, "application/json")
+                Content = new StringContent(JsonSerializer.Serialize(new { title, control = allowControl }), Encoding.UTF8, "application/json")
             };
             if (!string.IsNullOrWhiteSpace(adminKey)) req.Headers.Add("x-admin-key", adminKey);
             using var resp = await http.SendAsync(req);
@@ -57,8 +57,42 @@ namespace GameLauncher.Services
 
             _broadcastCts = cts; _broadcastRoom = roomId; _broadcastRelay = relayUrl; _broadcastKey = key;
             frameRate = ClampFrameRate(frameRate); maxWidth = ClampMaxWidth(maxWidth); quality = ClampJpegQuality(quality);
+            if (allowControl) _ = Task.Run(() => ReadRemotePads(ws, cts.Token));
             _ = Task.Run(() => RunBroadcast(ws, cts, includeAudio, frameRate, maxWidth, quality));
             return (roomId, relayUrl);
+        }
+
+        /// <summary>Browser/iOS players' controller state arrives from the relay as JSON and drives virtual Xbox pads.</summary>
+        private static async Task ReadRemotePads(ClientWebSocket ws, CancellationToken ct)
+        {
+            var buf = new byte[2048];
+            try
+            {
+                while (!ct.IsCancellationRequested && ws.State == WebSocketState.Open)
+                {
+                    int len = 0;
+                    WebSocketReceiveResult r;
+                    do
+                    {
+                        r = await ws.ReceiveAsync(new ArraySegment<byte>(buf, len, buf.Length - len), ct);
+                        len += r.Count;
+                    } while (!r.EndOfMessage && len < buf.Length);
+                    if (r.MessageType == WebSocketMessageType.Close) break;
+                    if (!r.EndOfMessage) { while (!(await ws.ReceiveAsync(new ArraySegment<byte>(buf), ct)).EndOfMessage) { } continue; }
+                    try
+                    {
+                        using var d = JsonDocument.Parse(new ReadOnlyMemory<byte>(buf, 0, len));
+                        var root = d.RootElement;
+                        if (root.GetProperty("type").GetString() != "pad") continue;
+                        var q = new System.Collections.Generic.Dictionary<string, string>();
+                        foreach (var k in new[] { "b", "lx", "ly", "rx", "ry", "lt", "rt" })
+                            if (root.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number) q[k] = v.GetInt32().ToString();
+                        VirtualPadService.Apply("web-" + root.GetProperty("id").GetString(), PadState.Parse(q));
+                    }
+                    catch { }
+                }
+            }
+            catch { }
         }
 
         public static void StopBroadcast()
@@ -156,6 +190,7 @@ namespace GameLauncher.Services
                     _broadcastCts = null; _broadcastRoom = ""; _broadcastKey = ""; _broadcastRelay = "";
                 }
                 cts.Cancel();
+                VirtualPadService.Reset();
                 try { BroadcastEnded?.Invoke(); } catch { }
             }
         }

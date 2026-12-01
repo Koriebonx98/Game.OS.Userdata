@@ -88,8 +88,72 @@
             ws.onerror = () => show('Could not connect to the stream.');
         }
 
+
+        // Play together: gamepad, keyboard (WASD/J K U I/arrows) and an on-screen controller are sent to the host's virtual pad.
+        let padStarted = false;
+        function startPad() {
+            if (padStarted) return; padStarted = true;
+            const BTN = { 0: 0x1000, 1: 0x2000, 2: 0x4000, 3: 0x8000, 4: 0x100, 5: 0x200, 8: 0x20, 9: 0x10, 10: 0x40, 11: 0x80, 12: 1, 13: 2, 14: 4, 15: 8 };
+            const KEY = { KeyJ: 0x1000, KeyK: 0x2000, KeyU: 0x4000, KeyI: 0x8000, KeyQ: 0x100, KeyE: 0x200, Enter: 0x10, Escape: 0x20, ArrowUp: 1, ArrowDown: 2, ArrowLeft: 4, ArrowRight: 8 };
+            const keys = {}, touch = { b: 0, lx: 0, ly: 0 };
+            let last = '', lastAt = 0;
+            const ax = v => Math.abs(v) < .12 ? 0 : Math.round(Math.max(-1, Math.min(1, v)) * 32767);
+            function compute() {
+                const o = { type: 'pad', b: touch.b, lx: touch.lx, ly: touch.ly, rx: 0, ry: 0, lt: 0, rt: 0 };
+                const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+                let p = null;
+                for (const x of pads) if (x && x.connected) { p = x; break; }
+                if (p) {
+                    for (const k in BTN) if (p.buttons[k] && p.buttons[k].pressed) o.b |= BTN[k];
+                    if (p.axes.length >= 4) { o.lx = ax(p.axes[0]); o.ly = -ax(p.axes[1]); o.rx = ax(p.axes[2]); o.ry = -ax(p.axes[3]); }
+                    o.lt = p.buttons[6] ? Math.round(p.buttons[6].value * 255) : 0;
+                    o.rt = p.buttons[7] ? Math.round(p.buttons[7].value * 255) : 0;
+                }
+                for (const c in keys) if (keys[c] && KEY[c]) o.b |= KEY[c];
+                if (keys.KeyA) o.lx = -32767; if (keys.KeyD) o.lx = 32767; if (keys.KeyW) o.ly = 32767; if (keys.KeyS) o.ly = -32767;
+                if (keys.Digit1) o.lt = 255; if (keys.Digit3) o.rt = 255;
+                return o;
+            }
+            function tick() {
+                const o = compute(), q = JSON.stringify(o), now = performance.now();
+                if (ws && ws.readyState === 1 && (q !== last || now - lastAt > 250)) { last = q; lastAt = now; ws.send(q); }
+                setTimeout(tick, 16);
+            }
+            addEventListener('keydown', e => { keys[e.code] = true; if (KEY[e.code] || /^Key[WASD]$|^Digit[13]$/.test(e.code)) e.preventDefault(); });
+            addEventListener('keyup', e => { keys[e.code] = false; });
+            if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) {
+                const box = document.createElement('div');
+                box.style.cssText = 'position:fixed;z-index:2;inset:auto 0 0 0;height:46vh;pointer-events:none;touch-action:none';
+                document.body.appendChild(box);
+                const mk = (label, css) => { const d = document.createElement('div'); d.textContent = label;
+                    d.style.cssText = 'position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:rgba(0,0,0,.45);border:1px solid #aaa;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font:bold 18px sans-serif;' + css;
+                    box.appendChild(d); return d; };
+                const hold = (d, bit) => {
+                    const on = e => { e.preventDefault(); touch.b |= bit; d.style.background = 'rgba(255,255,255,.4)'; };
+                    const off = e => { e.preventDefault(); touch.b &= ~bit; d.style.background = 'rgba(0,0,0,.45)'; };
+                    d.addEventListener('touchstart', on, { passive: false }); d.addEventListener('touchend', off, { passive: false }); d.addEventListener('touchcancel', off, { passive: false });
+                };
+                const W = 'width:56px;height:56px;';
+                [['A', 0x1000, 'right:14px;bottom:50px;'], ['B', 0x2000, 'right:76px;bottom:90px;'], ['X', 0x4000, 'right:76px;bottom:12px;'], ['Y', 0x8000, 'right:138px;bottom:50px;']].forEach(x => hold(mk(x[0], W + x[2]), x[1]));
+                hold(mk('LB', W + 'left:14px;top:0;border-radius:14px;'), 0x100); hold(mk('RB', W + 'right:14px;top:0;border-radius:14px;'), 0x200);
+                hold(mk('☰', W + 'width:48px;height:48px;left:50%;bottom:14px;margin-left:8px;'), 0x10); hold(mk('⧉', W + 'width:48px;height:48px;left:50%;bottom:14px;margin-left:-56px;'), 0x20);
+                const stick = mk('', W + 'width:110px;height:110px;left:24px;bottom:24px;'), knob = document.createElement('div');
+                knob.style.cssText = 'width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.55)'; stick.appendChild(knob);
+                const mv = e => { e.preventDefault(); const t = e.touches[0], r = stick.getBoundingClientRect();
+                    let dx = (t.clientX - (r.left + r.width / 2)) / (r.width / 2), dy = (t.clientY - (r.top + r.height / 2)) / (r.height / 2); const m = Math.hypot(dx, dy);
+                    if (m > 1) { dx /= m; dy /= m; }
+                    touch.lx = Math.round(dx * 32767); touch.ly = Math.round(-dy * 32767); knob.style.transform = `translate(${dx * 30}px,${dy * 30}px)`; };
+                const rel = e => { e.preventDefault(); touch.lx = touch.ly = 0; knob.style.transform = ''; };
+                stick.addEventListener('touchstart', mv, { passive: false }); stick.addEventListener('touchmove', mv, { passive: false });
+                stick.addEventListener('touchend', rel, { passive: false }); stick.addEventListener('touchcancel', rel, { passive: false });
+                addEventListener('gamepadconnected', () => { box.style.display = 'none'; }); addEventListener('gamepaddisconnected', () => { box.style.display = 'block'; });
+            }
+            tick();
+        }
+
         function onJson(m) {
             if (m.type === 'audio-format') { audioFmt = m; unmute.style.display = ''; }
+            else if (m.type === 'hello' && m.control) startPad();
             else if (m.type === 'ended') { setLive(false); show('The stream has ended.'); }
             else if (m.type === 'meta' && m.title && !params.get('title')) titleEl.textContent = m.title;
         }

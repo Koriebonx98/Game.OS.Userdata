@@ -40,7 +40,7 @@ function mountStreamRelay(app, server, verifyToken) {
         const ingestKey = crypto.randomBytes(24).toString('base64url');
         rooms.set(roomId, {
             ingestKey, title: String((req.body && req.body.title) || '').slice(0, 120), live: false, ingest: null,
-            viewers: new Set(), audioFormat: null, lastFrame: null, created: Date.now()
+            control: !!(req.body && req.body.control), viewers: new Set(), audioFormat: null, lastFrame: null, created: Date.now()
         });
         res.status(201).json({ roomId, ingestKey });
     });
@@ -98,9 +98,26 @@ function mountStreamRelay(app, server, verifyToken) {
         ws.on('error', () => { });
     }
 
+    const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v)) || 0));
+
     function attachViewer(ws, r) {
         r.viewers.add(ws);
-        ws.send(JSON.stringify({ type: 'hello', title: r.title, live: r.live }));
+        const padId = crypto.randomBytes(6).toString('base64url');
+        let lastPad = 0;
+        ws.send(JSON.stringify({ type: 'hello', title: r.title, live: r.live, control: r.control }));
+        // Play together: viewers' controller state goes to the host, tagged with an opaque per-viewer id.
+        ws.on('message', (data, isBinary) => {
+            if (!r.control || isBinary || !r.ingest || r.ingest.readyState !== 1) return;
+            const now = Date.now();
+            if (now - lastPad < 8) return;
+            lastPad = now;
+            let m; try { m = JSON.parse(data.toString()); } catch { return; }
+            if (!m || m.type !== 'pad') return;
+            r.ingest.send(JSON.stringify({
+                type: 'pad', id: padId, b: num(m.b, 0, 65535), lx: num(m.lx, -32768, 32767), ly: num(m.ly, -32768, 32767),
+                rx: num(m.rx, -32768, 32767), ry: num(m.ry, -32768, 32767), lt: num(m.lt, 0, 255), rt: num(m.rt, 0, 255)
+            }));
+        });
         if (r.audioFormat) ws.send(JSON.stringify(r.audioFormat));
         if (r.lastFrame) ws.send(r.lastFrame, { binary: true });
         ws.on('close', () => r.viewers.delete(ws));
