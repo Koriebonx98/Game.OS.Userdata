@@ -855,6 +855,36 @@ namespace GameLauncher.Services
         /// One pass over persisted sessions + cloud totals: key "platform||title" (lower-case)
         /// → total minutes and last-played time (UTC, MinValue when never played).
         /// </summary>
+        /// <summary>Immutable per-refresh view of local sessions and cloud totals; lookups are O(1) and touch no files or locks.</summary>
+        public sealed class Snapshot
+        {
+            private readonly Dictionary<string, (int Minutes, DateTime LastPlayed)> _local;
+            private readonly Dictionary<string, (int Minutes, DateTime LastPlayed)> _cloud;
+            public IReadOnlyList<(string Platform, string Title, int Minutes, string LastPlayed)> CloudTotals { get; }
+
+            internal Snapshot(Dictionary<string, (int, DateTime)> local, Dictionary<string, (int, DateTime)> cloud,
+                              IReadOnlyList<(string, string, int, string)> cloudTotals)
+            { _local = local; _cloud = cloud; CloudTotals = cloudTotals; }
+
+            public int LocalMinutes(string platform, string title) => _local.TryGetValue(MakeKey(platform, title), out var v) ? v.Minutes : 0;
+            public DateTime LocalLastPlayed(string platform, string title) => _local.TryGetValue(MakeKey(platform, title), out var v) ? v.LastPlayed : DateTime.MinValue;
+            public int CloudMinutes(string platform, string title) => _cloud.TryGetValue(MakeKey(platform, title), out var v) ? v.Minutes : 0;
+            public DateTime CloudLastPlayed(string platform, string title) => _cloud.TryGetValue(MakeKey(platform, title), out var v) ? v.LastPlayed : DateTime.MinValue;
+        }
+
+        /// <summary>Builds the per-refresh <see cref="Snapshot"/> once so a dashboard load never re-reads sessions or cloud totals per card.</summary>
+        public static Snapshot TakeSnapshot()
+        {
+            var totals = GetAllCloudTotals();
+            var cloud = new Dictionary<string, (int, DateTime)>(totals.Count, StringComparer.Ordinal);
+            foreach (var (platform, title, minutes, last) in totals)
+            {
+                var at = DateTime.TryParse(last, null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt) ? dt : DateTime.MinValue;
+                cloud[MakeKey(platform, title)] = (minutes, at);
+            }
+            return new Snapshot(SessionIndex(), cloud, totals);
+        }
+
         public static Dictionary<string, (int Minutes, DateTime LastPlayed)> GetSummaries()
         {
             var map = new Dictionary<string, (int, DateTime)>(StringComparer.OrdinalIgnoreCase);
