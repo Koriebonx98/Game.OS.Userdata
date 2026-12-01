@@ -787,6 +787,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         // load achievement JSON from disk instead of re-downloading every time.
         DetailVm.CacheService = _metadataCache;
         _lfg = new LfgService(_client);
+        if (OperatingSystem.IsWindows()) _ = Task.Run(VirtualNetworkService.Standby.Enable);
         DetailVm.Lfg = _lfg;
 
         DetailVm.OnClose = () => ShowDetail = false;

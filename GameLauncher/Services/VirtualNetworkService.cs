@@ -19,7 +19,10 @@ namespace GameLauncher.Services
     /// </summary>
     public sealed class VirtualNetworkService : IDisposable
     {
-        private const string AdapterName = "GameOS";
+        /// <summary>Adapter name shown in Windows and in emulators' network lists.</summary>
+        public const string AdapterName = "GameOS VPN";
+        // A fixed GUID keeps the adapter's interface id the same across runs, so an emulator's saved network choice stays valid.
+        private static readonly Guid AdapterGuid = new("6f1f4a3e-5c1b-4f0e-9d6a-47616d654f53");
         private const byte Register = 0x01, RegisterAck = 0x02, RelaySend = 0x10, RelayRecv = 0x11,
                            Direct = 0x20, Punch = 0x21, PunchAck = 0x22, PeerList = 0x30;
         private static readonly TimeSpan DirectTimeout = TimeSpan.FromSeconds(15);
@@ -80,7 +83,8 @@ namespace GameLauncher.Services
 
                 if (OperatingSystem.IsWindows())
                 {
-                    var guid = Guid.Empty;
+                    Standby.Release();
+                    var guid = AdapterGuid;
                     _adapter = Wintun.WintunCreateAdapter(AdapterName, "Game.OS", ref guid);
                     if (_adapter == IntPtr.Zero) { Status = "Could not create the virtual adapter (run Game.OS as administrator)"; return false; }
                     _session = Wintun.WintunStartSession(_adapter, 0x400000);
@@ -394,7 +398,9 @@ namespace GameLauncher.Services
 
         private static int ReadVip(byte[] b, int o) => (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3];
 
-        public void Stop()
+        public void Stop() => StopCore(true);
+
+        private void StopCore(bool restoreStandby)
         {
             _running = false;
             try { _udp?.Close(); } catch { }
@@ -416,9 +422,61 @@ namespace GameLauncher.Services
             InterfaceName = "";
             _peers.Clear();
             PublicEndpoint = null;
+            if (restoreStandby && Standby.Wanted) Standby.Ensure();
         }
 
-        public void Dispose() => Stop();
+        public void Dispose() => StopCore(false);
+
+        /// <summary>
+        /// Keeps the "GameOS VPN" adapter present (idle, 10.77.0.1) while Game OS runs, so emulators and LAN games list it
+        /// before any room exists. A room reuses the same adapter name and id; leaving the room brings the idle adapter back.
+        /// </summary>
+        public static class Standby
+        {
+            private static IntPtr _adapter, _session;
+            private static readonly object Gate = new();
+            public static bool Wanted { get; private set; }
+            public static bool IsActive => _adapter != IntPtr.Zero;
+
+            public static void Enable() { Wanted = true; Ensure(); }
+
+            public static void Ensure()
+            {
+                if (!OperatingSystem.IsWindows() || !IsSupported) return;
+                lock (Gate)
+                {
+                    if (_adapter != IntPtr.Zero) return;
+                    try
+                    {
+                        var guid = AdapterGuid;
+                        _adapter = Wintun.WintunCreateAdapter(AdapterName, "Game.OS", ref guid);
+                        if (_adapter == IntPtr.Zero) { DevLogService.Log("[VPN] standby adapter needs administrator rights"); return; }
+                        _session = Wintun.WintunStartSession(_adapter, 0x20000);
+                        Netsh($"interface ip set address name=\"{AdapterName}\" static 10.77.0.1 255.255.255.0");
+                        Netsh($"interface ipv4 set subinterface \"{AdapterName}\" mtu=1280 store=active");
+                        Netsh($"interface ipv4 set interface \"{AdapterName}\" metric=1");
+                    }
+                    catch (Exception ex) { DevLogService.Log("[VPN] standby adapter failed: " + ex.Message); Release(); }
+                }
+            }
+
+            public static void Release()
+            {
+                lock (Gate)
+                {
+                    if (!OperatingSystem.IsWindows()) return;
+                    try
+                    {
+                        if (_session != IntPtr.Zero) Wintun.WintunEndSession(_session);
+                        if (_adapter != IntPtr.Zero) Wintun.WintunCloseAdapter(_adapter);
+                    }
+                    catch { }
+                    _session = _adapter = IntPtr.Zero;
+                }
+            }
+
+            public static void Disable() { Wanted = false; Release(); }
+        }
 
         private static class Wintun
         {
