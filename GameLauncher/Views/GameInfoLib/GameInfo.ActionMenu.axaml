@@ -79,7 +79,9 @@
                     <Button Classes="btn-secondary" Command="{Binding CloseLfgCommand}" Content="✕  Close"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
-                    <TextBox Text="{Binding LfgHostAddress}" IsVisible="{Binding IsLfgNotHosting}"
+                    <ComboBox ItemsSource="{Binding LfgModeLabels}" SelectedItem="{Binding SelectedLfgModeLabel}"
+                              HorizontalAlignment="Stretch" IsVisible="{Binding IsLfgNotHosting}"/>
+                    <TextBox Text="{Binding LfgHostAddress}" IsVisible="{Binding ShowLfgHostAddress}"
                              Watermark="Optional: host LAN/VPN IPv4 address" FontSize="12"/>
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsLfgNotHosting}">
                         <Button Classes="btn-primary" Command="{Binding StartLfgCommand}" Content="🔍  Looking for players"/>
@@ -622,10 +624,8 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBox Classes="form-input" Text="{Binding LaunchTargetPromptPath}" Watermark="Path to file…"/>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Classes="btn-secondary" Content="📂  Browse…" Command="{Binding BrowseLaunchTargetPromptCommand}"/>
-                    <Button Classes="btn-primary" Content="Save &amp; Play" Command="{Binding ConfirmLaunchTargetPromptCommand}"/>
+                    <Button Classes="btn-secondary" Content="⚙  Game Settings…" Command="{Binding OpenSettingsFromLaunchPromptCommand}"/>
                     <Button Classes="btn-secondary" Content="Cancel" Command="{Binding CancelLaunchTargetPromptCommand}"/>
                 </StackPanel>
             </StackPanel>

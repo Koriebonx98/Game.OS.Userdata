@@ -92,7 +92,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         try
         {
             if (!_lfg.IsHosting)
-                await _lfg.HostAsync(game, platform, true, hostAddress: DetailVm.LfgHostAddress);
+                await _lfg.HostAsync(game, platform, true, hostAddress: DetailVm.LfgHostAddress,
+                    mode: string.Equals(DetailVm.Title, game, StringComparison.OrdinalIgnoreCase) ? DetailVm.SelectedLfgMode : LfgMode.Auto);
             else if (!string.Equals(_lfg.HostedGame, game, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(_lfg.HostedPlatform, platform, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Close your current room before inviting friends to another game.");

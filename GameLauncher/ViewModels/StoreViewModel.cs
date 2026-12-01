@@ -1057,6 +1057,12 @@ public partial class StoreViewModel : ViewModelBase, IDisposable
                 AddedAt         = System.DateTimeOffset.UtcNow.ToString("o"),
             };
             // CoverColor / CoverGradient are [JsonIgnore] — UI-only, not persisted
+            // Exclusives are claimed under the signed-in account with the same licence the web/desktop games issue.
+            if (Services.ExclusiveGameInstallerService.Find(game.Platform, game.Title) is { } ex && !string.IsNullOrEmpty(_client.LoggedInUser))
+            {
+                newGame.TitleId = ex.TitleId;
+                newGame.LicenseKey = Services.ExclusiveGameInstallerService.LicenseKey(ex.TitleId, _client.LoggedInUser);
+            }
             newGame.CoverColor    = game.CoverColor;
             newGame.CoverGradient = game.CoverGradient;
 

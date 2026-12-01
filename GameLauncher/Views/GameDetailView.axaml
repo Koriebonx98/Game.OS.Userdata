@@ -703,8 +703,24 @@
                                     Command="{Binding CloseSettingsCommand}">✕</Button>
                         </Grid>
 
+
+                        <!-- Tabs: LB / RB (PageUp / PageDown) switch sections -->
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Grid.Column="0" Text="◀ LB  " FontSize="12" Foreground="#8b949e" VerticalAlignment="Center"/>
+                            <UniformGrid Grid.Column="1" Rows="1">
+                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="0" Content="🎯 Game"/>
+                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="1" Content="▶ Before"/>
+                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="2" Content="⏯ During"/>
+                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="3" Content="⏹ After"/>
+                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="4" Content="🎮 Online"/>
+                            </UniformGrid>
+                            <TextBlock Grid.Column="2" Text="  RB ▶" FontSize="12" Foreground="#8b949e" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Text="{Binding SettingsTabTitle}" FontSize="14" FontWeight="Bold" Foreground="#58a6ff"/>
+
                         <!-- ── Executable / ROM selection ── -->
-                        <Border Background="#21262d" CornerRadius="8" Padding="16,12">
+                        <Border Background="#21262d" CornerRadius="8" Padding="16,12"
+                                IsVisible="{Binding IsSettingsTabGame}">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="🎯  Executable / Launch File  (Exe Select)"
                                            FontSize="13" FontWeight="Bold" Foreground="White"/>
@@ -792,7 +808,8 @@
                         </Border>
 
                         <!-- ── Pre-launch entries ── -->
-                        <Border Background="#21262d" CornerRadius="8" Padding="16,12">
+                        <Border Background="#21262d" CornerRadius="8" Padding="16,12"
+                                IsVisible="{Binding IsSettingsTabBefore}">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="▶  Pre-Launch  (runs before the game starts)"
                                            FontSize="13" FontWeight="Bold" Foreground="#3fb950"/>
@@ -873,7 +890,8 @@
                         </Border>
 
                         <!-- ── During-launch entries ── -->
-                        <Border Background="#21262d" CornerRadius="8" Padding="16,12">
+                        <Border Background="#21262d" CornerRadius="8" Padding="16,12"
+                                IsVisible="{Binding IsSettingsTabDuring}">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="⏯  During Launch  (runs alongside the game)"
                                            FontSize="13" FontWeight="Bold" Foreground="#58a6ff"/>
@@ -949,7 +967,8 @@
                         </Border>
 
                         <!-- ── Post-launch entries ── -->
-                        <Border Background="#21262d" CornerRadius="8" Padding="16,12">
+                        <Border Background="#21262d" CornerRadius="8" Padding="16,12"
+                                IsVisible="{Binding IsSettingsTabAfter}">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="⏹  Post-Launch  (runs after the game exits)"
                                            FontSize="13" FontWeight="Bold" Foreground="#c9d1d9"/>
@@ -1026,7 +1045,7 @@
 
                         <!-- ── Mod Client ── (PC games only) -->
                         <Border Background="#21262d" CornerRadius="8" Padding="16,12"
-                                IsVisible="{Binding !IsRom}">
+                                IsVisible="{Binding ShowModClientSection}">
                             <StackPanel Spacing="10">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel Grid.Column="0" Spacing="2">
@@ -1146,7 +1165,8 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="#21262d" CornerRadius="8" Padding="16,12">
+                        <Border Background="#21262d" CornerRadius="8" Padding="16,12"
+                                IsVisible="{Binding IsSettingsTabGame}">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="📁  Manage Game Folder"
                                            FontSize="13" FontWeight="Bold" Foreground="White"/>

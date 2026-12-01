@@ -641,9 +641,9 @@ namespace GameLauncher
         public Task SwarmHeartbeatAsync(CancellationToken ct = default) =>
             _backend != null ? _backend.SwarmHeartbeatAsync(ct) : Task.CompletedTask;
 
-        public Task<string> CreateLfgAsync(string game, string platform, string kind, string endpoint, int maxPlayers, CancellationToken ct = default, bool vpn = false)
+        public Task<string> CreateLfgAsync(string game, string platform, string kind, string endpoint, int maxPlayers, CancellationToken ct = default, bool vpn = false, string mode = "")
         {
-            if (_backend != null) return _backend.CreateLfgAsync(game, platform, kind, endpoint, maxPlayers, ct, vpn);
+            if (_backend != null) return _backend.CreateLfgAsync(game, platform, kind, endpoint, maxPlayers, ct, vpn, mode);
             if (_github != null && _username != null && !vpn)
                 return _github.CreateLfgRoomAsync(_username, game, platform, kind, endpoint, maxPlayers, ct);
             throw new GameOsException(400, "Sign in to use Groups & LFG.");

@@ -44,3 +44,11 @@ footer{border-top:1px solid var(--line);min-height:65px;display:flex;align-items
 .lb-scope{display:flex;gap:8px}.lb-scope .button.active{border-color:var(--lime);color:var(--lime)}
 .lb-list{display:flex;flex-direction:column;gap:8px;max-width:640px}.lb-row{display:flex;gap:14px;align-items:center;padding:12px 16px;border:1px solid rgba(255,255,255,.12);border-radius:12px}
 .lb-row.me{border-color:var(--lime);background:rgba(200,246,75,.08)}.lb-place{width:48px;font-weight:700}.lb-name{flex:1}.lb-value{font-weight:700;color:var(--lime)}.lb-status{opacity:.7}
+
+/* ── Controller menus ── */
+.pad-mode button:focus,.pad-mode select:focus,.pad-mode input:focus{outline:3px solid var(--lime);outline-offset:4px;box-shadow:0 0 0 6px rgba(200,246,75,.18)}
+.pad-mode .button:focus{transform:scale(1.03)}
+.pad-hints{display:none;justify-content:center;gap:22px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line);font:500 10px "DM Mono",monospace;letter-spacing:.08em;color:var(--muted)}
+.pad-hints b{color:var(--lime);margin-right:4px}
+.pad-mode .pad-hints{display:flex}
+#pause-menu{z-index:5}

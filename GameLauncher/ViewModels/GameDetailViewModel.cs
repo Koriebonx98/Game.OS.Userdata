@@ -1721,8 +1721,8 @@ public partial class GameDetailViewModel : ViewModelBase
     public string LaunchTargetPromptText => IsRom
         ? "Choose the ROM file to launch this game with. It is saved for next time."
         : HasLaunchPromptLaunchers
-            ? "How should this game run? Pick a launcher, or choose the game's exe. It is saved for next time."
-            : "Choose the game's executable. It is saved for next time.";
+            ? "How should this game run? Pick a launcher, or set the exe in Game Settings. It is saved for next time."
+            : "Set the game's executable in Game Settings.";
 
     /// <summary>Launchers (Steam / Epic Games) that can start this game, offered in the first-run prompt.</summary>
     public ObservableCollection<string> LaunchPromptLaunchers { get; } = new();
@@ -1755,8 +1755,24 @@ public partial class GameDetailViewModel : ViewModelBase
         catch (Exception ex) { DevLogService.Log($"[LaunchGame] Steam launch failed for AppId {_steamAppId}: {ex.Message}"); return false; }
     }
 
+    /// <summary>True when the user already set this game up in Game Settings (exe, ROM, mod client or launch entries).</summary>
+    private static bool HasGameSettingsSetup(GameSettings saved) =>
+        !string.IsNullOrEmpty(saved.ExePath) && File.Exists(saved.ExePath)
+        || !string.IsNullOrEmpty(saved.RomPath) && File.Exists(saved.RomPath)
+        || saved.ModClient is { Enabled: true } mc && !string.IsNullOrWhiteSpace(mc.ClientExe)
+        || saved.PreLaunch.Any(e => e.Enabled) || saved.DuringLaunch.Any(e => e.Enabled);
+
+    [RelayCommand]
+    private void OpenSettingsFromLaunchPrompt()
+    {
+        ShowLaunchTargetPrompt = false;
+        OpenSettings();
+        SettingsStatus = IsRom ? "Set the ROM file here, then press Play." : "Choose the game's exe here, then press Play.";
+    }
+
     private bool NeedsLaunchTarget(GameSettings saved)
     {
+        if (HasGameSettingsSetup(saved) && (saved.LaunchMode == null || saved.LaunchMode == "exe" || AvailableLaunchers().Contains(saved.LaunchMode))) return false;
         if (IsRom)
         {
             if (!string.IsNullOrEmpty(saved.RomPath) && File.Exists(saved.RomPath)) return false;
@@ -2108,6 +2124,37 @@ public partial class GameDetailViewModel : ViewModelBase
     /// <summary>True when the settings overlay is visible.</summary>
     [ObservableProperty] private bool _showSettings;
 
+    // ── Game Settings tabs (0 Game, 1 Before, 2 During, 3 After, 4 Online) ──
+    [ObservableProperty] private int _settingsTab;
+    public bool IsSettingsTabGame   => SettingsTab == 0;
+    public bool IsSettingsTabBefore => SettingsTab == 1;
+    public bool IsSettingsTabDuring => SettingsTab == 2;
+    public bool IsSettingsTabAfter  => SettingsTab == 3;
+    public bool ShowModClientSection => SettingsTab == 4 && !IsRom;
+    public string SettingsTabTitle => SettingsTab switch
+    {
+        0 => "Game · launch file, files and folders",
+        1 => "Before launch · runs before the game starts",
+        2 => "During launch · runs alongside the game",
+        3 => "After launch · runs when the game exits",
+        _ => IsRom ? "Online · not available for ROM games" : "Online · mod client and server",
+    };
+    partial void OnSettingsTabChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsSettingsTabGame));
+        OnPropertyChanged(nameof(IsSettingsTabBefore));
+        OnPropertyChanged(nameof(IsSettingsTabDuring));
+        OnPropertyChanged(nameof(IsSettingsTabAfter));
+        OnPropertyChanged(nameof(ShowModClientSection));
+        OnPropertyChanged(nameof(SettingsTabTitle));
+    }
+    [RelayCommand]
+    private void SelectSettingsTab(string? tab)
+    {
+        if (int.TryParse(tab, out var t)) SettingsTab = Math.Clamp(t, 0, 4);
+    }
+    public void StepSettingsTab(int delta) => SettingsTab = (SettingsTab + delta + 5) % 5;
+
     /// <summary>Custom .exe or .bat path saved for this game (overrides auto-detected).</summary>
     [ObservableProperty] private string _settingsExePath = "";
 
@@ -2348,6 +2395,7 @@ public partial class GameDetailViewModel : ViewModelBase
         NewPostLaunchArgs   = "";
         NewPostLaunchLabel  = "";
         SettingsStatus      = "";
+        SettingsTab         = 0;
         ShowSettings        = true;
     }
 
@@ -3010,7 +3058,7 @@ public partial class GameDetailViewModel : ViewModelBase
     private bool NeedsServerFirst(Models.ModClientConfig? mc) =>
         mc is { Enabled: true, AutoStartServer: true } && !string.IsNullOrWhiteSpace(mc.ServerFile)
         && !string.IsNullOrWhiteSpace(mc.ClientExe) && System.IO.File.Exists(mc.ClientExe)
-        && string.IsNullOrEmpty(Lfg?.JoinedEndpoint) && !GameServerService.IsReady(Title);
+        && string.IsNullOrEmpty(Lfg?.JoinedEndpoint) && Lfg?.InCrossplayRoom != true && !GameServerService.IsReady(Title);
 
     private string ServerAddress() =>
         Lfg is { IsHosting: true } && string.Equals(Lfg.HostedGame, Title, StringComparison.OrdinalIgnoreCase)
@@ -3061,6 +3109,8 @@ public partial class GameDetailViewModel : ViewModelBase
             LaunchTargetPromptPath = "";
             LaunchPromptLaunchers.Clear();
             if (!IsRom) foreach (var l in AvailableLaunchers()) LaunchPromptLaunchers.Add(l);
+            // Non-Steam/Epic games: Game Settings already has the exe/ROM picker, so go there instead of a bare file dialog.
+            if (LaunchPromptLaunchers.Count == 0) { OpenSettingsFromLaunchPrompt(); return; }
             OnPropertyChanged(nameof(HasLaunchPromptLaunchers));
             OnPropertyChanged(nameof(LaunchTargetPromptText));
             ShowLaunchTargetPrompt = true;
@@ -4544,6 +4594,12 @@ public partial class GameDetailViewModel : ViewModelBase
     [ObservableProperty] private bool   _isLfgBusy;
     [ObservableProperty] private string _lfgStatus = "";
     [ObservableProperty] private string _lfgHostAddress = "";
+    /// <summary>Connection method choices shown when starting a group, LFG post or game invite.</summary>
+    public string[] LfgModeLabels { get; } = LfgMode.All.Select(LfgMode.Label).ToArray();
+    [NotifyPropertyChangedFor(nameof(SelectedLfgMode), nameof(ShowLfgHostAddress))]
+    [ObservableProperty] private string _selectedLfgModeLabel = LfgMode.Label(LfgMode.Auto);
+    public string SelectedLfgMode => LfgMode.FromLabel(SelectedLfgModeLabel);
+    public bool ShowLfgHostAddress => IsLfgNotHosting && SelectedLfgMode is LfgMode.Auto or LfgMode.HostIp;
     public bool IsLfgHosting => Lfg?.IsHosting == true;
     public bool IsLfgNotHosting => !IsLfgHosting;
     public bool IsLfgConnected => !string.IsNullOrEmpty(Lfg?.JoinedEndpoint);
@@ -4564,6 +4620,7 @@ public partial class GameDetailViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(IsLfgHosting));
         OnPropertyChanged(nameof(IsLfgNotHosting));
+        OnPropertyChanged(nameof(ShowLfgHostAddress));
         OnPropertyChanged(nameof(IsLfgConnected));
         OnPropertyChanged(nameof(NoLfgRooms));
         OnPropertyChanged(nameof(LfgHeader));
@@ -4591,7 +4648,7 @@ public partial class GameDetailViewModel : ViewModelBase
         try
         {
             IsLfgBusy = true;
-            await Lfg.HostAsync(Title, Platform, group, hostAddress: LfgHostAddress);
+            await Lfg.HostAsync(Title, Platform, group, hostAddress: LfgHostAddress, mode: SelectedLfgMode);
             LfgStatus = (group ? "✓ Group is live." : "✓ Looking for players…") + " " + Lfg.ConnectionInfo + ".";
         }
         catch (Exception ex) { LfgStatus = "Could not start: " + ex.Message; }

@@ -26,6 +26,16 @@ public partial class GameDetailView : UserControl
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         Unloaded           += OnUnloaded;
+        AddHandler(KeyDownEvent, OnSettingsTabKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>LB / RB (PageUp / PageDown) cycle the Game Settings tabs.</summary>
+    private void OnSettingsTabKey(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not GameDetailViewModel { ShowSettings: true } vm) return;
+        if (e.Key != Key.PageUp && e.Key != Key.PageDown) return;
+        vm.StepSettingsTab(e.Key == Key.PageDown ? 1 : -1);
+        e.Handled = true;
     }
 
     /// <summary>Scrolls the detail page back to the top so playtime and header info are visible.</summary>

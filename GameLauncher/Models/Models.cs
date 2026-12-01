@@ -53,6 +53,8 @@ namespace GameLauncher.Models
         [JsonPropertyName("sysSpecMin")]         public SystemSpec?   SysSpecMin         { get; set; }
         [JsonPropertyName("sysSpecRecommended")] public SystemSpec?   SysSpecRecommended { get; set; }
         [JsonPropertyName("achievementsUrl")]    public string?       AchievementsUrl    { get; set; }
+        /// <summary>Per-user licence for Game OS exclusives, issued when the game is claimed (launcher or web).</summary>
+        [JsonPropertyName("licenseKey")]         public string?       LicenseKey         { get; set; }
         [JsonPropertyName("trailerUrl")]         public string?       TrailerUrl         { get; set; }
         [JsonPropertyName("exophaseUrl")]        public string?       ExophaseUrl        { get; set; }
         /// <summary>Steam App ID for games sourced from the Steam API (0 or null = not a Steam game).</summary>
