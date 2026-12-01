@@ -22,26 +22,32 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Padding="18">
-                    <StackPanel Spacing="12">
+                    <StackPanel Spacing="10">
                         <TextBlock Text="Current Session" FontSize="20" FontWeight="SemiBold" Foreground="White"/>
                         <TextBlock Text="{Binding CurrentGameTitle}" Foreground="#ECECEC" FontSize="15" IsVisible="{Binding IsPlayingGame}" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding CurrentSessionLabel}" Foreground="#B3B3B3" FontSize="12"/>
-
-                        <Button Classes="btn-primary" Command="{Binding ExitGameCommand}" IsVisible="{Binding IsPlayingGame}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="⏹" FontSize="14"/>
-                                <TextBlock Text="Exit Game" FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Button>
-
-                        <Button Classes="btn-secondary"
-                                IsVisible="{Binding HasAchievementsProgress}"
-                                Command="{Binding OpenAchievementsCommand}">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="🏆 Achievements" Foreground="#ECECEC" FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding AchievementsLabel}" Foreground="#FFD400" FontSize="12"/>
-                            </StackPanel>
-                        </Button>
+                        <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding HubActions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:QuickMenuHubActionVm">
+                                        <Button Classes="btn-secondary qm-friend-action" Classes.cursor="{Binding IsCursor}"
+                                                views:BringIntoViewBehavior.Active="{Binding IsCursor}"
+                                                IsHitTestVisible="{Binding IsActionable}"
+                                                Command="{Binding ActivateCommand}" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Margin="0,2" Padding="14,10">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <TextBlock Text="{Binding Glyph}" FontSize="20" Width="36" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Subtitle}" Foreground="#9E9E9E" FontSize="11"
+                                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSubtitle}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
                     </StackPanel>
                 </Border>
 
