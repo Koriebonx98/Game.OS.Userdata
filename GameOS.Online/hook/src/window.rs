@@ -1139,7 +1139,16 @@ fn clamp_i32(v: u32) -> i32 {
 /// coordinates instead of stretching them apart.
 pub(crate) fn target_window_size(pane: PaneRect, exclusive: Option<(u32, u32)>) -> (i32, i32) {
     match exclusive {
-        Some((w, h)) if w >= 320 && h >= 200 => (clamp_i32(w), clamp_i32(h)),
+        Some((w, h)) if w >= 320 && h >= 200 => {
+            // A game forcing a size bigger than its pane (iw4x's fixed resolution) is scaled
+            // down, aspect kept, so the whole picture stays inside the pane.
+            if pane.width > 0 && pane.height > 0 && (w > pane.width || h > pane.height) {
+                let k = (pane.width as f64 / w as f64).min(pane.height as f64 / h as f64);
+                (clamp_i32(((w as f64 * k) as u32).max(1)), clamp_i32(((h as f64 * k) as u32).max(1)))
+            } else {
+                (clamp_i32(w), clamp_i32(h))
+            }
+        }
         _ => (clamp_i32(pane.width), clamp_i32(pane.height)),
     }
 }
