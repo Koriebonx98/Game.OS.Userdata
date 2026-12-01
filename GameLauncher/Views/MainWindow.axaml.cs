@@ -1548,11 +1548,19 @@ public partial class MainWindow : Window
         // Guide toggles the quick menu from anywhere (also over a running game, split screen included).
         _xinput.OnGuide = ToggleQuickMenuFromPad;
 
-        // Share button → Win+Alt+PrintScreen screenshot (Xbox app / Game Bar)
+        // Share (Back + Y): tap = screenshot, hold = start / stop recording, saved to the game's Media folder.
+        string SharePlatform() => _boundVm?.DetailVm is { IsGameRunning: true } d1 && !string.IsNullOrWhiteSpace(d1.RunningPlatform) ? d1.RunningPlatform : "PC";
+        string ShareTitle() => _boundVm?.DetailVm is { IsGameRunning: true } d2 && !string.IsNullOrWhiteSpace(d2.RunningTitle) ? d2.RunningTitle : "Desktop";
         _xinput.OnShare = () =>
         {
             if (!OperatingSystem.IsWindows()) return;
-            GameLauncher.Services.NativeMethods.TakeScreenshot();
+            GameLauncher.Services.CaptureService.TakeScreenshot(SharePlatform(), ShareTitle());
+        };
+        _xinput.OnShareHold = () =>
+        {
+            if (!OperatingSystem.IsWindows()) return;
+            if (GameLauncher.Services.CaptureService.IsRecording) GameLauncher.Services.CaptureService.StopRecording();
+            else GameLauncher.Services.CaptureService.StartRecording(SharePlatform(), ShareTitle());
         };
     }
 

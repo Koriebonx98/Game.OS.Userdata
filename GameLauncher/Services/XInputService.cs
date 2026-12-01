@@ -92,6 +92,31 @@ internal sealed class XInputService
     /// fires directly.
     /// </summary>
     public Action? OnShare { get; set; }
+    /// <summary>Share held for about a second: starts or stops screen recording.</summary>
+    public Action? OnShareHold { get; set; }
+    private DateTime _shareDownAt;
+    private bool _shareHeld, _shareHoldFired;
+    private static readonly TimeSpan ShareHoldTime = TimeSpan.FromMilliseconds(800);
+
+    /// <summary>Back + Y stands in for the Share button, which XInput does not report: a tap is a screenshot, a hold toggles recording.</summary>
+    private bool ProcessShare(ushort b)
+    {
+        bool down = (b & BackMask) != 0 && (b & ButtonYMask) != 0 && (b & StartMask) == 0;
+        if (down)
+        {
+            if (!_shareHeld) { _shareHeld = true; _shareHoldFired = false; _shareDownAt = DateTime.UtcNow; }
+            else if (!_shareHoldFired && DateTime.UtcNow - _shareDownAt >= ShareHoldTime) { _shareHoldFired = true; OnShareHold?.Invoke(); }
+            return true;
+        }
+        if (_shareHeld)
+        {
+            _shareHeld = false;
+            if (!_shareHoldFired) OnShare?.Invoke();
+            _shareHoldFired = false;
+            _latchedButtons = b;
+        }
+        return false;
+    }
 
     // ── Internal latch state ──────────────────────────────────────────────────
     private ushort _latchedButtons;
@@ -197,6 +222,13 @@ internal sealed class XInputService
             return;
         }
         _guideLatched = false;
+
+        // Share works over a running game too; the buttons of the chord are swallowed while it is held.
+        if (ProcessShare(b))
+        {
+            _latchedButtons = b;
+            return;
+        }
 
         bool comboDown = (b & StartMask) != 0 && (b & BackMask) != 0;
         FireStick(comboDown, ref _comboLatched, OnStartSelect);
