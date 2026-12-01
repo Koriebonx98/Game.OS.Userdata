@@ -27,6 +27,29 @@ namespace GameLauncher.Services
                 .Replace("{IP}", address, StringComparison.OrdinalIgnoreCase)
                 .Replace("$IP", address, StringComparison.OrdinalIgnoreCase);
 
+        public static bool HasAddressPlaceholder(string text) =>
+            text.Contains("$TempIP", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("{IP}", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("$IP", StringComparison.OrdinalIgnoreCase);
+
+        public static bool TryExpandRoomArguments(string text, string roomAddress, out string expanded)
+        {
+            expanded = text;
+            if (!HasAddressPlaceholder(text)) return true;
+            if (string.IsNullOrWhiteSpace(roomAddress)) return false;
+            expanded = ExpandAddress(text, roomAddress);
+            return true;
+        }
+
+        public static string MatchingRoomAddress(string roomAddress, string roomGame, string roomPlatform,
+            string game, string platform) =>
+            !string.IsNullOrWhiteSpace(roomAddress)
+            && string.Equals(PlatformHelper.NormalizeTitleForComparison(roomGame),
+                PlatformHelper.NormalizeTitleForComparison(game), StringComparison.Ordinal)
+            && string.Equals(PlatformHelper.NormalizePlatform(roomPlatform),
+                PlatformHelper.NormalizePlatform(platform), StringComparison.OrdinalIgnoreCase)
+                ? roomAddress : "";
+
         /// <summary>Connect template for a mod-client exe: "-multiplayer -connect {IP}" for iw*/t7/etc. clients, else "-connect {IP}".</summary>
         public static string DefaultTemplate(string? clientExe)
         {
@@ -39,12 +62,8 @@ namespace GameLauncher.Services
         public static string ConnectArgument(string template, string configuredAddress, string roomAddress,
             string roomGame, string roomPlatform, string game, string platform, string? clientExe = null)
         {
-            var address = !string.IsNullOrWhiteSpace(roomAddress)
-                && string.Equals(PlatformHelper.NormalizeTitleForComparison(roomGame),
-                    PlatformHelper.NormalizeTitleForComparison(game), StringComparison.Ordinal)
-                && string.Equals(PlatformHelper.NormalizePlatform(roomPlatform),
-                    PlatformHelper.NormalizePlatform(platform), StringComparison.OrdinalIgnoreCase)
-                ? roomAddress : configuredAddress;
+            var matchedAddress = MatchingRoomAddress(roomAddress, roomGame, roomPlatform, game, platform);
+            var address = !string.IsNullOrWhiteSpace(matchedAddress) ? matchedAddress : configuredAddress;
             if (string.IsNullOrWhiteSpace(address)) return "";
             if (string.IsNullOrWhiteSpace(template)) template = DefaultTemplate(clientExe);
             return ExpandAddress(template, address);

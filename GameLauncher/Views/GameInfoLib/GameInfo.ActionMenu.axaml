@@ -81,14 +81,10 @@
                     <Button Classes="btn-secondary" Command="{Binding CloseLfgCommand}" Content="✕  Close"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
-                    <ComboBox ItemsSource="{Binding LfgModeLabels}" SelectedItem="{Binding SelectedLfgModeLabel}"
-                              HorizontalAlignment="Stretch" IsVisible="{Binding IsLfgNotHosting}"/>
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsLfgNotHosting}">
                         <TextBlock Text="Room size" VerticalAlignment="Center" Foreground="#8b949e" FontSize="12"/>
                         <ComboBox ItemsSource="{Binding LfgRoomSizes}" SelectedItem="{Binding SelectedLfgRoomSize}" MinWidth="90"/>
                     </StackPanel>
-                    <TextBox Text="{Binding LfgHostAddress}" IsVisible="{Binding ShowLfgHostAddress}"
-                             Watermark="Optional: host LAN/VPN IPv4 address" FontSize="12"/>
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsLfgNotHosting}">
                         <Button Classes="btn-primary" Command="{Binding StartLfgCommand}" Content="🔍  Looking for players"/>
                         <Button Classes="btn-secondary" Command="{Binding StartGroupCommand}" Content="👥  Start a group"/>

@@ -92,9 +92,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         try
         {
             if (!_lfg.IsHosting)
-                await _lfg.HostAsync(game, platform, true,
-                    hostAddress: string.Equals(DetailVm.Title, game, StringComparison.OrdinalIgnoreCase) ? DetailVm.LfgHostAddress : null,
-                    mode: string.Equals(DetailVm.Title, game, StringComparison.OrdinalIgnoreCase) ? DetailVm.SelectedLfgMode : LfgMode.Auto);
+            {
+                await _lfg.HostAsync(game, platform, true);
+                NotificationService.ShowDeveloperNotification("Room started", _lfg.ConnectionInfo);
+            }
             else if (!string.Equals(_lfg.HostedGame, game, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(_lfg.HostedPlatform, platform, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Close your current room before inviting friends to another game.");
@@ -246,7 +247,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// Starts the party host. With no hosted relay configured the host streams directly: friends join the host's
-    /// private virtual-LAN room (temporary address, never the real IP) and open its stream page with a temporary PIN.
+    /// private virtual-LAN room and open its stream page with a temporary PIN.
     /// </summary>
     private async Task<(string? Room, string? Relay, int? Port, string? Pin)> BeginPartyHostAsync(WatchPartyRequest req)
     {
@@ -263,7 +264,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         {
             if (_lfg == null) throw new InvalidOperationException("Room service is unavailable.");
             if (_lfg.IsHosting) throw new InvalidOperationException("Close your current room before starting a watch party.");
-            await _lfg.HostAsync(req.Title, "Watch Party", true, mode: Services.LfgMode.Lan);
+            await _lfg.HostAsync(req.Title, "Watch Party", true);
             _partyOwnsRoom = _directParty = true;
             var (port, pin) = StreamHostService.StartParty();
             return (_lfg.HostedRoomId, null, port, pin);
@@ -310,13 +311,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             catch (Exception ex) { status[friend] = "failed: " + ex.Message; }
         }
 
-        IReadOnlyList<string> Lines() => status.Select(kv => kv.Value switch
+        IReadOnlyList<string> Lines() => (_directParty && _lfg != null
+            ? new[] { _lfg.ConnectionInfo } : Array.Empty<string>()).Concat(status.Select(kv => kv.Value switch
         {
             "accepted" => $"✓  {kv.Key} joined",
             "declined" => $"✕  {kv.Key} declined",
             "pending"  => $"⏳  Waiting for {kv.Key}…",
             _          => $"⚠  {kv.Key}: {kv.Value}",
-        }).ToList();
+        })).ToList();
         report(Lines());
 
         if (ids.Count == 0)
