@@ -21,7 +21,7 @@ namespace GameLauncher.Services
     {
         private const string AdapterName = "GameOS";
         private const byte Register = 0x01, RegisterAck = 0x02, RelaySend = 0x10, RelayRecv = 0x11,
-                           Direct = 0x20, Punch = 0x21, PunchAck = 0x22;
+                           Direct = 0x20, Punch = 0x21, PunchAck = 0x22, PeerList = 0x30;
         private static readonly TimeSpan DirectTimeout = TimeSpan.FromSeconds(15);
 
         private sealed class Peer
@@ -43,6 +43,8 @@ namespace GameLauncher.Services
         public bool IsRunning => _running;
         public string Status { get; private set; } = "";
         public string LocalIp { get; private set; } = "";
+        /// <summary>Public "ip:port" found through STUN when running without a relay; friends punch through to this address.</summary>
+        public string? PublicEndpoint { get; private set; }
 
         public static bool IsSupported =>
             OperatingSystem.IsWindows() && File.Exists(Path.Combine(AppContext.BaseDirectory, "wintun.dll"));
@@ -56,10 +58,15 @@ namespace GameLauncher.Services
             try
             {
                 _token = s.Token; _myVip = s.Vip; _subnet = s.Subnet; LocalIp = s.Ip;
-                var addr = Dns.GetHostAddresses(s.RelayHost);
-                IPAddress? v4 = Array.Find(addr, a => a.AddressFamily == AddressFamily.InterNetwork);
-                if (v4 == null) { Status = "Relay host could not be resolved"; return false; }
-                _relay = new IPEndPoint(v4, s.RelayPort);
+                PublicEndpoint = null;
+                if (!string.IsNullOrEmpty(s.RelayHost))
+                {
+                    var addr = Dns.GetHostAddresses(s.RelayHost);
+                    IPAddress? v4 = Array.Find(addr, a => a.AddressFamily == AddressFamily.InterNetwork);
+                    if (v4 == null) { Status = "Relay host could not be resolved"; return false; }
+                    _relay = new IPEndPoint(v4, s.RelayPort);
+                }
+                else _relay = null;
 
                 var guid = Guid.Empty;
                 _adapter = Wintun.WintunCreateAdapter(AdapterName, "Game.OS", ref guid);
@@ -72,6 +79,11 @@ namespace GameLauncher.Services
                 Netsh($"interface ipv4 set subinterface \"{AdapterName}\" mtu=1280 store=active");
 
                 _udp = new UdpClient(new IPEndPoint(IPAddress.Any, 0));
+                if (_relay == null)
+                {
+                    PublicEndpoint = StunLookup(_udp);
+                    if (PublicEndpoint == null) { Status = "Could not reach the internet to set up a direct connection"; Stop(); return false; }
+                }
                 _running = true;
                 _netReader = new Thread(NetLoop) { IsBackground = true, Name = "gameos-vpn-net" };
                 _tunReader = new Thread(TunLoop) { IsBackground = true, Name = "gameos-vpn-tun" };
@@ -118,7 +130,8 @@ namespace GameLauncher.Services
             {
                 try
                 {
-                    _udp!.Send(reg, reg.Length, _relay!);
+                    if (_relay != null) _udp!.Send(reg, reg.Length, _relay);
+                    if (_relay == null && _myVip == 1) SendPeerList();
                     var punch = new byte[5];
                     punch[0] = Punch; WriteVip(punch, 1, _myVip);
                     foreach (var p in _peers.Values) _udp.Send(punch, punch.Length, p.EndPoint);
@@ -126,6 +139,84 @@ namespace GameLauncher.Services
                 catch { /* socket closed or transient */ }
                 for (int i = 0; i < 20 && _running; i++) Thread.Sleep(250);
             }
+        }
+
+        /// <summary>Adds a peer to a relay-less network (invite hand-off); direct traffic starts once both sides punch through.</summary>
+        public void AddPeer(int vip, IPEndPoint ep)
+        {
+            if (vip == _myVip || vip < 1 || vip > 254) return;
+            var peer = _peers.GetOrAdd(vip, _ => new Peer { Vip = vip });
+            if (!peer.EndPoint.Equals(ep)) { peer.EndPoint = ep; peer.LastDirectTicks = 0; }
+        }
+
+        // The host tells every guest about the other guests so they can reach each other directly.
+        private void SendPeerList()
+        {
+            var list = new System.Collections.Generic.List<object>();
+            foreach (var p in _peers.Values) list.Add(new { vip = p.Vip, ip = p.EndPoint.Address.ToString(), port = p.EndPoint.Port });
+            if (list.Count < 2) return;
+            var json = JsonSerializer.SerializeToUtf8Bytes(new { peers = list });
+            var buf = new byte[1 + json.Length];
+            buf[0] = PeerList;
+            Buffer.BlockCopy(json, 0, buf, 1, json.Length);
+            foreach (var p in _peers.Values) _udp!.Send(buf, buf.Length, p.EndPoint);
+        }
+
+        private void HandlePeerList(IPEndPoint from, byte[] msg)
+        {
+            if (_relay != null || !_peers.TryGetValue(1, out var host) || !host.EndPoint.Equals(from)) return;
+            try
+            {
+                using var doc = JsonDocument.Parse(new ReadOnlyMemory<byte>(msg, 1, msg.Length - 1));
+                foreach (var el in doc.RootElement.GetProperty("peers").EnumerateArray())
+                {
+                    int vip = el.GetProperty("vip").GetInt32();
+                    if (vip == 1 || vip == _myVip) continue;
+                    if (IPAddress.TryParse(el.GetProperty("ip").GetString(), out var ip) && ip.AddressFamily == AddressFamily.InterNetwork)
+                        AddPeer(vip, new IPEndPoint(ip, el.GetProperty("port").GetInt32()));
+                }
+            }
+            catch { /* malformed list */ }
+        }
+
+        private static string? StunLookup(UdpClient udp)
+        {
+            foreach (var server in new[] { ("stun.l.google.com", 19302), ("stun1.l.google.com", 19302), ("stun.cloudflare.com", 3478) })
+            {
+                try
+                {
+                    var target = Array.Find(Dns.GetHostAddresses(server.Item1), a => a.AddressFamily == AddressFamily.InterNetwork);
+                    if (target == null) continue;
+                    var req = new byte[20];
+                    req[1] = 0x01; req[4] = 0x21; req[5] = 0x12; req[6] = 0xA4; req[7] = 0x42;
+                    System.Security.Cryptography.RandomNumberGenerator.Fill(req.AsSpan(8, 12));
+                    udp.Client.ReceiveTimeout = 2000;
+                    udp.Send(req, req.Length, new IPEndPoint(target, server.Item2));
+                    var from = new IPEndPoint(IPAddress.Any, 0);
+                    var res = udp.Receive(ref from);
+                    if (res.Length < 20 || res[0] != 0x01 || res[1] != 0x01 || !res.AsSpan(8, 12).SequenceEqual(req.AsSpan(8, 12))) continue;
+                    for (int i = 20; i + 4 <= res.Length;)
+                    {
+                        int type = (res[i] << 8) | res[i + 1], len = (res[i + 2] << 8) | res[i + 3], v = i + 4;
+                        if ((type == 0x0020 || type == 0x0001) && len >= 8 && v + 8 <= res.Length && res[v + 1] == 0x01)
+                        {
+                            int port = (res[v + 2] << 8) | res[v + 3];
+                            var ip = new byte[] { res[v + 4], res[v + 5], res[v + 6], res[v + 7] };
+                            if (type == 0x0020)
+                            {
+                                port ^= 0x2112;
+                                ip[0] ^= 0x21; ip[1] ^= 0x12; ip[2] ^= 0xA4; ip[3] ^= 0x42;
+                            }
+                            udp.Client.ReceiveTimeout = 0;
+                            return new IPEndPoint(new IPAddress(ip), port).ToString();
+                        }
+                        i = v + ((len + 3) & ~3);
+                    }
+                }
+                catch { /* try the next STUN server */ }
+            }
+            udp.Client.ReceiveTimeout = 0;
+            return null;
         }
 
         private void NetLoop()
@@ -151,6 +242,7 @@ namespace GameLauncher.Services
                             try { _udp!.Send(ack, ack.Length, any); } catch { }
                         }
                         break;
+                    case PeerList when msg.Length > 1: HandlePeerList(any, msg); break;
                     case PunchAck when msg.Length >= 5:
                         MarkDirect(any, ReadVip(msg, 1));
                         break;
@@ -212,6 +304,7 @@ namespace GameLauncher.Services
         private void SendTo(Peer p, byte[] ip)
         {
             bool direct = IsDirect(p, Environment.TickCount64);
+            if (!direct && _relay == null) return;
             var buf = new byte[(direct ? 5 : 9) + ip.Length];
             if (direct)
             {
@@ -263,6 +356,7 @@ namespace GameLauncher.Services
             }
             _session = _adapter = IntPtr.Zero;
             _peers.Clear();
+            PublicEndpoint = null;
         }
 
         public void Dispose() => Stop();

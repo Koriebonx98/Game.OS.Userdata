@@ -4368,7 +4368,7 @@ app.post('/api/lfg', authenticateToken, (req, res) => {
     lfgRooms.set(roomId, {
         roomId, host, game: game.trim(), platform: platform.trim(),
         kind: kind === 'group' ? 'group' : 'lfg',
-        maxPlayers: Math.min(Math.max(parseInt(maxPlayers, 10) || 4, 2), 32),
+        maxPlayers: Math.min(Math.max(parseInt(maxPlayers, 10) || 4, 2), 64),
         endpoint: wantVpn ? `10.77.${subnet}.1` : (crossplay ? '' : endpoint),
         crossplay, subnet, members: [host], lastSeen: Date.now(),
     });

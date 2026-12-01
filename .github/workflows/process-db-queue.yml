@@ -64,6 +64,10 @@ jobs:
         working-directory: db
         run: python3 "$GITHUB_WORKSPACE/.github/scripts/process_db_queue.py"
 
+      - name: Process user fix reports (pictures, names, connections)
+        working-directory: db
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/process_fix_queue.py"
+
       - name: Commit and push
         working-directory: db
         run: |

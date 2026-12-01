@@ -1750,6 +1750,14 @@ public partial class MainWindow : Window
                 case Key.Enter:
                     DetailHost?.HandleNavKey(key, activateWithEnter: true);
                     return;
+                case Key.PageUp:
+                case Key.PageDown:
+                    if (vm.DetailVm.ShowSettings)
+                    {
+                        vm.DetailVm.StepSettingsTab(key == Key.PageDown ? 1 : -1);
+                        return;
+                    }
+                    break;
                 case Key.Escape:
                 case Key.Y:
                     if (DetailHost != null) DetailHost.HandleBack();

@@ -97,11 +97,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             else if (!string.Equals(_lfg.HostedGame, game, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(_lfg.HostedPlatform, platform, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Close your current room before inviting friends to another game.");
-            await _client.SendMessageInviteAsync(friend, new GameInvite
+            var invite = new GameInvite
             {
                 GameName = game, Platform = platform, ConnectionType = connectionType,
                 Kind = "game", RoomId = _lfg.HostedRoomId,
-            });
+            };
+            _lfg.PrepareInvite(invite);
+            var inviteId = await _client.SendMessageInviteAsync(friend, invite);
+            _lfg.WatchAcceptance(friend, inviteId, invite.LanVip);
         }
         finally { _inviteRoomGate.Release(); }
     }
@@ -113,6 +116,15 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         if (string.IsNullOrWhiteSpace(invite.RoomId) || (invite.IsWatchParty && invite.StreamPort == null)) return;
         if (_lfg == null) throw new InvalidOperationException("Room service is unavailable.");
         if (_lfg.IsHosting && string.Equals(_lfg.HostedRoomId, invite.RoomId, StringComparison.Ordinal)) return;
+        if (invite.IsP2pLan)
+        {
+            invite.AcceptEndpoint = await _lfg.JoinP2pAsync(invite);
+            if (invite.IsWatchParty) return;
+            DetailVm.LfgStatus = $"Joined {invite.From}'s room. {_lfg.ConnectionInfo}.";
+            NotificationService.ShowDeveloperNotification($"Joined {invite.From}'s room",
+                "Connected over the Game.OS virtual network. Press Play to connect automatically.");
+            return;
+        }
         await _lfg.JoinAsync(new LfgRoom
         {
             RoomId = invite.RoomId, Host = invite.From, Game = invite.GameName, Platform = invite.Platform,
@@ -250,7 +262,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         {
             if (_lfg == null) throw new InvalidOperationException("Room service is unavailable.");
             if (_lfg.IsHosting) throw new InvalidOperationException("Close your current room before starting a watch party.");
-            await _lfg.HostAsync(req.Title, "Watch Party", true);
+            await _lfg.HostAsync(req.Title, "Watch Party", true, mode: Services.LfgMode.Lan);
             _partyOwnsRoom = _directParty = true;
             var (port, pin) = StreamHostService.StartParty();
             return (_lfg.HostedRoomId, null, port, pin);
@@ -282,13 +294,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         {
             try
             {
-                ids[friend] = await _client.SendWatchInviteAsync(friend, new GameInvite
+                var watchInvite = new GameInvite
                 {
                     GameName = req.Title, Kind = "watch", RoomId = info.Room, RelayUrl = info.Relay,
                     Platform = streamPort != null ? "Watch Party" : "",
                     StreamPort = streamPort, StreamPin = streamPin,
                     MediaType = req.MediaType, Season = req.Season, Episode = req.Episode,
-                });
+                };
+                if (_directParty) _lfg?.PrepareInvite(watchInvite);
+                ids[friend] = await _client.SendWatchInviteAsync(friend, watchInvite);
+                if (_directParty) _lfg?.WatchAcceptance(friend, ids[friend], watchInvite.LanVip);
                 status[friend] = "pending";
             }
             catch (Exception ex) { status[friend] = "failed: " + ex.Message; }

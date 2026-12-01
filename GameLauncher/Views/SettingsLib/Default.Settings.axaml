@@ -505,6 +505,30 @@
 
                             <Rectangle Height="1" Fill="#21262d"/>
 
+                            <!-- App Store install behaviour -->
+                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <TextBlock Text="Build App Store apps from source"
+                                               FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="On: clone the GitHub repo, build it and place the files in Apps/ or Emulators/ (needs git plus dotnet, cargo, npm or cmake). Off: download the latest release. Installed apps are updated the same way."
+                                               FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AppInstallFromSource}"
+                                              OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <TextBlock Text="Keep source files after building"
+                                               FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Keeps the cloned source so you can rebuild the app even if the repository is taken down."
+                                               FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding KeepAppSource}"
+                                              OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                            </Grid>
+
+                            <Rectangle Height="1" Fill="#21262d"/>
+
                             <!-- Switch log reading toggle -->
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">

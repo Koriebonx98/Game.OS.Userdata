@@ -668,7 +668,7 @@
     <Border x:Name="SettingsHost" IsVisible="{Binding ShowSettings}" Background="#CC000000" ZIndex="50">
                 <!-- ── Settings panel (shown when ··· is clicked) ── -->
                 <Border Background="#161b22" BorderBrush="#30363d" BorderThickness="1"
-                        CornerRadius="16" Padding="24,20" Width="720" MaxHeight="640"
+                        CornerRadius="20" Padding="32,26" Width="960" MaxHeight="780"
                         HorizontalAlignment="Center" VerticalAlignment="Center">
                   <Border.Styles>
                     <!-- Controller-friendly: big targets and an unmistakable focus ring for D-pad navigation -->
@@ -706,15 +706,15 @@
 
                         <!-- Tabs: LB / RB (PageUp / PageDown) switch sections -->
                         <Grid ColumnDefinitions="Auto,*,Auto">
-                            <TextBlock Grid.Column="0" Text="◀ LB  " FontSize="12" Foreground="#8b949e" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="0" Text="◀ LB  " FontSize="15" FontWeight="Bold" Foreground="#58a6ff" VerticalAlignment="Center"/>
                             <UniformGrid Grid.Column="1" Rows="1">
-                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="0" Content="🎯 Game"/>
-                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="1" Content="▶ Before"/>
-                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="2" Content="⏯ During"/>
-                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="3" Content="⏹ After"/>
-                                <Button Classes="btn-secondary" Margin="2" Command="{Binding SelectSettingsTabCommand}" CommandParameter="4" Content="🎮 Online"/>
+                                <Button Classes="btn-secondary" Classes.btn-primary="{Binding IsSettingsTabGame}" Margin="2" MinHeight="48" FontSize="14" Command="{Binding SelectSettingsTabCommand}" CommandParameter="0" Content="🎯 Game"/>
+                                <Button Classes="btn-secondary" Classes.btn-primary="{Binding IsSettingsTabBefore}" Margin="2" MinHeight="48" FontSize="14" Command="{Binding SelectSettingsTabCommand}" CommandParameter="1" Content="▶ Before"/>
+                                <Button Classes="btn-secondary" Classes.btn-primary="{Binding IsSettingsTabDuring}" Margin="2" MinHeight="48" FontSize="14" Command="{Binding SelectSettingsTabCommand}" CommandParameter="2" Content="⏯ During"/>
+                                <Button Classes="btn-secondary" Classes.btn-primary="{Binding IsSettingsTabAfter}" Margin="2" MinHeight="48" FontSize="14" Command="{Binding SelectSettingsTabCommand}" CommandParameter="3" Content="⏹ After"/>
+                                <Button Classes="btn-secondary" Classes.btn-primary="{Binding ShowModClientSection}" Margin="2" MinHeight="48" FontSize="14" Command="{Binding SelectSettingsTabCommand}" CommandParameter="4" Content="🎮 Online"/>
                             </UniformGrid>
-                            <TextBlock Grid.Column="2" Text="  RB ▶" FontSize="12" Foreground="#8b949e" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="  RB ▶" FontSize="15" FontWeight="Bold" Foreground="#58a6ff" VerticalAlignment="Center"/>
                         </Grid>
                         <TextBlock Text="{Binding SettingsTabTitle}" FontSize="14" FontWeight="Bold" Foreground="#58a6ff"/>
 

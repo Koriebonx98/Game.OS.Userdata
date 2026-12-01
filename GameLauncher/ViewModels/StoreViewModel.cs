@@ -1,4 +1,5 @@
 using System;
+using GameLauncher.Services;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -372,19 +373,73 @@ public partial class StoreViewModel : ViewModelBase, IDisposable
             FilteredAppStoreEntries.Add(e);
     }
 
+    // ── App detail ────────────────────────────────────────────────────────
+    [ObservableProperty] private AppStoreEntry? _selectedApp;
+    [ObservableProperty] private bool _isAppDetailOpen;
+    [ObservableProperty] private string _appInstallStatus = "";
+    [ObservableProperty] private bool _isAppInstalling;
+    [ObservableProperty] private string _appInstallButtonText = "Install";
+    public ObservableCollection<AppStoreEntry> SimilarApps { get; } = new();
+    public bool CanInstallSelectedApp => SelectedApp != null && AppInstallService.TryParseRepo(SelectedApp.Url, out _, out _);
+
+    /// <summary>Opens the app's detail page (info, similar apps, install).</summary>
     [RelayCommand]
     private void OpenAppUrl(AppStoreEntry? app)
     {
-        if (app == null || string.IsNullOrEmpty(app.Url)) return;
+        if (app == null) return;
+        SelectedApp = app;
+        AppInstallStatus = "";
+        SimilarApps.Clear();
+        var words = new HashSet<string>(app.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+        foreach (var o in AllAppStoreEntries
+                     .Where(o => o != app)
+                     .Select(o => (App: o, Score:
+                         (o.Genre == app.Genre && app.Genre != "" ? 3 : 0)
+                         + (o.Type == app.Type && app.Type != "" ? 2 : 0)
+                         + (o.Platform == app.Platform && app.Platform != "" ? 1 : 0)
+                         + (words.Overlaps(o.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)) ? 2 : 0)))
+                     .Where(x => x.Score >= 3)
+                     .OrderByDescending(x => x.Score).ThenBy(x => x.App.Name)
+                     .Take(8).Select(x => x.App))
+            SimilarApps.Add(o);
+        RefreshInstallButton();
+        IsAppDetailOpen = true;
+        OnPropertyChanged(nameof(CanInstallSelectedApp));
+    }
+
+    private void RefreshInstallButton() =>
+        AppInstallButtonText = SelectedApp != null && AppInstallService.GetInstalled(SelectedApp) != null ? "Check for updates" : "Install";
+
+    [RelayCommand] private void CloseAppDetail() => IsAppDetailOpen = false;
+
+    [RelayCommand]
+    private void OpenAppPage()
+    {
+        if (SelectedApp == null || string.IsNullOrEmpty(SelectedApp.Url)) return;
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName        = app.Url,
+                FileName        = SelectedApp.Url,
                 UseShellExecute = true,
             });
         }
         catch { /* best-effort */ }
+    }
+
+    [RelayCommand]
+    private async Task InstallSelectedAppAsync()
+    {
+        var app = SelectedApp;
+        if (app == null || IsAppInstalling) return;
+        IsAppInstalling = true;
+        try
+        {
+            AppInstallStatus = await Task.Run(() => AppInstallService.InstallOrUpdateAsync(
+                app, m => Avalonia.Threading.Dispatcher.UIThread.Post(() => AppInstallStatus = m)));
+        }
+        catch (Exception ex) { AppInstallStatus = "Install failed: " + ex.Message; }
+        finally { IsAppInstalling = false; RefreshInstallButton(); }
     }
 
     /// <summary>Clears the disk cache for the current platform and re-fetches from GitHub.</summary>

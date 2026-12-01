@@ -90,6 +90,7 @@ public partial class GameDetailView : UserControl
     {
         if (DataContext is not GameDetailViewModel vm) return;
         if (vm.CloseCaptureViewer()) { }
+        else if (vm.IsReportOpen)        vm.CloseReportCommand.Execute(null);
         else if (vm.ShowSettings)        vm.CloseSettingsCommand.Execute(null);
         else if (vm.IsModBrowserOpen)    vm.CloseModBrowserCommand.Execute(null);
         else if (vm.IsActionMenuOpen)    vm.CloseActionMenuCommand.Execute(null);

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GameLauncher.ViewModels"
              xmlns:store="using:GameLauncher.Views.StoreLib"
+             xmlns:models="using:GameLauncher.Models"
              x:Class="GameLauncher.Views.StoreView"
              x:DataType="vm:StoreViewModel"
              Background="#0d1117">
@@ -30,6 +31,52 @@
             <Button Content="⌨  Keyboard" Click="OnKeyboardClick" Padding="14,8" CornerRadius="8"
                     Background="#E6161b22" Foreground="White" BorderBrush="#30363d" BorderThickness="1"/>
         </StackPanel>
+        <Border Background="#E6000000" IsVisible="{Binding IsAppDetailOpen}">
+            <Border Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="16"
+                    MaxWidth="900" MaxHeight="640" Margin="32" Padding="28"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ScrollViewer>
+                    <StackPanel Spacing="14" DataContext="{Binding}">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Width="96" Height="96" CornerRadius="16" ClipToBounds="True" Background="#21262d" Margin="0,0,18,0">
+                                <TextBlock Text="📦" FontSize="44" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SelectedApp.Name}" FontSize="26" FontWeight="Bold" Foreground="White"/>
+                                <TextBlock Foreground="#8b949e" FontSize="13">
+                                    <Run Text="{Binding SelectedApp.Genre}"/><Run Text="  ·  "/><Run Text="{Binding SelectedApp.Type}"/><Run Text="  ·  "/><Run Text="{Binding SelectedApp.Platform}"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <Button Grid.Column="2" Content="✕" Command="{Binding CloseAppDetailCommand}" VerticalAlignment="Top"/>
+                        </Grid>
+                        <TextBlock Text="{Binding SelectedApp.Description}" Foreground="#c9d1d9" FontSize="14" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SelectedApp.EmulatorPlatforms, StringFormat='Emulates: {0}'}" Foreground="#8b949e" FontSize="12"
+                                   IsVisible="{Binding SelectedApp.EmulatorPlatforms, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button Content="{Binding AppInstallButtonText}" Command="{Binding InstallSelectedAppCommand}"
+                                    IsEnabled="{Binding !IsAppInstalling}" IsVisible="{Binding CanInstallSelectedApp}"
+                                    Padding="22,10" CornerRadius="8" Background="#238636" Foreground="White" FontWeight="SemiBold"/>
+                            <Button Content="Open page" Command="{Binding OpenAppPageCommand}" Padding="18,10" CornerRadius="8"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding AppInstallStatus}" Foreground="#58a6ff" FontSize="12" TextWrapping="Wrap"
+                                   IsVisible="{Binding AppInstallStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <TextBlock Text="Similar apps" FontSize="16" FontWeight="SemiBold" Foreground="White" Margin="0,8,0,0"/>
+                        <ItemsControl ItemsSource="{Binding SimilarApps}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:AppStoreEntry">
+                                    <Button Margin="0,0,8,8" Padding="14,8" CornerRadius="8" Content="{Binding Name}"
+                                            Command="{Binding $parent[UserControl].((vm:StoreViewModel)DataContext).OpenAppUrlCommand}"
+                                            CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Border>
         <store:StoreOverlays/>
     </Panel>
 </UserControl>

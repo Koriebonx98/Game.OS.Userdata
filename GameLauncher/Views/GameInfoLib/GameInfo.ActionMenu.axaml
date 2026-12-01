@@ -38,6 +38,8 @@
                 <Button Classes="btn-secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Command="{Binding MenuOpenBrowserCommand}" Content="🌐  Browser: links, downloads &amp; walkthroughs"/>
                 <Button Classes="btn-secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Command="{Binding MenuOpenReportCommand}" Content="🚩  Report a problem (name, picture, connection)"/>
+                <Button Classes="btn-secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Command="{Binding MenuRefreshAchievementsCommand}" Content="↻  Refresh Achievements"
                         IsVisible="{Binding HasExophaseUrl}"/>
             </StackPanel>
@@ -81,6 +83,10 @@
                 <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
                     <ComboBox ItemsSource="{Binding LfgModeLabels}" SelectedItem="{Binding SelectedLfgModeLabel}"
                               HorizontalAlignment="Stretch" IsVisible="{Binding IsLfgNotHosting}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsLfgNotHosting}">
+                        <TextBlock Text="Room size" VerticalAlignment="Center" Foreground="#8b949e" FontSize="12"/>
+                        <ComboBox ItemsSource="{Binding LfgRoomSizes}" SelectedItem="{Binding SelectedLfgRoomSize}" MinWidth="90"/>
+                    </StackPanel>
                     <TextBox Text="{Binding LfgHostAddress}" IsVisible="{Binding ShowLfgHostAddress}"
                              Watermark="Optional: host LAN/VPN IPv4 address" FontSize="12"/>
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsLfgNotHosting}">
@@ -126,6 +132,31 @@
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
+        </Border>
+    </Border>
+
+    <!-- Report a problem: queued for everyone; connection fixes reach every user with the same game + client -->
+    <Border IsVisible="{Binding IsReportOpen}" Background="#CC000000">
+        <Border Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="16" Padding="20"
+                Width="520" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="8">
+                <TextBlock Text="🚩  Report a problem" FontSize="16" FontWeight="Bold" Foreground="White"/>
+                <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#8b949e"/>
+                <ComboBox ItemsSource="{Binding ReportKinds}" SelectedItem="{Binding ReportKind}" HorizontalAlignment="Stretch"/>
+                <TextBox Text="{Binding ReportSuggestion}" Watermark="{Binding ReportSuggestionHint}"
+                         IsVisible="{Binding IsReportNeedsSuggestion}"/>
+                <StackPanel Spacing="8" IsVisible="{Binding IsReportConnection}">
+                    <TextBox Text="{Binding ReportExe}" Watermark="Client exe, e.g. iw6-mod.exe"/>
+                    <TextBox Text="{Binding ReportTemplate}" Watermark="Connection, e.g. -connect $IP"/>
+                    <TextBox Text="{Binding ReportPort}" Watermark="Server port (optional), e.g. 28960"/>
+                </StackPanel>
+                <TextBlock Text="{Binding ReportStatus}" FontSize="12" Foreground="#58a6ff" TextWrapping="Wrap"
+                           IsVisible="{Binding ReportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="btn-primary" Command="{Binding SubmitReportCommand}" Content="Send report" IsEnabled="{Binding !IsReportBusy}"/>
+                    <Button Classes="btn-secondary" Command="{Binding CloseReportCommand}" Content="✕  Close"/>
+                </StackPanel>
+            </StackPanel>
         </Border>
     </Border>
 

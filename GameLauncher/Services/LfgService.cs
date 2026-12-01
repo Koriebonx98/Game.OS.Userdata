@@ -122,7 +122,7 @@ namespace GameLauncher.Services
             }
             if (mode == LfgMode.Crossplay)
             {
-                if (!_client.IsBackendMode) throw new InvalidOperationException("Crossplay rooms need the Game.OS backend.");
+                if (!_client.IsBackendMode) throw new InvalidOperationException("Crossplay rooms need the Game.OS backend (set GAMEOS_BACKEND_URL or gameos-backend.url and sign in).");
                 var cid = await _client.CreateLfgAsync(game, platform, group ? "group" : "lfg", "", maxPlayers, default, mode: "crossplay")
                     .ConfigureAwait(false);
                 HostedRoomId = cid; HostedGame = game; HostedPlatform = platform; HostedAddress = "";
@@ -172,6 +172,7 @@ namespace GameLauncher.Services
 
         private void StartRoomTimer()
         {
+            if (_p2pRoom) return;
             _roomTimer = new Timer(_ =>
             {
                 var rid = HostedRoomId;
@@ -186,12 +187,12 @@ namespace GameLauncher.Services
         /// <summary>Creates a room on the Game.OS virtual LAN; this PC hosts at 10.77.N.1. Returns false to fall back to LAN/VPN.</summary>
         private async Task<bool> TryHostOverVirtualNetworkAsync(string game, string platform, bool group, int maxPlayers, string mode)
         {
-            if (!VirtualNetworkService.IsSupported || !_client.IsBackendMode)
+            if (!VirtualNetworkService.IsSupported)
             {
-                _vpnFallbackReason = !_client.IsBackendMode ? "needs the Game.OS backend"
-                    : !OperatingSystem.IsWindows() ? "only available on Windows" : "wintun.dll is missing next to the launcher";
+                _vpnFallbackReason = !OperatingSystem.IsWindows() ? "only available on Windows" : "wintun.dll is missing next to the launcher";
                 return false;
             }
+            if (!_client.IsBackendMode) return TryHostP2p(game, platform, maxPlayers, mode);
             string? id = null;
             try
             {
@@ -213,9 +214,97 @@ namespace GameLauncher.Services
                 if (id != null) { try { await _client.CloseLfgAsync(id).ConfigureAwait(false); } catch { } }
                 _vpnFallbackReason = ex.Message;
                 _vpn.Stop();
+                // No relay available: connect friends directly instead.
+                return TryHostP2p(game, platform, maxPlayers, mode);
+            }
+        }
+
+        // ── Serverless virtual LAN: invites (friend messages) carry the connection, like mod sharing ──
+        private bool _p2pRoom;
+        private int _p2pSubnet, _p2pNextVip, _p2pMax;
+        public bool IsP2pRoom => _p2pRoom;
+
+        private bool TryHostP2p(string game, string platform, int maxPlayers, string mode)
+        {
+            try
+            {
+                int subnet = Random.Shared.Next(1, 255);
+                if (!_vpn.Start(new BackendApiService.VpnSession { Subnet = subnet, Vip = 1, Ip = $"10.77.{subnet}.1" }))
+                    throw new InvalidOperationException(_vpn.Status);
+                _p2pRoom = true; _p2pSubnet = subnet; _p2pNextVip = 2; _p2pMax = Math.Clamp(maxPlayers, 2, 64);
+                HostedRoomId = Guid.NewGuid().ToString("N")[..16];
+                HostedGame = game; HostedPlatform = platform; HostedAddress = $"10.77.{subnet}.1";
+                ConnectionInfo = "Game.OS virtual network — direct room; friends connect automatically when they accept your invite";
+                StartHostedServer(mode);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _vpnFallbackReason = ex.Message;
+                _p2pRoom = false;
+                _vpn.Stop();
                 return false;
             }
         }
+
+        /// <summary>Adds the room details to an invite so accepting it connects the guest. No-op for backend rooms.</summary>
+        public void PrepareInvite(GameInvite invite)
+        {
+            if (!_p2pRoom || HostedRoomId == null) return;
+            if (_p2pNextVip - 1 >= _p2pMax) throw new InvalidOperationException("Room is full.");
+            invite.RoomId = HostedRoomId;
+            invite.LanSubnet = _p2pSubnet;
+            invite.LanVip = _p2pNextVip++;
+            invite.LanHostEp = _vpn.PublicEndpoint;
+        }
+
+        /// <summary>Waits for the friend's accept response and wires their endpoint into the room's virtual LAN.</summary>
+        public void WatchAcceptance(string friend, string inviteId, int? vip)
+        {
+            if (!_p2pRoom || vip == null) return;
+            var roomId = HostedRoomId;
+            _ = Task.Run(async () =>
+            {
+                var end = DateTime.UtcNow.AddMinutes(10);
+                while (DateTime.UtcNow < end && HostedRoomId == roomId)
+                {
+                    try
+                    {
+                        var (resp, ep) = await _client.GetInviteAcceptanceAsync(friend, inviteId).ConfigureAwait(false);
+                        if (resp == "declined") return;
+                        if (resp == "accepted" && IPEndPoint.TryParse(ep ?? "", out var e) && e.AddressFamily == AddressFamily.InterNetwork)
+                        { _vpn.AddPeer(vip.Value, e); return; }
+                    }
+                    catch { /* retry */ }
+                    await Task.Delay(4000).ConfigureAwait(false);
+                }
+            });
+        }
+
+        /// <summary>Joins a peer-to-peer room from an invite; returns this PC's public endpoint to send back with the accept response.</summary>
+        public Task<string> JoinP2pAsync(GameInvite invite)
+        {
+            if (IsHosting) throw new InvalidOperationException("Close your hosted room before joining another room.");
+            if (!VirtualNetworkService.IsSupported)
+                throw new InvalidOperationException(OperatingSystem.IsWindows() ? "wintun.dll is missing next to the launcher" : "The virtual network is only available on Windows");
+            int subnet = invite.LanSubnet ?? 0, vip = invite.LanVip ?? 0;
+            if (subnet is < 1 or > 254 || vip is < 2 or > 254
+                || !IPEndPoint.TryParse(invite.LanHostEp ?? "", out var hostEp) || hostEp.AddressFamily != AddressFamily.InterNetwork)
+                throw new InvalidOperationException("The invite has invalid room details.");
+            Disconnect();
+            if (!_vpn.Start(new BackendApiService.VpnSession { Subnet = subnet, Vip = vip, Ip = $"10.77.{subnet}.{vip}" }))
+                throw new InvalidOperationException(_vpn.Status);
+            _vpn.AddPeer(1, hostEp);
+            JoinedEndpoint = $"10.77.{subnet}.1";
+            JoinedGame = invite.GameName;
+            JoinedPlatform = invite.Platform;
+            ConnectionInfo = "Game.OS virtual network — connecting directly to the host";
+            return Task.FromResult(_vpn.PublicEndpoint ?? "");
+        }
+
+        /// <summary>Network interface id of the Game.OS virtual LAN adapter while connected to a VPN room, else null.</summary>
+        public string? VirtualLanInterfaceId => !_vpn.IsRunning ? null
+            : NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name == "GameOS")?.Id;
 
         public string VpnStatus => _vpn.IsRunning ? $"{_vpn.Status} · {_vpn.PeerSummary()}" : "";
 
@@ -225,11 +314,13 @@ namespace GameLauncher.Services
             _roomTimer?.Dispose();
             _roomTimer = null;
             var id = HostedRoomId;
+            bool wasP2p = _p2pRoom;
             if (id != null) GameServerService.Stop(HostedGame);
             HostedRoomId = null;
+            _p2pRoom = false;
             InCrossplayRoom = false;
             HostedGame = HostedPlatform = HostedAddress = ServerStatus = "";
-            if (id != null)
+            if (id != null && !wasP2p)
                 Task.Run(async () => { try { await _client.CloseLfgAsync(id).ConfigureAwait(false); } catch { } });
         }
 
