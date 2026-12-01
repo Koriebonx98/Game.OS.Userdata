@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         KeyDown += OnKeyDown;
         // A focused dashboard Button would otherwise swallow Enter/A and click itself instead of the highlighted tile.
         AddHandler(KeyDownEvent, OnDashboardEnterTunnel, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnSettingsTunnel, RoutingStrategies.Tunnel);
         DataContextChanged += OnDataContextChanged;
         Opened += (_, _) => RefreshGlobalHotkeyPolling();
         Closed += OnMainWindowClosed;
@@ -288,6 +289,30 @@ public partial class MainWindow : Window
                 return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// ComboBox and Slider swallow Up/Down (and a closed ComboBox opens/changes itself), which trapped the
+    /// controller cursor inside them. In Settings we intercept first: Up/Down always move between controls,
+    /// Left/Right change a drop-down's value in place, A opens it, and Left/Right adjust sliders natively.
+    /// </summary>
+    private void OnSettingsTunnel(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainViewModel { IsSettings: true } vm || !_settingsInContent) return;
+        var focused = FocusManager?.GetFocusedElement() as Control;
+        var combo = focused as ComboBox ?? focused?.GetVisualAncestors().OfType<ComboBox>().FirstOrDefault();
+        if (combo is { IsDropDownOpen: true }) return;
+
+        if (combo != null && e.Key is Key.Left or Key.Right && combo.ItemCount > 0)
+        {
+            int n = combo.ItemCount;
+            combo.SelectedIndex = ((combo.SelectedIndex < 0 ? 0 : combo.SelectedIndex) + (e.Key == Key.Right ? 1 : -1) + n) % n;
+            e.Handled = true;
+            return;
+        }
+        if ((combo != null || focused is Slider) && e.Key is Key.Up or Key.Down or Key.Enter or Key.Escape or Key.BrowserBack
+            && HandleSettingsKey(vm, e.Key, false))
+            e.Handled = true;
     }
 
     private void OnDashboardEnterTunnel(object? sender, KeyEventArgs e)
@@ -793,8 +818,9 @@ public partial class MainWindow : Window
 
     // ── Settings page navigation ──────────────────────────────────────────
     private static readonly string[] _settingsSections =
-        ["app", "emulator", "playtime", "sync", "account", "customise", "design", "media",
-         "system", "notifications", "developer", "controller", "browser", "downloads"];
+        ["app", "account", "notifications", "emulator", "playtime", "downloads", "sync",
+         "design", "customise", "media", "network", "controller", "browser",
+         "system", "developer", "about"];
 
     /// <summary>True while the D-pad cursor is in the right-hand settings content.</summary>
     private bool _settingsInContent;
@@ -884,6 +910,7 @@ public partial class MainWindow : Window
             case Key.Enter:
                 ActivateSettingsFocused();
                 return true;
+            case Key.Left when FocusManager?.GetFocusedElement() is not (Slider or ComboBox):
             case Key.Escape:
             case Key.BrowserBack:
                 _settingsInContent = false;

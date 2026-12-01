@@ -1432,6 +1432,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         LibraryVm.OpenFocusedGameRequested = OpenTileFromLibrary;
         LibraryVm.OnBackToDashboard = () => Navigate("dashboard");
         LibraryVm.GamesTheme = SettingsVm.GamesTheme;
+        LoginVm.Theme = SettingsVm.LoginTheme;
         LibraryVm.KeyboardTheme = SettingsVm.KeyboardTheme;
         StoreVm.GamesTheme = SettingsVm.GamesTheme;
         StoreVm.StoreTheme = SettingsVm.StoreTheme;
@@ -1504,6 +1505,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 { LibraryVm.GamesTheme = SettingsVm.GamesTheme; StoreVm.GamesTheme = SettingsVm.GamesTheme; }
             if (e.PropertyName == nameof(SettingsViewModel.StoreTheme))
                 StoreVm.StoreTheme = SettingsVm.StoreTheme;
+            if (e.PropertyName == nameof(SettingsViewModel.LoginTheme))
+                LoginVm.Theme = SettingsVm.LoginTheme;
             if (e.PropertyName == nameof(SettingsViewModel.KeyboardTheme))
                 { LibraryVm.KeyboardTheme = SettingsVm.KeyboardTheme; StoreVm.KeyboardTheme = SettingsVm.KeyboardTheme; }
             if (e.PropertyName == nameof(SettingsViewModel.GameInfoTheme))

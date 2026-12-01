@@ -5,6 +5,7 @@
              xmlns:models="using:GameLauncher.Models"
              x:Class="GameLauncher.Views.LoginView"
              x:DataType="vm:LoginViewModel"
+             Classes.xbox="{Binding IsXboxTheme}"
              Background="#0d1117">
 
     <UserControl.Styles>
@@ -13,6 +14,37 @@
         <Style Selector="Button.kfocus /template/ ContentPresenter"><Setter Property="BorderBrush" Value="#58a6ff"/><Setter Property="BorderThickness" Value="2"/></Style>
         <Style Selector="CheckBox.kfocus"><Setter Property="Background" Value="#2158a6ff"/></Style>
         <Style Selector="Border.kfocus-box"><Setter Property="BorderBrush" Value="#58a6ff"/></Style>
+
+        <!-- ── "Xbox" login theme: console-style, flat, green accent, large touch/controller targets ── -->
+        <Style Selector="UserControl.xbox TextBox.kfocus"><Setter Property="BorderBrush" Value="#9bf00b"/></Style>
+        <Style Selector="UserControl.xbox Button.kfocus"><Setter Property="BorderBrush" Value="#9bf00b"/></Style>
+        <Style Selector="UserControl.xbox Button.kfocus /template/ ContentPresenter"><Setter Property="BorderBrush" Value="#9bf00b"/></Style>
+        <Style Selector="UserControl.xbox CheckBox.kfocus"><Setter Property="Background" Value="#339bf00b"/></Style>
+        <Style Selector="UserControl.xbox Border.kfocus-box"><Setter Property="BorderBrush" Value="#9bf00b"/></Style>
+        <Style Selector="UserControl.xbox Border.login-card">
+            <Setter Property="Background" Value="#E6101010"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Width" Value="520"/>
+            <Setter Property="Padding" Value="44,36"/>
+            <Setter Property="BorderBrush" Value="#107c10"/>
+            <Setter Property="BorderThickness" Value="0,4,0,0"/>
+        </Style>
+        <Style Selector="UserControl.xbox Button.btn-primary /template/ ContentPresenter">
+            <Setter Property="Background" Value="#107c10"/>
+            <Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style Selector="UserControl.xbox Button.btn-primary:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#169b16"/>
+        </Style>
+        <Style Selector="UserControl.xbox Button.btn-primary">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Padding" Value="0,14"/>
+        </Style>
+        <Style Selector="UserControl.xbox TextBox.form-input">
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Padding" Value="12,12"/>
+            <Setter Property="FontSize" Value="16"/>
+        </Style>
     </UserControl.Styles>
     <Grid>
         <!-- Subtle background gradient -->
@@ -26,19 +58,31 @@
             </Border.Background>
         </Border>
 
+        <!-- Xbox theme backdrop -->
+        <Border IsVisible="{Binding IsXboxTheme}" IsHitTestVisible="False">
+            <Border.Background>
+                <RadialGradientBrush Center="20%,15%" GradientOrigin="20%,15%" RadiusX="90%" RadiusY="90%">
+                    <GradientStop Color="#1c6b1c" Offset="0"/>
+                    <GradientStop Color="#0b2a0b" Offset="0.45"/>
+                    <GradientStop Color="#050805" Offset="1"/>
+                </RadialGradientBrush>
+            </Border.Background>
+        </Border>
+
         <!-- Centered content -->
         <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Spacing="24"
-                        MaxWidth="440"
+                        MaxWidth="520"
                         Margin="0,40,0,40">
 
                 <!-- Logo / Title -->
                 <StackPanel HorizontalAlignment="Center" Spacing="8">
                     <Border Width="72" Height="72" CornerRadius="16"
-                            HorizontalAlignment="Center">
+                            HorizontalAlignment="Center"
+                            IsVisible="{Binding !IsXboxTheme}">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
                                 <GradientStop Color="#0ea5e9" Offset="0"/>
@@ -49,6 +93,11 @@
                                    Foreground="White"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"/>
+                    </Border>
+                    <Border Width="84" Height="84" CornerRadius="42" Background="#107c10"
+                            HorizontalAlignment="Center" IsVisible="{Binding IsXboxTheme}">
+                        <TextBlock Text="G" FontSize="44" FontWeight="Black" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <TextBlock Text="Game.OS" FontSize="32" FontWeight="Black"
                                Foreground="White" HorizontalAlignment="Center"/>

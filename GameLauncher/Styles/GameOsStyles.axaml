@@ -435,14 +435,22 @@
     <Style Selector="Button.settings-nav-item">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="#8b949e"/>
-        <Setter Property="Padding" Value="16,12"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="CornerRadius" Value="6"/>
-        <Setter Property="Margin" Value="8,2"/>
+        <Setter Property="Margin" Value="10,1"/>
         <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+
+    <Style Selector="TextBlock.settings-nav-header">
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#6e7681"/>
+        <Setter Property="LetterSpacing" Value="1.5"/>
+        <Setter Property="Margin" Value="22,14,16,4"/>
     </Style>
 
     <Style Selector="Button.settings-nav-item:pointerover /template/ ContentPresenter">
