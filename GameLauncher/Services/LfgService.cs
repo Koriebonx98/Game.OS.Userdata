@@ -132,17 +132,14 @@ namespace GameLauncher.Services
                 StartRoomTimer();
                 return;
             }
-            if (mode is LfgMode.Lan or LfgMode.Server or LfgMode.Auto)
+            if (mode is LfgMode.Lan or LfgMode.Server
+                || (mode == LfgMode.Auto && string.IsNullOrWhiteSpace(hostAddress)))
             {
-                if (await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers, mode).ConfigureAwait(false))
-                {
-                    try { StartHostedServer(mode); }
-                    catch { StopHosting(stopServer: false); throw; }
-                    return;
-                }
-                // Auto may still use a manually entered LAN/VPN address when the virtual adapter can't start.
-                if (mode != LfgMode.Auto || string.IsNullOrWhiteSpace(hostAddress))
+                if (!await TryHostOverVirtualNetworkAsync(game, platform, group, maxPlayers, mode).ConfigureAwait(false))
                     throw new InvalidOperationException("Virtual LAN unavailable: " + _vpnFallbackReason);
+                try { StartHostedServer(mode); }
+                catch { StopHosting(stopServer: false); throw; }
+                return;
             }
             string id;
             var endpoint = string.IsNullOrWhiteSpace(hostAddress) ? ResolveHostEndpoint() : hostAddress.Trim() + ":" + DefaultPort;
@@ -163,7 +160,8 @@ namespace GameLauncher.Services
             HostedGame = game;
             HostedPlatform = platform;
             HostedAddress = address.Address.ToString();
-            StartHostedServer(mode);
+            try { StartHostedServer(mode); }
+            catch { StopHosting(stopServer: false); throw; }
             StartRoomTimer();
         }
 
@@ -199,7 +197,12 @@ namespace GameLauncher.Services
                 _vpnFallbackReason = VirtualNetworkService.UnavailableReason;
                 return false;
             }
-            if (!_client.IsBackendMode) return TryHostP2p(game, platform, maxPlayers, mode);
+            if (!_client.IsBackendMode)
+            {
+                if (group) return TryHostP2p(game, platform, maxPlayers, mode);
+                _vpnFallbackReason = "Public LFG rooms require a backend with a configured VPN relay; direct rooms support friend invites only";
+                return false;
+            }
             string? id = null;
             try
             {
@@ -221,8 +224,9 @@ namespace GameLauncher.Services
                 if (id != null) { try { await _client.CloseLfgAsync(id).ConfigureAwait(false); } catch { } }
                 _vpnFallbackReason = ex.Message;
                 _vpn.Stop();
-                // No relay available: connect friends directly instead.
-                return TryHostP2p(game, platform, maxPlayers, mode);
+                if (group) return TryHostP2p(game, platform, maxPlayers, mode);
+                _vpnFallbackReason += ". Public LFG rooms require a configured VPN relay; direct rooms support friend invites only";
+                return false;
             }
         }
 
@@ -334,17 +338,6 @@ namespace GameLauncher.Services
                     PlatformHelper.NormalizeTitleForComparison(game), StringComparison.Ordinal)
                 && string.Equals(PlatformHelper.NormalizePlatform(roomPlatform),
                     PlatformHelper.NormalizePlatform(platform), StringComparison.OrdinalIgnoreCase);
-        }
-
-        /// <summary>Temporary virtual LAN address of the current room (host's IP for guests, own IP for the host) used for "$IP"; empty outside a virtual room.</summary>
-        public string RoomAddress => !_virtualRoom ? ""
-            : !string.IsNullOrEmpty(JoinedEndpoint) ? JoinedEndpoint : IsHosting ? HostedAddress : "";
-
-        /// <summary>Rooms always use the virtual LAN; a configured dedicated server file switches to server mode.</summary>
-        public static string DefaultMode(string game)
-        {
-            var mc = GameSettingsService.Load(game).ModClient;
-            return mc != null && !string.IsNullOrWhiteSpace(mc.ServerFile) ? LfgMode.Server : LfgMode.Auto;
         }
 
         public string VpnStatus => _vpn.IsRunning ? $"{_vpn.Status} · {_vpn.PeerSummary()}" : "";

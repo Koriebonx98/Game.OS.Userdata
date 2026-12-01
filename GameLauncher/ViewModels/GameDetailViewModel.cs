@@ -3074,6 +3074,20 @@ public partial class GameDetailViewModel : ViewModelBase
         Lfg is { IsHosting: true } && string.Equals(Lfg.HostedGame, Title, StringComparison.OrdinalIgnoreCase)
             ? Lfg.HostedAddress : "127.0.0.1";
 
+    private string ActiveRoomAddress()
+    {
+        if (Lfg == null) return "";
+        return Lfg.IsHosting
+            ? RoomConnectionService.MatchingRoomAddress(Lfg.HostedAddress, Lfg.HostedGame, Lfg.HostedPlatform, Title, Platform)
+            : RoomConnectionService.MatchingRoomAddress(Lfg.JoinedEndpoint, Lfg.JoinedGame, Lfg.JoinedPlatform, Title, Platform);
+    }
+
+    private void ReportMissingRoomAddress()
+    {
+        SettingsStatus = LfgStatus = "Start or join a room for this game before launching with $IP.";
+        NotificationService.ShowDeveloperNotification("Room address unavailable", SettingsStatus);
+    }
+
     private async System.Threading.Tasks.Task StartServerThenLaunchAsync(Models.ModClientConfig mc)
     {
         _serverStarting = true;
@@ -3132,6 +3146,19 @@ public partial class GameDetailViewModel : ViewModelBase
             OnPropertyChanged(nameof(LaunchTargetPromptText));
             ShowLaunchTargetPrompt = true;
             return;
+        }
+
+        string roomAddress = ActiveRoomAddress();
+        string? exeArgs = string.IsNullOrWhiteSpace(saved.ExeArgs) ? null : saved.ExeArgs;
+        bool hasRoomArguments = !IsRom && exeArgs != null && RoomConnectionService.HasAddressPlaceholder(exeArgs);
+        if (hasRoomArguments)
+        {
+            if (!RoomConnectionService.TryExpandRoomArguments(exeArgs!, roomAddress, out var expandedArgs))
+            {
+                ReportMissingRoomAddress();
+                return;
+            }
+            exeArgs = expandedArgs;
         }
 
         // Run pre-launch entries first (fire-and-forget, best-effort)
@@ -3275,7 +3302,6 @@ public partial class GameDetailViewModel : ViewModelBase
         // Determine the executable to launch:
         // Priority: mod-client (if enabled) → saved settings ExePath → steam://launch → detected drive entry → open folder
         string? exePath = null;
-        string? exeArgs = string.IsNullOrWhiteSpace(saved.ExeArgs) ? null : saved.ExeArgs;
 
         // ── Mod-client override ───────────────────────────────────────────────
         // When a mod client is configured and enabled, launch its exe instead of the
@@ -3285,9 +3311,10 @@ public partial class GameDetailViewModel : ViewModelBase
             && System.IO.File.Exists(mc.ClientExe))
         {
             // Joined rooms connect to the host's temp address; a host with a running dedicated server connects to its own.
-            string roomAddr = Lfg?.JoinedEndpoint ?? "", roomGame = Lfg?.JoinedGame ?? "", roomPlat = Lfg?.JoinedPlatform ?? "";
-            if (roomAddr.Length == 0 && Lfg is { IsHosting: true, RoomAddress.Length: > 0 })
-            { roomAddr = Lfg.RoomAddress; roomGame = Lfg.HostedGame; roomPlat = Lfg.HostedPlatform; }
+            bool useHostAddress = RoomConnectionService.HasAddressPlaceholder(mc.ConnectArgTemplate)
+                || RoomConnectionService.HasAddressPlaceholder(mc.ServerIp);
+            string roomAddr = Lfg?.IsHosting == true && !useHostAddress ? "" : roomAddress;
+            string roomGame = roomAddr.Length > 0 ? Title : "", roomPlat = roomAddr.Length > 0 ? Platform : "";
             if (roomAddr.Length == 0 && !string.IsNullOrWhiteSpace(mc.ServerFile) && GameServerService.IsReady(Title))
             { roomAddr = ServerAddress(); roomGame = Title; roomPlat = Platform; }
             // A blank connection falls back to the community-reported recipe for this game + client exe.
@@ -3298,8 +3325,15 @@ public partial class GameDetailViewModel : ViewModelBase
                 connectTemplate = communityFix.Template;
                 if (connectPort <= 0) connectPort = communityFix.Port;
             }
+            if (!RoomConnectionService.TryExpandRoomArguments(mc.ServerIp, roomAddr, out var configuredIp)
+                || (RoomConnectionService.HasAddressPlaceholder(mc.ConnectArgTemplate)
+                    && roomAddr.Length == 0 && string.IsNullOrWhiteSpace(configuredIp)))
+            {
+                ReportMissingRoomAddress();
+                return;
+            }
             if (roomAddr.Length > 0) roomAddr = RoomConnectionService.WithPort(roomAddr, connectPort);
-            string connectArg = RoomConnectionService.ConnectArgument(connectTemplate, mc.ServerIp,
+            string connectArg = RoomConnectionService.ConnectArgument(connectTemplate, configuredIp,
                 roomAddr, roomGame, roomPlat, Title, Platform, mc.ClientExe);
 
             System.Diagnostics.Process? modProc = null;
@@ -3312,8 +3346,8 @@ public partial class GameDetailViewModel : ViewModelBase
                     UseShellExecute  = false,
                     WorkingDirectory = System.IO.Path.GetDirectoryName(mc.ClientExe) ?? "",
                 };
-                if (!string.IsNullOrWhiteSpace(connectArg))
-                    psi.Arguments = connectArg;
+                psi.Arguments = string.Join(" ", new[] { hasRoomArguments ? exeArgs : null, connectArg }
+                    .Where(arg => !string.IsNullOrWhiteSpace(arg)));
                 modProc = System.Diagnostics.Process.Start(psi);
 
                 if (modProc != null)
@@ -3345,8 +3379,17 @@ public partial class GameDetailViewModel : ViewModelBase
             return;
         }
 
-        if (saved.LaunchMode == "Epic Games" && TryLaunchViaEpic()) return;
-        if (saved.LaunchMode == "Steam" && TryLaunchViaSteam()) return;
+        if (saved.LaunchMode is "Epic Games" or "Steam")
+        {
+            if (hasRoomArguments)
+            {
+                SettingsStatus = "Launch arguments with $IP require a game executable or mod client, not a store launcher.";
+                NotificationService.ShowDeveloperNotification("Room arguments unavailable", SettingsStatus);
+                return;
+            }
+            if (saved.LaunchMode == "Epic Games" && TryLaunchViaEpic()) return;
+            if (saved.LaunchMode == "Steam" && TryLaunchViaSteam()) return;
+        }
 
         if (!string.IsNullOrEmpty(saved.ExePath) && IsLaunchTargetAvailable(saved.ExePath))
         {
@@ -3354,6 +3397,12 @@ public partial class GameDetailViewModel : ViewModelBase
         }
         else if (_steamAppId > 0)
         {
+            if (hasRoomArguments)
+            {
+                SettingsStatus = "Select the game executable in Game Settings to use launch arguments with $IP.";
+                NotificationService.ShowDeveloperNotification("Room arguments unavailable", SettingsStatus);
+                return;
+            }
             // Launch through the Steam client so overlays and cloud saves work correctly.
             // steam:// is handled by the OS shell; we cannot track the resulting game process,
             // so process-based playtime tracking and post-launch watchers are not applicable.
@@ -3369,6 +3418,12 @@ public partial class GameDetailViewModel : ViewModelBase
             {
                 DevLogService.Log($"[LaunchGame] Steam launch failed for AppId {_steamAppId}: {ex.Message}");
             }
+            return;
+        }
+        else if (hasRoomArguments && EpicLaunchUrl() != null)
+        {
+            SettingsStatus = "Select the game executable in Game Settings to use launch arguments with $IP.";
+            NotificationService.ShowDeveloperNotification("Room arguments unavailable", SettingsStatus);
             return;
         }
         else if (TryLaunchViaEpic())
@@ -3406,8 +3461,7 @@ public partial class GameDetailViewModel : ViewModelBase
                 if (!nonFileLaunchTarget)
                     psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";
                 if (!string.IsNullOrEmpty(exeArgs))
-                    psi.Arguments = Lfg?.IsVirtualLanFor(Title, Platform) == true && Lfg.RoomAddress.Length > 0
-                        ? RoomConnectionService.ExpandAddress(exeArgs, Lfg.RoomAddress) : exeArgs;
+                    psi.Arguments = exeArgs;
                 gameProc = System.Diagnostics.Process.Start(psi);
 
                 if (gameProc != null)
@@ -4685,7 +4739,6 @@ public partial class GameDetailViewModel : ViewModelBase
     [ObservableProperty] private string _lfgStatus = "";
     public int[] LfgRoomSizes { get; } = { 2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64 };
     [ObservableProperty] private int _selectedLfgRoomSize = 8;
-    public string SelectedLfgMode => LfgService.DefaultMode(Title);
     public bool IsLfgHosting => Lfg?.IsHosting == true;
     public bool IsLfgNotHosting => !IsLfgHosting;
     public bool IsLfgConnected => !string.IsNullOrEmpty(Lfg?.JoinedEndpoint);
@@ -4733,7 +4786,7 @@ public partial class GameDetailViewModel : ViewModelBase
         try
         {
             IsLfgBusy = true;
-            await Lfg.HostAsync(Title, Platform, group, SelectedLfgRoomSize, mode: SelectedLfgMode);
+            await Lfg.HostAsync(Title, Platform, group, SelectedLfgRoomSize);
             LfgStatus = (group ? "✓ Group is live." : "✓ Looking for players…") + " " + Lfg.ConnectionInfo + ".";
         }
         catch (Exception ex) { LfgStatus = "Could not start: " + ex.Message; }

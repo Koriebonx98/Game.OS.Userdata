@@ -53,7 +53,7 @@ namespace GameLauncher.Services
             : OperatingSystem.IsMacOS() || (OperatingSystem.IsLinux() && File.Exists("/dev/net/tun"));
 
         public static string UnavailableReason => OperatingSystem.IsWindows()
-            ? "wintun.dll is missing next to the launcher"
+            ? "wintun.dll is missing next to the launcher; update or reinstall the complete Windows launcher package"
             : OperatingSystem.IsLinux() ? "/dev/net/tun is unavailable"
             : "Virtual LAN is not supported on this operating system";
 

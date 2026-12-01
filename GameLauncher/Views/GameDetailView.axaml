@@ -745,7 +745,7 @@
                                 <TextBlock Text="Launch arguments (optional):"
                                            FontSize="11" Foreground="#8b949e"/>
                                 <TextBox Text="{Binding SettingsExeArgs}"
-                                         Watermark="-windowed -dx11"
+                                         Watermark="-windowed -dx11 — $IP is the room host address"
                                          Background="#0d1117" Foreground="White"
                                          BorderBrush="#30363d" CornerRadius="6"
                                          Padding="10,8" FontSize="12"/>

@@ -150,6 +150,9 @@ jobs:
       - name: Bundle PeerParty in Windows package
         run: bash GameLauncher/bundle-peerparty.sh /tmp/GameOS-Launcher-win-x64
 
+      - name: Bundle Wintun in Windows package
+        run: bash GameLauncher/bundle-wintun.sh /tmp/GameOS-Launcher-win-x64
+
       - name: Publish Linux x64 standalone binary
         run: |
           dotnet publish GameLauncher/GameLauncher.csproj \
