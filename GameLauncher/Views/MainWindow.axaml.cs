@@ -818,7 +818,7 @@ public partial class MainWindow : Window
 
     // ── Settings page navigation ──────────────────────────────────────────
     private static readonly string[] _settingsSections =
-        ["app", "account", "notifications", "emulator", "playtime", "downloads", "sync",
+        ["app", "account", "notifications", "emulator", "playtime", "downloads", "sync", "saves",
          "design", "customise", "media", "network", "controller", "browser",
          "system", "developer", "about"];
 
