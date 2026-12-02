@@ -253,7 +253,8 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>One-click full theme sets: every page (dashboard, library, store, quick menu, game info, keyboard, login) in one style.</summary>
     public sealed record ThemeSet(string Name, string Glyph, string Dashboard, string Games, string Store, string QuickMenu,
                                   string GameInfo, string Keyboard, string Login);
-    public IReadOnlyList<ThemeSet> ThemeSets { get; } = new[]
+    public IReadOnlyList<ThemeSet> ThemeSets => AllThemeSets;
+    public static readonly IReadOnlyList<ThemeSet> AllThemeSets = new[]
     {
         new ThemeSet("Game OS", "🎮", "Default", "Default", "Default", "GameOS", "Default", "Default", "Default"),
         new ThemeSet("PlayStation 5", "🟦", "PS5", "PS5", "Sony", "PS5", "PS5", "PS5", "Default"),
@@ -793,6 +794,14 @@ public partial class SettingsViewModel : ViewModelBase
         catch (Exception ex) { AdBlockStatus = "Update failed: " + ex.Message; }
         finally { IsUpdatingFilters = false; }
     }
+
+    [NotifyPropertyChangedFor(nameof(IsAppPage0), nameof(IsAppPage1), nameof(IsAppPage2), nameof(IsAppPage3))]
+    [ObservableProperty] private int _appPage;
+    public bool IsAppPage0 => AppPage == 0;
+    public bool IsAppPage1 => AppPage == 1;
+    public bool IsAppPage2 => AppPage == 2;
+    public bool IsAppPage3 => AppPage == 3;
+    [RelayCommand] private void SelectAppPage(string? page) { if (int.TryParse(page, out var n)) AppPage = Math.Clamp(n, 0, 3); }
 
     [RelayCommand]
     private void SelectSection(string section)

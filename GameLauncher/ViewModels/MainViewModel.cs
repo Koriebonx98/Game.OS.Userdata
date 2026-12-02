@@ -387,6 +387,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     // ── Child view models ──────────────────────────────────────────────────
     public LoginViewModel     LoginVm          { get; }
     public FirstRunViewModel  FirstRunVm       { get; } = new();
+    /// <summary>Built-in controller-friendly file/folder explorer used instead of the Windows dialogs.</summary>
+    public FolderBrowserViewModel FolderBrowserVm { get; } = new();
     [ObservableProperty] private bool _showFirstRun;
     public DashboardViewModel DashboardVm      { get; }
     public LibraryViewModel   LibraryVm        { get; }
@@ -835,6 +837,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         FriendsVm      = new FriendsViewModel();
         InboxVm        = new InboxViewModel();
         SettingsVm     = new SettingsViewModel();
+        FirstRunVm.BrowseFolderRequested = cb => FolderBrowserVm.Open("Select your emulators folder", true, null, cb);
+        SettingsVm.BrowseFolderRequested = cb => FolderBrowserVm.Open("Select folder or drive", true, null, cb);
+        SettingsVm.BrowseRequested = row => FolderBrowserVm.Open($"Select emulator for {row.Platform}", false,
+            new[] { ".exe", ".bat", ".sh", ".AppImage" }, p => row.EmulatorPath = p);
+        SettingsVm.BrowseSaveDataRequested = row => FolderBrowserVm.Open($"Save data folder for {row.Platform} ({row.EmulatorName})", true, null, p => row.SaveDataPath = p);
         MediaVm        = new MediaViewModel();
         BrowserVm      = new BrowserViewModel();
         DownloadsVm    = new DownloadsViewModel();
@@ -2406,6 +2413,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         if (!SettingsVm.ShowFirstRunSetupBanner)
             return;
 
+        FirstRunVm.ThemeChosen = () => (Avalonia.Application.Current as App)?.ApplyDesignTheme(Services.AppSettingsService.Load().DesignTheme);
         FirstRunVm.Completed = () =>
         {
             ShowFirstRun = false;

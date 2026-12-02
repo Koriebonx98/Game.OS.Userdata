@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GameLauncher.ViewModels"
+             x:Class="GameLauncher.Views.FolderBrowserView"
+             x:DataType="vm:FolderBrowserViewModel">
+    <Border Background="#CC000000">
+        <Border Width="760" MaxHeight="620" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="16" Padding="20">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Row="1" Text="{Binding CurrentPath}" FontSize="12" Foreground="#58a6ff" TextTrimming="CharacterLeadingEllipsis"/>
+                <ListBox Grid.Row="2" x:Name="List" ItemsSource="{Binding Entries}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                         Background="#0d1117" MinHeight="320" MaxHeight="420">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BrowserEntryVm">
+                            <StackPanel Orientation="Horizontal" Spacing="12" Margin="6,6">
+                                <TextBlock Text="{Binding Glyph}" FontSize="20" Width="28" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Name}" FontSize="16" Foreground="White" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBlock Text="{Binding Hint}" FontSize="12" Foreground="#8b949e" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Classes="btn-secondary" Content="Use this folder" Command="{Binding UseCurrentFolderCommand}"/>
+                    <Button Grid.Column="2" Classes="btn-secondary" Content="Cancel" Command="{Binding CloseCommand}"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Border>
+</UserControl>
