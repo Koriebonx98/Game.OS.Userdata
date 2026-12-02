@@ -11,9 +11,17 @@ public partial class DefaultSettings : UserControl
 
     private void OnOpenControllerProfilesClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var window = new GameLauncher.Views.ControllerProfilesWindow();
-        if (TopLevel.GetTopLevel(this) is Window owner) _ = window.ShowDialog(owner);
-        else window.Show();
+        try
+        {
+            var window = new GameLauncher.Views.ControllerProfilesWindow();
+            if (TopLevel.GetTopLevel(this) is Window owner) _ = window.ShowDialog(owner);
+            else window.Show();
+        }
+        catch (System.Exception ex)
+        {
+            GameLauncher.Services.DevLogService.Log("[Controller] Could not open the profiles window: " + ex);
+            if (DataContext is GameLauncher.ViewModels.SettingsViewModel vm) vm.StreamCopyStatus = "Could not open Controller Profiles: " + ex.Message;
+        }
     }
 
     private async void OnCopyStreamAddressClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>

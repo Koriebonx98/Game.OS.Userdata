@@ -10,7 +10,7 @@ Queue/Fixes/{hash}.json items come from the launcher's "Report a problem" menu:
   description-> set Description (the text, or "steam" = the Steam store description for the game's appid)
   trailer    -> set `trailers` to the chosen YouTube / Steam video (validated)
   achievements -> fill achievementsUrl from the given https link, or from Steam (appid + STEAM_API_KEY)
-  appid        -> set the entry's Steam appid (verified on Steam; never overwrites a different one)
+  appid        -> set the entry's Steam appid (verified on Steam; never overwrites a different one); with MatchTitle the reported name is added as an alternate name of the confirmed game
   connection -> store {Exe, Template, Port} in the game's ConnectionFixes (template is re-validated)
 Reports for unknown games are kept for a few runs, then dropped. Network errors never count.
 """
@@ -94,12 +94,44 @@ def title_of(e):
     return (e.get('Title') or e.get('title') or e.get('Name') or '').strip()
 
 
-def find(arr, game):
-    want = norm(game)
-    for e in arr:
-        if isinstance(e, dict) and (norm(title_of(e)) == want
-                                    or want in {norm(a) for a in e.get('AlternateNames') or []}):
-            return e
+BRANDS = ('disney pixar', 'disneys', 'disney', 'pixar', 'nickelodeon', 'nick', 'dreamworks', 'lucasfilm',
+          'warner bros', 'wb games', 'marvels', 'dcs', 'tom clancys', 'sid meiers')
+NOISE_RE = re.compile(r'\b(game of the year|goty|definitive|complete|deluxe|ultimate|premium|gold|standard|digital|'
+                      r'collectors?|anniversary|remastered|remaster|enhanced|directors cut|legendary|special|launch|'
+                      r'day one|edition|bundle|the video game|video game)\b')
+ROMAN = {'ii': '2', 'iii': '3', 'iv': '4', 'vi': '6', 'vii': '7', 'viii': '8', 'ix': '9'}
+
+
+def canon(t):
+    """Same game despite brand prefixes ("Disney Pixar Cars"), "Game, The", editions, roman numerals (mirrors GameTitleMatcher.Key)."""
+    t = (t or '').lower().replace('&', ' and ').replace("'", '').replace('\u2019', '')
+    t = re.sub(r'^([^,:]+),\s*(the|a|an)\b(.*)$', r'\2 \1\3', t)
+    w = [x for x in re.split(r'[^a-z0-9]+', t) if x]
+    w = [ROMAN.get(x, '5' if x == 'v' and i else x) for i, x in enumerate(w)]
+    again = True
+    while again:
+        again = False
+        for b in BRANDS:
+            p = b.split()
+            if len(w) > len(p) and w[:len(p)] == p:
+                w = w[len(p):]
+                again = True
+                break
+    w = NOISE_RE.sub(' ', ' '.join(w)).split()
+    return ''.join(x for x in w if x not in ('the', 'a', 'an'))
+
+
+def find(arr, game, also=None):
+    """Exact (alphanumeric) match first, then the canonical key; \'also\' is a second title to try (the one the user confirmed)."""
+    for pass_ in (norm, canon):
+        for want_src in [game] + ([also] if also else []):
+            want = pass_(want_src)
+            if not want:
+                continue
+            for e in arr:
+                if isinstance(e, dict) and (pass_(title_of(e)) == want
+                                            or want in {pass_(a) for a in e.get('AlternateNames') or []}):
+                    return e
     return None
 
 
@@ -165,7 +197,7 @@ def apply(entry, item):
         except (TypeError, ValueError):
             appid = 0
         if appid <= 0:
-            return False, 'bad appid'
+            return (True, 'alias recorded') if item.get('MatchTitle') else (False, 'bad appid')
         if (meta.steam_details(appid) or None) is None:
             return False, 'Steam has no such app'
         if entry.get('appid') and int(entry['appid']) != appid:
@@ -197,7 +229,14 @@ def main():
             if not re.fullmatch(r'[A-Za-z0-9._ -]+', platform) or not (item.get('Game') or '').strip():
                 raise ValueError('invalid report')
             path, data, arr = load_platform(platform)
-            entry = find(arr, item['Game']) if arr is not None else None
+            match_title = (item.get('MatchTitle') or '').strip()[:120]
+            entry = find(arr, item['Game'], match_title) if arr is not None else None
+            if entry is not None and match_title:
+                alts = entry.setdefault('AlternateNames', [])
+                game_name = item['Game'].strip()[:120]
+                if game_name and game_name != title_of(entry) and game_name not in alts:
+                    alts.append(game_name)
+                    dirty[path] = (data, arr)
             if entry is None:
                 item['Attempts'] = int(item.get('Attempts') or 0) + 1
                 if item['Attempts'] >= MAX_ATTEMPTS:
