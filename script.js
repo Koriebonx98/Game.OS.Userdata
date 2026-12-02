@@ -1817,8 +1817,22 @@ async function getFriendPresence(friendUsername) {
 async function getLiveBroadcast(username) {
     if (MODE === 'demo' || !username) return null;
     try {
-        const file = await githubRead(`accounts/${username.toLowerCase()}/broadcast.json`);
-        const b = file && file.content;
+        let b = null;
+        const backendBase = getBackendBase();
+        if (backendBase) {
+            try {
+                const user = getCurrentUser();
+                const tok = user ? (localStorage.getItem(`gameOS_apiToken_${user.username.toLowerCase()}`) ||
+                                    localStorage.getItem('gameOS_apiToken_pending') || '') : '';
+                const r = await fetch(`${backendBase}/api/users/${encodeURIComponent(username)}/broadcast`,
+                                      { headers: tok ? { 'Authorization': `Bearer ${tok}` } : {}, cache: 'no-store' });
+                if (r.ok) b = (await r.json()).broadcast;
+            } catch (_) { /* fall back to a direct read */ }
+        }
+        if (!b) {
+            try { const file = await githubRead(`accounts/${username.toLowerCase()}/broadcast.json`); b = file && file.content; }
+            catch (_) { b = null; }
+        }
         if (!b || !b.live || !b.relayUrl || !b.roomId) return null;
         if (b.roomId === 'direct') {
             // Free tunnel broadcast: trust the marker unless it is stale (a crashed launcher never clears it).
