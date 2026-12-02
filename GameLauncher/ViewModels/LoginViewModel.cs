@@ -564,6 +564,9 @@ public partial class LoginViewModel : ViewModelBase
         Username     = session.Username;
         Password     = "";
         ErrorMessage = "";
+        // Without this the form stays hidden behind the account tiles, so the click looks dead.
+        ShowAccountForm = true;
+        FocusId = "pass";
     }
 
     // ── Private helpers ───────────────────────────────────────────────────
