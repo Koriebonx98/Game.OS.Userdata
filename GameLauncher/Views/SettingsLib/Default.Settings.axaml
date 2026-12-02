@@ -762,6 +762,33 @@
                                                                              VerticalAlignment="Center"/>
                                                                 </Grid>
 
+                                                                <!-- ··· Configure this emulator -->
+                                                                <Button Classes="btn-secondary" Content="···  Configure" FontSize="11" Padding="8,4"
+                                                                        HorizontalAlignment="Left" Margin="0,2,0,0"
+                                                                        Command="{Binding ToggleConfigCommand}"/>
+                                                                <Border IsVisible="{Binding IsConfigOpen}" Background="#0d1117" BorderBrush="#30363d"
+                                                                        BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,2,38,0">
+                                                                    <StackPanel Spacing="8">
+                                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                            <Button Classes="btn-secondary" Content="▶  Open emulator" FontSize="11" Command="{Binding OpenEmulatorCommand}"/>
+                                                                            <Button Classes="btn-secondary" Content="📁  Config folder" FontSize="11" Command="{Binding OpenConfigFolderCommand}"/>
+                                                                        </StackPanel>
+                                                                        <StackPanel IsVisible="{Binding SupportsLan}" Spacing="4">
+                                                                            <TextBlock Text="Multiplayer over the Game OS virtual LAN" FontSize="12" FontWeight="SemiBold" Foreground="White"/>
+                                                                            <TextBlock Text="Launching from a room points this emulator at the virtual LAN adapter automatically."
+                                                                                       FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                                                                            <Button Classes="btn-secondary" FontSize="11" HorizontalAlignment="Left"
+                                                                                    IsVisible="{Binding HasLanModeSwitch}"
+                                                                                    Content="Toggle LAN multiplayer mode"
+                                                                                    Command="{Binding ApplyLanModeCommand}"/>
+                                                                            <TextBlock Text="{Binding LanModeOn, StringFormat='LAN multiplayer mode: {0}'}" FontSize="11" Foreground="#58a6ff"
+                                                                                       IsVisible="{Binding HasLanModeSwitch}"/>
+                                                                        </StackPanel>
+                                                                        <TextBlock Text="{Binding ConfigStatus}" FontSize="11" Foreground="#3fb950" TextWrapping="Wrap"
+                                                                                   IsVisible="{Binding ConfigStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                                    </StackPanel>
+                                                                </Border>
+
                                                             </StackPanel>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>

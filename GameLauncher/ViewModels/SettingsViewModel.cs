@@ -1677,6 +1677,51 @@ public partial class EmulatorRowVm : ViewModelBase
     [ObservableProperty] private string _saveDataPath   = "";
     [ObservableProperty] private string _xeniaProfileId = "";
 
+    // ── "···" configure panel ──
+    [ObservableProperty] private bool   _isConfigOpen;
+    [ObservableProperty] private bool   _lanModeOn;
+    [ObservableProperty] private string _configStatus = "";
+    public bool SupportsLan => Services.EmulatorLanService.IsSupported(EmulatorPath);
+    public bool HasLanModeSwitch => SupportsLan && System.IO.Path.GetFileNameWithoutExtension(EmulatorPath ?? "").StartsWith("ry", System.StringComparison.OrdinalIgnoreCase);
+
+    partial void OnEmulatorPathChanged(string value)
+    {
+        OnPropertyChanged(nameof(SupportsLan));
+        OnPropertyChanged(nameof(HasLanModeSwitch));
+    }
+
+    [RelayCommand]
+    private void ToggleConfig()
+    {
+        IsConfigOpen = !IsConfigOpen;
+        if (IsConfigOpen) { LanModeOn = Services.EmulatorLanService.IsLanModeOn(EmulatorPath); ConfigStatus = ""; }
+    }
+
+    [RelayCommand]
+    private void ApplyLanMode()
+    {
+        bool want = !LanModeOn;
+        if (Services.EmulatorLanService.TrySetLanMode(EmulatorPath, want, out var err))
+        { LanModeOn = want; ConfigStatus = want ? "LAN multiplayer is on. Game OS picks the virtual LAN adapter when you launch from a room." : "LAN multiplayer is off."; }
+        else ConfigStatus = err;
+    }
+
+    [RelayCommand]
+    private void OpenConfigFolder()
+    {
+        var dir = Services.EmulatorLanService.ConfigFolder(EmulatorPath);
+        if (dir == null || !System.IO.Directory.Exists(dir)) { ConfigStatus = "Config folder not found. Open the emulator once first."; return; }
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true }); }
+        catch (System.Exception ex) { ConfigStatus = ex.Message; }
+    }
+
+    [RelayCommand]
+    private void OpenEmulator()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(EmulatorPath) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetDirectoryName(EmulatorPath) ?? "" }); }
+        catch (System.Exception ex) { ConfigStatus = ex.Message; }
+    }
+
     public EmulatorRowVm(string platform, EmulatorSettings settings)
     {
         Platform       = platform;
