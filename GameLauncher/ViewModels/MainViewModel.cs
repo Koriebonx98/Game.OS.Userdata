@@ -980,6 +980,23 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         QuickMenuVm.OnOpenBrowser = () => OpenBrowserForGame(QuickMenuVm.CurrentGamePlatform, QuickMenuVm.CurrentGameTitle, null, QuickMenuVm.IsPlayingGame);
         QuickMenuVm.OnOpenUrl = (platform, game, url) => OpenBrowserForGame(platform, game, url, QuickMenuVm.IsPlayingGame);
         DetailVm.OnOpenBrowserForGame = (platform, title) => OpenBrowserForGame(platform, title);
+        DetailVm.OnPickExophaseInBrowser = (platform, title, onPicked) =>
+        {
+            string back = ActivePage;
+            BrowserVm.ExophasePickActive = true;
+            BrowserVm.ExophasePicked = async (url, list) =>
+            {
+                string status = await onPicked(url, list);
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    Navigate(back == "browser" ? "dashboard" : back);
+                    ShowDetail = true;
+                });
+                return status;
+            };
+            OpenBrowserForGame(platform, title, "https://www.exophase.com/games/?q=" + Uri.EscapeDataString(title));
+            BrowserVm.StatusText = "Find the game on Exophase, open it, then press the menu button and choose “Use this Exophase page”.";
+        };
         DetailVm.OnOpenUrlInBrowser = (platform, title, url) => OpenBrowserForGame(platform, title, url);
         DetailVm.GetFriendsForShare = () => _client.GetFriendsAsync();
         DetailVm.SendHiddenMessage = (friend, text) => _client.SendMessageAsync(friend, text);

@@ -10,7 +10,7 @@ Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
 - ✅ On-screen keyboard (Default / PS5 / Xbox One styles)
 - ✅ Quick Menu overlay (Guide button) in several themes; Steam Big Picture is the default for new settings
 - 🧪 Game OS notification banners work without the Windows shell (exclusive-fullscreen games may hide desktop overlays)
-- ✅ Start button on a game opens a small game menu: Play, Game info, Game settings, Mods, Groups & LFG, Report a problem (incl. confirm the Steam App ID, which also adds missing games to the Games DB) 🧪
+- ✅ Start button on a game opens a small game menu: Play, Game info, Game settings, Mods, Groups & LFG, Report a problem (incl. confirm the Steam App ID, which also adds missing games to the Games DB); missing-achievements reports can open Exophase in the built-in browser so you pick the game page yourself 🧪
 - ✅ Intro video and login screens (Default / Xbox themes)
 
 ## Settings

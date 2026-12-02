@@ -8,7 +8,7 @@ using GameLauncher.Services;
 
 namespace GameLauncher.ViewModels;
 
-public enum BrowserMenuKind { ReturnToGame, Resume, NewTab, CloseTab, Downloads, AddFavourite, Favourite, Exit, SaveLink, SearchWeb, GameLink, ElementBlocker, CaptureLogin, AutoResolve }
+public enum BrowserMenuKind { ReturnToGame, Resume, NewTab, CloseTab, Downloads, AddFavourite, Favourite, Exit, SaveLink, SearchWeb, GameLink, ElementBlocker, CaptureLogin, AutoResolve, UseExophasePage }
 
 public sealed class BrowserMenuEntry
 {
@@ -91,6 +91,12 @@ public partial class BrowserViewModel : ViewModelBase
     public event Action? ElementBlockerRequested;
     public event Action<StoreInfo>? CaptureLoginRequested;
     public event Action? AutoResolveRequested;
+
+    /// <summary>Set while the browser was opened from "Missing achievements" so the user can pick the Exophase page themselves.</summary>
+    [ObservableProperty] private bool _exophasePickActive;
+    /// <summary>Receives the chosen page URL and its achievements; returns a status line for the report.</summary>
+    public Func<string, System.Collections.Generic.List<SourcedAchievement>, System.Threading.Tasks.Task<string>>? ExophasePicked { get; set; }
+    public event Action? ExophasePickRequested;
     public event Action<string, string, string>? DownloadRequested;
 
     public void ApplySettings(BrowserSettings s)
@@ -251,6 +257,9 @@ public partial class BrowserViewModel : ViewModelBase
     {
         MenuEntries.Clear();
         if (IsPeek) MenuEntries.Add(new() { Label = "🎮  Return to game", Kind = BrowserMenuKind.ReturnToGame });
+        if (ExophasePickActive && ActiveTab != null && Uri.TryCreate(ActiveTab.Url, UriKind.Absolute, out var exoUri)
+            && (exoUri.Host == "exophase.com" || exoUri.Host.EndsWith(".exophase.com", StringComparison.OrdinalIgnoreCase)) && exoUri.AbsolutePath.StartsWith("/game/", StringComparison.OrdinalIgnoreCase))
+            MenuEntries.Add(new() { Label = $"✅  Use this Exophase page for the {ContextGame} achievements report", Kind = BrowserMenuKind.UseExophasePage });
         MenuEntries.Add(new() { Label = "▶  Resume browsing", Kind = BrowserMenuKind.Resume });
         MenuEntries.Add(new() { Label = "➕  New tab", Kind = BrowserMenuKind.NewTab });
         MenuEntries.Add(new() { Label = "✕  Close this tab", Kind = BrowserMenuKind.CloseTab });
@@ -308,6 +317,7 @@ public partial class BrowserViewModel : ViewModelBase
             case BrowserMenuKind.ElementBlocker: IsMenuOpen = false; ElementBlockerRequested?.Invoke(); break;
             case BrowserMenuKind.AutoResolve: IsMenuOpen = false; AutoResolveRequested?.Invoke(); break;
             case BrowserMenuKind.CaptureLogin when entry.Store != null: IsMenuOpen = false; CaptureLoginRequested?.Invoke(entry.Store); break;
+            case BrowserMenuKind.UseExophasePage: IsMenuOpen = false; ExophasePickRequested?.Invoke(); break;
             case BrowserMenuKind.Exit: ExitBrowser(); break;
             case BrowserMenuKind.SaveLink: IsMenuOpen = false; BeginSaveLink(entry.Kind2, entry.AutoUpdate); break;
             case BrowserMenuKind.SearchWeb:

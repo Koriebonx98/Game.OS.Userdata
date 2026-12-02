@@ -4832,7 +4832,7 @@ public partial class GameDetailViewModel : ViewModelBase
         IsModBrowserOpen = true;
     }
     // ── Report a problem (wrong name / picture / multiplayer connection) ───────
-    public string[] ReportKinds { get; } = { "Multiplayer connection fix", "Wrong name", "Wrong picture", "Wrong description", "Wrong or missing trailer", "Missing achievements", "Wrong / missing App ID" };
+    public string[] ReportKinds { get; } = { "Multiplayer connection fix", "Wrong name", "Wrong picture", "Wrong description", "Wrong or missing trailer", "Missing achievements", "Game IDs / store links" };
     [NotifyPropertyChangedFor(nameof(IsReportConnection), nameof(IsReportNeedsSuggestion), nameof(ReportSuggestionHint), nameof(IsReportPicture), nameof(IsReportTrailer), nameof(IsReportChoosable), nameof(IsReportDescription), nameof(IsReportSuggestionText), nameof(IsReportAchievements), nameof(IsReportAppId), nameof(IsReportSteamPicker), nameof(IsReportShowSuggestionBox))]
     [ObservableProperty] private string _reportKind = "Multiplayer connection fix";
     [ObservableProperty] private bool   _isReportOpen;
@@ -4855,7 +4855,7 @@ public partial class GameDetailViewModel : ViewModelBase
     public bool IsReportTrailer => ReportKind == "Wrong or missing trailer";
     public bool IsReportDescription => ReportKind == "Wrong description";
     public bool IsReportAchievements => ReportKind == "Missing achievements";
-    public bool IsReportAppId => ReportKind == "Wrong / missing App ID";
+    public bool IsReportAppId => ReportKind == "Game IDs / store links";
     public bool IsReportSteamPicker => IsReportAchievements || IsReportAppId;
     public bool IsReportShowSuggestionBox => IsReportNeedsSuggestion && !IsReportSteamPicker;
     /// <summary>Kinds answered by tapping a tile (picture / trailer) instead of typing.</summary>
@@ -4879,6 +4879,10 @@ public partial class GameDetailViewModel : ViewModelBase
     private Services.AchievementSourceMatch? _selectedAchMatch;
     private System.Threading.CancellationTokenSource? _achSearchCts;
 
+    public string[] IdSources => Services.StoreSearchService.Sources;
+    [ObservableProperty] private string _idSource = Services.StoreSearchService.All;
+    partial void OnIdSourceChanged(string value) { if (IsReportAppId) _ = SearchAchievementSourceAsync(); }
+
     partial void OnAchSourceChanged(string value) { if (IsReportAchievements) _ = SearchAchievementSourceAsync(); }
 
     [RelayCommand]
@@ -4895,6 +4899,31 @@ public partial class GameDetailViewModel : ViewModelBase
         try
         {
             List<Services.AchievementSourceMatch> found;
+            if (IsReportAppId)
+            {
+                bool all = IdSource == Services.StoreSearchService.All;
+                var hits = all ? await Services.StoreSearchService.FindBestPerStoreAsync(query, cts.Token)
+                               : await Services.StoreSearchService.SearchAsync(IdSource, query, cts.Token);
+                if (cts.IsCancellationRequested) return;
+                foreach (var h in hits)
+                    AchMatches.Add(new AchMatchVm(new Services.AchievementSourceMatch { Source = h.Store, Name = h.Name, Key = h.Id, ThumbUrl = h.ThumbUrl, Url = h.Url }, ChooseAchMatch)
+                        { IsSelected = all });
+                // An App ID found in the game's own files (steam_appid.txt, emulator ini) is the most reliable one.
+                if (all && _steamAppId > 0 && !AchMatches.Any(m => m.Match.Source == Services.StoreSearchService.Steam && m.Match.Key == _steamAppId.ToString()))
+                {
+                    foreach (var old in AchMatches.Where(m => m.Match.Source == Services.StoreSearchService.Steam).ToList()) AchMatches.Remove(old);
+                    AchMatches.Insert(0, new AchMatchVm(new Services.AchievementSourceMatch
+                    {
+                        Source = Services.StoreSearchService.Steam, Name = $"{Title} (App ID {_steamAppId} from the game's files)", Key = _steamAppId.ToString(),
+                        Url = $"https://store.steampowered.com/app/{_steamAppId}/",
+                    }, ChooseAchMatch) { IsSelected = true });
+                    hits.Add(new Services.StoreHit());
+                }
+                AchSearchHint = hits.Count == 0 ? "Nothing found. Change the name and search again."
+                    : all ? "Best match per store is ticked. Untick any that are wrong (tap to toggle), then Send report."
+                    : "Tap every listing that is this game, then Send report.";
+                return;
+            }
             // A pasted Exophase link skips the search.
             if (!IsReportAppId && AchSource == Services.AchievementSourceService.Exophase && Uri.TryCreate(query, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps)
                 found = new() { new Services.AchievementSourceMatch { Source = AchSource, Name = u.AbsolutePath.Trim('/'), Key = query } };
@@ -4913,6 +4942,7 @@ public partial class GameDetailViewModel : ViewModelBase
 
     private void ChooseAchMatch(AchMatchVm choice)
     {
+        if (IsReportAppId) { choice.IsSelected = !choice.IsSelected; ReportStatus = ""; return; }
         foreach (var c in AchMatches) c.IsSelected = ReferenceEquals(c, choice);
         _selectedAchMatch = choice.Match;
         ReportSuggestion = choice.Match.PageUrl;
@@ -4923,6 +4953,38 @@ public partial class GameDetailViewModel : ViewModelBase
     private async System.Threading.Tasks.Task<string> SaveReportedAchievementsAsync(Services.AchievementSourceMatch match)
     {
         var list = await Services.AchievementSourceService.FetchAsync(match, Services.AppSettingsService.Load().SteamApiKey);
+        return await SaveAchievementListAsync(list, match.Source, match.SteamAppId);
+    }
+
+    /// <summary>Set by the shell: opens the built-in browser on Exophase; the user picks the game page and the list comes back here.</summary>
+    public Action<string, string, Func<string, List<Services.SourcedAchievement>, System.Threading.Tasks.Task<string>>>? OnPickExophaseInBrowser { get; set; }
+
+    [RelayCommand]
+    private void PickExophaseInBrowser()
+    {
+        IsReportOpen = false;
+        OnPickExophaseInBrowser?.Invoke(Platform, Title, async (pageUrl, list) =>
+        {
+            ReportSuggestion = pageUrl;
+            string result = await SaveAchievementListAsync(list, "Exophase", 0);
+            try
+            {
+                await Services.GameFixService.SubmitAsync(new Services.GameFixReport
+                {
+                    Kind = "achievements", Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = _steamAppId,
+                    Suggestion = pageUrl, ClientType = "mod client",
+                });
+                ReportStatus = result + " Thanks, your report was added to the fix queue.";
+            }
+            catch (Exception ex) { ReportStatus = result + " (report not sent: " + ex.Message + ")"; }
+            ReportKind = "Missing achievements";
+            IsReportOpen = true;
+            return ReportStatus;
+        });
+    }
+
+    private async System.Threading.Tasks.Task<string> SaveAchievementListAsync(List<Services.SourcedAchievement> list, string source, int steamAppId)
+    {
         var opts = new System.Text.Json.JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
         string? localPath = CacheService?.GetAchievementsCachePath(Platform, CurrentTitleId, Title);
@@ -4934,13 +4996,13 @@ public partial class GameDetailViewModel : ViewModelBase
 
         string? folder = Services.GitHubDataService.PlatformToDbFolder(Platform);
         bool isPc = string.Equals(Platform, "PC", StringComparison.OrdinalIgnoreCase);
-        string? id = isPc && match.SteamAppId > 0 ? match.SteamAppId.ToString()
+        string? id = isPc && steamAppId > 0 ? steamAppId.ToString()
                    : isPc && _steamAppId > 0 ? _steamAppId.ToString()
                    : CurrentTitleId;
         bool queued = false;
         if (folder != null && !string.IsNullOrEmpty(id) && System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z0-9_-]+$"))
             queued = Services.DatabaseContributionQueue.EnqueueFile($"Data/{folder}/Games/{id}/achievements.json", list,
-                $"Add achievements for {Title} ({Platform}) from {match.Source}");
+                $"Add achievements for {Title} ({Platform}) from {source}");
 
         PopulateAchievements(list.Select(a => new Achievement
         {
@@ -4950,12 +5012,12 @@ public partial class GameDetailViewModel : ViewModelBase
 
         string saved = string.IsNullOrEmpty(localPath) ? "" : "saved on this device";
         string up = queued ? "queued for upload" : "not queued (no database id for this game, or already queued)";
-        return $"✓ {list.Count} achievements from {match.Source}: {string.Join(", ", new[] { saved, up }.Where(x => x != ""))}.";
+        return $"✓ {list.Count} achievements from {source}: {string.Join(", ", new[] { saved, up }.Where(x => x != ""))}.";
     }
 
     partial void OnReportKindChanged(string value)
     {
-        if (value == "Missing achievements" || value == "Wrong / missing App ID")
+        if (value == "Missing achievements" || value == "Game IDs / store links")
         {
             if (string.IsNullOrWhiteSpace(AchSearchText)) AchSearchText = Title;
             _ = SearchAchievementSourceAsync();
@@ -5016,8 +5078,47 @@ public partial class GameDetailViewModel : ViewModelBase
         _coverIdentityPlatform = Platform;
     }
 
+    /// <summary>Keeps what the user just reported on this device, so it shows up before the database is updated.</summary>
+    private void SaveLocalReport(string kind, string suggestion, List<Services.StoreRef> stores)
+    {
+        try
+        {
+            Services.LocalReportOverrideService.Update(_currentUsername ?? "", _coverIdentityPlatform, _coverIdentityTitle, o =>
+            {
+                if (kind == "name" && suggestion != "") o.Name = suggestion;
+                else if (kind == "description" && suggestion != "")
+                    o.Description = suggestion == "steam" ? Description : suggestion;
+                else if (kind == "trailer" && suggestion != "") o.Trailer = suggestion;
+                else if (kind == "appid")
+                    foreach (var s in stores)
+                    {
+                        o.Stores[s.Store] = s;
+                        if (s.Store == Services.StoreSearchService.Steam && int.TryParse(s.Id, out var id)) o.SteamAppId = id;
+                    }
+            });
+            if (kind == "name" && suggestion != "") Title = suggestion;
+            if (kind == "appid" && stores.FirstOrDefault(s => s.Store == Services.StoreSearchService.Steam) is { } st && int.TryParse(st.Id, out var sid)) _steamAppId = sid;
+        }
+        catch (Exception ex) { Services.DevLogService.Log($"[Report] Could not save locally: {ex.Message}"); }
+    }
+
+    private void RestoreLocalOverrides()
+    {
+        try
+        {
+            var o = Services.LocalReportOverrideService.Get(_currentUsername ?? "", _coverIdentityPlatform, _coverIdentityTitle);
+            if (o == null) return;
+            if (!string.IsNullOrWhiteSpace(o.Name)) Title = o.Name;
+            if (!string.IsNullOrWhiteSpace(o.Description)) { _databaseDescription = o.Description; Description = o.Description; }
+            if (!string.IsNullOrWhiteSpace(o.Trailer)) PopulateTrailer(o.Trailer);
+            if (o.SteamAppId > 0) _steamAppId = (int)o.SteamAppId;
+        }
+        catch (Exception ex) { Services.DevLogService.Log($"[Report] Could not load local report fixes: {ex.Message}"); }
+    }
+
     private void RestoreLocalCover()
     {
+        RestoreLocalOverrides();
         try
         {
             var cover = Services.LocalCoverService.Get(_currentUsername, _coverIdentityPlatform, _coverIdentityTitle);
@@ -5104,11 +5205,14 @@ public partial class GameDetailViewModel : ViewModelBase
         var kind = ReportKind switch
         {
             "Wrong name" => "name", "Wrong picture" => "picture", "Wrong description" => "description",
-            "Wrong or missing trailer" => "trailer", "Missing achievements" => "achievements", "Wrong / missing App ID" => "appid", _ => "connection",
+            "Wrong or missing trailer" => "trailer", "Missing achievements" => "achievements", "Game IDs / store links" => "appid", _ => "connection",
         };
-        if (kind == "appid" && _selectedAchMatch is not { SteamAppId: > 0 })
+        var pickedStores = kind == "appid"
+            ? AchMatches.Where(m => m.IsSelected).Select(m => new Services.StoreRef { Store = m.Match.Source, Id = m.Match.Key, Url = m.Match.PageUrl }).ToList()
+            : new List<Services.StoreRef>();
+        if (kind == "appid" && pickedStores.Count == 0)
         {
-            ReportStatus = "Search Steam and pick the right game first.";
+            ReportStatus = "Search for the game and tick the right store listing(s) first.";
             return;
         }
         if (kind == "picture" && !string.IsNullOrWhiteSpace(ReportSuggestion))
@@ -5127,16 +5231,17 @@ public partial class GameDetailViewModel : ViewModelBase
             }
             await Services.GameFixService.SubmitAsync(new Services.GameFixReport
             {
-                Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = kind == "appid" ? _selectedAchMatch!.SteamAppId : _steamAppId,
+                Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = pickedStores.FirstOrDefault(s => s.Store == Services.StoreSearchService.Steam) is { } st && int.TryParse(st.Id, out var stId) ? stId : _steamAppId,
+                Stores = pickedStores,
                 Suggestion = ReportSuggestion.Trim(), Exe = ReportExe.Trim(), ClientType = "mod client",
                 Template = ReportTemplate.Trim(), Port = int.TryParse(ReportPort.Trim(), out var p) && p is > 0 and <= 65535 ? p : 0,
             });
             ReportStatus = kind == "connection"
                 ? "✓ Thanks! Everyone with this game and client now gets this connection."
-                : kind == "appid" ? "✓ Thanks! The App ID was sent; the game is added to the Game OS database if it is missing."
+                : kind == "appid" ? "✓ Thanks! The store IDs/links were sent and saved on this device; the game is added to the Game OS database if it is missing."
                 : achResult != null ? achResult + " Thanks, your report was added to the fix queue."
                 : "✓ Thanks! Your report was added to the fix queue.";
-            if (kind == "appid") _steamAppId = _selectedAchMatch!.SteamAppId;
+            SaveLocalReport(kind, ReportSuggestion.Trim(), pickedStores);
             string sug = ReportSuggestion.Trim();
             if (kind == "trailer") PopulateTrailer(sug);
             else if (kind == "description" && sug != "")

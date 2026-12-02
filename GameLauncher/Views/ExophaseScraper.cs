@@ -30,7 +30,7 @@ public static class ExophaseScraper
     private static Window? _window;
     private static WebView? _web;
 
-    private const string Script = @"(function(){
+    internal const string Script = @"(function(){
  var items = document.querySelectorAll('ul.achievement > li, ul.trophy > li, ul.challenge > li, ul.achievements > li, ul.trophies > li, ul.challenges > li');
  if (!items.length) items = Array.prototype.filter.call(document.querySelectorAll('li[data-average]'), function(e){return e.querySelector('a,h4,h5,.title,.award-title');});
  var out = [];
@@ -89,7 +89,7 @@ public static class ExophaseScraper
         finally { Gate.Release(); }
     }
 
-    private static List<ExophaseItem>? Parse(string? raw)
+    internal static List<ExophaseItem>? Parse(string? raw)
     {
         if (string.IsNullOrEmpty(raw)) return null;
         try
