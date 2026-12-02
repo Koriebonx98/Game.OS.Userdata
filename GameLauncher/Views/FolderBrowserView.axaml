@@ -8,7 +8,7 @@
                 Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="16" Padding="20">
             <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
                 <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Grid.Row="1" Text="{Binding CurrentPath}" FontSize="12" Foreground="#58a6ff" TextTrimming="CharacterLeadingEllipsis"/>
+                <TextBlock Grid.Row="1" Text="{Binding CurrentPath}" FontSize="12" Foreground="#58a6ff" TextTrimming="CharacterEllipsis"/>
                 <ListBox Grid.Row="2" x:Name="List" ItemsSource="{Binding Entries}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
                          Background="#0d1117" MinHeight="320" MaxHeight="420">
                     <ListBox.ItemTemplate>
