@@ -24,8 +24,9 @@ Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
 - ✅ Welcome, disclosure, theme, emulators, ready (5 steps, pad friendly) 🧪
 
 ## Library and games
-- ✅ PC, Steam and ROM libraries with covers, filters and search
-- ✅ Game info page: playtime, achievements, reviews, compatibility votes, trailers
+- ✅ PC, Steam and ROM libraries with covers, filters and fast, debounced search
+- ✅ Game info page: playtime, achievements, reviews, compatibility votes, trailers, and controller-friendly cover/trailer pickers for metadata reports
+- ✅ Game OS metadata takes priority, with Steam fallbacks and an hourly job to fill missing database images, descriptions, trailers and achievements
 - ✅ Per-game settings, mods, repacks and uninstall for PC games
 - ✅ Save data backup and sync
 
@@ -43,7 +44,7 @@ Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
 - ✅ Watch parties
 
 ## Controllers
-- ✅ Controller profiles per game (button → keyboard action)
+- ✅ Visual, controller-friendly per-game button mapper (button → keyboard action, press/hold slots, action picker)
 - ✅ Virtual Xbox pad remap: set a button's Press action to `Pad:B` and the game sees an Xbox pad with your layout (needs the online helper, XInput games only) 🧪
 
 ## Streaming and capture

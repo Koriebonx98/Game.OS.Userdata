@@ -42,7 +42,7 @@
                     <ListBox ItemsSource="{Binding ThemeSets}" SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}" Background="Transparent">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SettingsViewModel+ThemeSet">
+                            <DataTemplate x:DataType="vm:ThemeSet">
                                 <StackPanel Width="170" Height="90" Spacing="6" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Glyph}" FontSize="30" HorizontalAlignment="Center"/>
                                     <TextBlock Text="{Binding Name}" FontSize="15" Foreground="White" HorizontalAlignment="Center"/>

@@ -137,7 +137,35 @@
                 <TextBlock Text="🚩  Report a problem" FontSize="16" FontWeight="Bold" Foreground="White"/>
                 <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#8b949e"/>
                 <ComboBox ItemsSource="{Binding ReportKinds}" SelectedItem="{Binding ReportKind}" HorizontalAlignment="Stretch"/>
+                <StackPanel Spacing="6" IsVisible="{Binding IsReportChoosable}">
+                    <TextBlock Text="{Binding PicturesHint}" FontSize="12" Foreground="#8b949e" TextWrapping="Wrap"/>
+                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsPicturesLoading}"/>
+                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding PictureChoices}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PictureChoiceVm">
+                                    <Button Command="{Binding ChooseCommand}" Margin="4" Padding="3" MinWidth="112"
+                                            Background="Transparent" BorderThickness="2" BorderBrush="Transparent"
+                                            Classes.picked="{Binding IsSelected}">
+                                        <Button.Styles>
+                                            <Style Selector="Button.picked"><Setter Property="BorderBrush" Value="#58a6ff"/></Style>
+                                            <Style Selector="Button.picked:pointerover /template/ ContentPresenter"><Setter Property="BorderBrush" Value="#58a6ff"/></Style>
+                                        </Button.Styles>
+                                        <StackPanel Spacing="3">
+                                            <views:CoverImage ImageUrl="{Binding ThumbUrl}" Width="{Binding TileWidth}" Height="{Binding TileHeight}" ImageCornerRadius="6"/>
+                                            <TextBlock Text="{Binding Caption}" FontSize="10" Foreground="#8b949e" TextTrimming="CharacterEllipsis" MaxWidth="{Binding TileWidth}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+                <Button Classes="btn-secondary" Command="{Binding UseSteamDescriptionCommand}" Content="🎮  Use the Steam description"
+                        IsVisible="{Binding IsReportDescription}" IsEnabled="{Binding CanUseSteamDescription}"/>
                 <TextBox Text="{Binding ReportSuggestion}" Watermark="{Binding ReportSuggestionHint}"
+                         AcceptsReturn="{Binding IsReportDescription}" TextWrapping="Wrap"
                          IsVisible="{Binding IsReportNeedsSuggestion}"/>
                 <StackPanel Spacing="8" IsVisible="{Binding IsReportConnection}">
                     <TextBox Text="{Binding ReportExe}" Watermark="Client exe, e.g. iw6-mod.exe"/>

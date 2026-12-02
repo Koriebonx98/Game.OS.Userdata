@@ -11,6 +11,10 @@ using GameLauncher.Services;
 
 namespace GameLauncher.ViewModels;
 
+/// <summary>One-click theme set for all launcher pages.</summary>
+public sealed record ThemeSet(string Name, string Glyph, string Dashboard, string Games, string Store, string QuickMenu,
+                              string GameInfo, string Keyboard, string Login);
+
 /// <summary>
 /// View-model for the Settings page.
 /// Allows the user to configure per-platform emulators and basic app settings.
@@ -251,8 +255,6 @@ public partial class SettingsViewModel : ViewModelBase
     public IReadOnlyList<string> AvailableDesignThemes { get; } = DashboardCatalog.Designs;
 
     /// <summary>One-click full theme sets: every page (dashboard, library, store, quick menu, game info, keyboard, login) in one style.</summary>
-    public sealed record ThemeSet(string Name, string Glyph, string Dashboard, string Games, string Store, string QuickMenu,
-                                  string GameInfo, string Keyboard, string Login);
     public IReadOnlyList<ThemeSet> ThemeSets => AllThemeSets;
     public static readonly IReadOnlyList<ThemeSet> AllThemeSets = new[]
     {

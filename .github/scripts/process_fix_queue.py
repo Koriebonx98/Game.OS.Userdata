@@ -7,16 +7,23 @@ Queue/Fixes/{hash}.json items come from the launcher's "Report a problem" menu:
                 or the report asks for a replacement
   name       -> add the suggested title to AlternateNames (a rename needs "Approved": true,
                 which an admin sets by editing the queue file)
+  description-> set Description (the text, or "steam" = the Steam store description for the game's appid)
+  trailer    -> set `trailers` to the chosen YouTube / Steam video (validated)
+  achievements -> fill achievementsUrl from the given https link, or from Steam (appid + STEAM_API_KEY)
   connection -> store {Exe, Template, Port} in the game's ConnectionFixes (template is re-validated)
 Reports for unknown games are kept for a few runs, then dropped. Network errors never count.
 """
 import glob
+import html
 import json
 import os
 import re
 import sys
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import enrich_game_metadata as meta  # noqa: E402
 
 UA = 'GameOS-Fix-Queue/1.0 (https://github.com/Koriebonx98/Game.OS.Userdata)'
 MAX_ATTEMPTS = 6
@@ -61,7 +68,17 @@ def scrape_image(entry, title):
     return None
 
 
+_platforms = {}
+
+
 def load_platform(platform):
+    # One shared copy per platform so several reports for the same file all land in the same write
+    if platform not in _platforms:
+        _platforms[platform] = _load_platform(platform)
+    return _platforms[platform]
+
+
+def _load_platform(platform):
     path = f'{platform}.Games.json'
     if not os.path.isfile(path):
         return None, None, None
@@ -110,6 +127,37 @@ def apply(entry, item):
             if sug not in alts:
                 alts.append(sug)
         return True, 'name recorded'
+    if kind == 'description':
+        text = sug
+        if sug.lower() == 'steam':
+            appid = entry.get('appid') or item.get('AppId')
+            if not appid:
+                return False, 'game has no Steam appid'
+            text = (meta.steam_details(appid) or {}).get('description', '')
+        text = re.sub(r'\s+', ' ', html.unescape(text)).strip()[:500]
+        if not text:
+            return False, 'no description available'
+        entry['Description'] = text
+        return True, 'description set'
+    if kind == 'trailer':
+        url = meta.valid_trailer(sug)
+        if not url:
+            return False, 'trailer must be a YouTube video or a Steam video'
+        entry['trailers'] = [url]
+        return True, 'trailer set'
+    if kind == 'achievements':
+        if sug.startswith('https://'):
+            entry['achievementsUrl'] = sug
+            return True, 'achievements link set'
+        appid = entry.get('appid') or item.get('AppId')
+        key = os.environ.get('STEAM_API_KEY', '').strip()
+        if not appid or not key:
+            return False, 'needs a Steam appid and STEAM_API_KEY (hourly enrichment fills it when available)'
+        ach = meta.steam_schema(appid, key)
+        if not ach:
+            return False, 'Steam has no achievements for this game'
+        entry['achievementsUrl'] = meta.write_achievements(appid, ach)
+        return True, 'achievements added'
     if kind == 'connection':
         tpl = (item.get('Template') or '').strip()
         exe = re.sub(r'\.exe$', '', os.path.basename((item.get('Exe') or '').replace('\\', '/')), flags=re.I).lower()

@@ -4,247 +4,282 @@
         x:Class="GameLauncher.Views.ControllerConfigWindow"
         x:DataType="vm:ControllerConfigViewModel"
         Title="Controller Configuration"
-        Width="820"
-        Height="620"
-        MinWidth="640"
-        MinHeight="480"
+        Width="1120"
+        Height="700"
+        MinWidth="900"
+        MinHeight="560"
         CanResize="True"
         ShowInTaskbar="True"
         Background="#0d1117"
+        XYFocus.NavigationModes="Enabled"
         WindowStartupLocation="CenterOwner">
 
     <Window.Styles>
-        <Style Selector="TextBlock.col-header">
-            <Setter Property="Foreground" Value="#8b949e"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style Selector="Border.row-even">
-            <Setter Property="Background" Value="#161b22"/>
-        </Style>
-        <Style Selector="Border.row-odd">
-            <Setter Property="Background" Value="#0d1117"/>
-        </Style>
-        <Style Selector="ComboBox.mapping-combo">
-            <Setter Property="Background" Value="#21262d"/>
-            <Setter Property="Foreground" Value="#e6edf3"/>
-            <Setter Property="BorderBrush" Value="#30363d"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="4"/>
-            <Setter Property="Padding" Value="6,3"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="MinWidth" Value="140"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        </Style>
-        <Style Selector="ComboBox.mapping-combo:focus">
-            <Setter Property="BorderBrush" Value="#58a6ff"/>
-        </Style>
-        <Style Selector="TextBlock.btn-label">
-            <Setter Property="Foreground" Value="#e6edf3"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
+        <!-- Every button is a big, focusable target: the controller (or mouse) lands on it and it lights up. -->
         <Style Selector="Button.cc-btn">
             <Setter Property="Background" Value="#21262d"/>
             <Setter Property="Foreground" Value="#e6edf3"/>
             <Setter Property="BorderBrush" Value="#30363d"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.cc-btn:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#30363d"/>
         </Style>
         <Style Selector="Button.cc-btn-primary /template/ ContentPresenter">
             <Setter Property="Background" Value="#238636"/>
-        </Style>
-        <Style Selector="Button.cc-btn-primary TextBlock">
             <Setter Property="Foreground" Value="White"/>
         </Style>
         <Style Selector="Button.cc-btn-primary:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#2ea043"/>
         </Style>
         <Style Selector="Button.cc-btn-danger /template/ ContentPresenter">
-            <Setter Property="Background" Value="#c0392b"/>
-        </Style>
-        <Style Selector="Button.cc-btn-danger TextBlock">
+            <Setter Property="Background" Value="#8e2a22"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
-        <Style Selector="Button.cc-btn-danger:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#e74c3c"/>
+
+        <Style Selector="Button.hs">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="#21262d"/>
+            <Setter Property="BorderBrush" Value="#484f58"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.hs:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#30363d"/>
+        </Style>
+        <Style Selector="Button.hs.mapped /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="#3fb950"/>
+        </Style>
+        <Style Selector="Button.hs.selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1f3a5f"/>
+            <Setter Property="BorderBrush" Value="#58a6ff"/>
+        </Style>
+
+        <Style Selector="Button.slot">
+            <Setter Property="Background" Value="#161b22"/>
+            <Setter Property="BorderBrush" Value="#30363d"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        </Style>
+        <Style Selector="Button.slot:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#21262d"/>
+        </Style>
+
+        <Style Selector="Button.tile">
+            <Setter Property="Width" Value="116"/>
+            <Setter Property="Height" Value="60"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="Background" Value="#21262d"/>
+            <Setter Property="BorderBrush" Value="#30363d"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.tile:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#30363d"/>
+        </Style>
+        <Style Selector="Button.cat">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Button.cat.selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1f3a5f"/>
+        </Style>
+
+        <!-- Focus highlight (controller / keyboard navigation) -->
+        <Style Selector="Button.cc-btn:focus /template/ ContentPresenter, Button.hs:focus /template/ ContentPresenter, Button.slot:focus /template/ ContentPresenter, Button.tile:focus /template/ ContentPresenter, Button.cat:focus /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="#f0f6fc"/>
+        </Style>
+        <Style Selector="ItemsControl.pad ContentPresenter">
+            <Setter Property="(Canvas.Left)" Value="{Binding X}" x:DataType="vm:ControllerButtonMappingVm"/>
+            <Setter Property="(Canvas.Top)" Value="{Binding Y}" x:DataType="vm:ControllerButtonMappingVm"/>
         </Style>
     </Window.Styles>
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="0">
+    <Panel>
+        <Grid RowDefinitions="Auto,*,Auto">
 
-        <!-- ══════════ HEADER ══════════ -->
-        <Border Grid.Row="0" Background="#161b22"
-                BorderBrush="#21262d" BorderThickness="0,0,0,1"
-                Padding="20,14">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" Spacing="2">
-                    <TextBlock Text="🎮  Controller Configuration"
-                               FontSize="18" FontWeight="Bold" Foreground="White"/>
-                    <TextBlock FontSize="12" Foreground="#8b949e">
-                        <Run Text="Remap controller buttons to keyboard actions for "/>
-                        <Run Text="{Binding ProfileName}" FontWeight="SemiBold" Foreground="#58a6ff"/>
-                    </TextBlock>
-                </StackPanel>
-                <Button Grid.Column="1" Classes="cc-btn"
-                        Command="{Binding CloseCommand}"
-                        Width="32" Height="32" Padding="0"
-                        VerticalContentAlignment="Center"
-                        HorizontalContentAlignment="Center">✕</Button>
-            </Grid>
-        </Border>
-
-        <!-- ══════════ BODY ══════════ -->
-        <Grid Grid.Row="1" ColumnDefinitions="220,*">
-
-            <!-- LEFT: Profile management panel -->
-            <Border Grid.Column="0"
-                    Background="#0d1117"
-                    BorderBrush="#21262d" BorderThickness="0,0,1,0"
-                    Padding="16,20,16,16">
-                <StackPanel Spacing="12">
-
-                    <TextBlock Text="Profile" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold"/>
-
-                    <!-- Profile name -->
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Name" Foreground="#8b949e" FontSize="11"/>
-                        <TextBox Text="{Binding ProfileName}"
-                                 Classes="mapping-input"
-                                 Watermark="e.g. Default, FPS Setup…"/>
+            <!-- ══════════ HEADER ══════════ -->
+            <Border Grid.Row="0" Background="#161b22" BorderBrush="#21262d" BorderThickness="0,0,0,1" Padding="24,14">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="🎮  Controller Layout" FontSize="20" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock FontSize="13" Foreground="#8b949e">
+                            <Run Text="Pick a button on the controller, then choose what it does.  Profile: "/>
+                            <Run Text="{Binding ProfileName}" FontWeight="SemiBold" Foreground="#58a6ff"/>
+                        </TextBlock>
                     </StackPanel>
-
-                    <!-- Description -->
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Description" Foreground="#8b949e" FontSize="11"/>
-                        <TextBox Text="{Binding Description}"
-                                 Classes="mapping-input"
-                                 Watermark="Optional description…"
-                                 AcceptsReturn="False"/>
-                    </StackPanel>
-
-                    <!-- Author -->
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Author" Foreground="#8b949e" FontSize="11"/>
-                        <TextBox Text="{Binding AuthorName}"
-                                 Classes="mapping-input"
-                                 Watermark="Your username…"/>
-                    </StackPanel>
-
-                    <Rectangle Height="1" Fill="#21262d" Margin="0,4"/>
-
-                    <!-- Saved profiles -->
-                    <TextBlock Text="Saved Profiles" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold"/>
-                    <ListBox ItemsSource="{Binding SavedProfileNames}"
-                             SelectedItem="{Binding SelectedSavedProfile}"
-                             Background="#161b22"
-                             BorderBrush="#21262d" BorderThickness="1"
-                             CornerRadius="4"
-                             MaxHeight="120">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" Foreground="#e6edf3" FontSize="12" Padding="6,3"/>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <Button Classes="cc-btn" HorizontalAlignment="Stretch"
-                            Command="{Binding LoadSelectedProfileCommand}">Load Selected</Button>
-                    <Button Classes="cc-btn cc-btn-danger" HorizontalAlignment="Stretch"
-                            Command="{Binding DeleteSelectedProfileCommand}">Delete Selected</Button>
-
-                    <Rectangle Height="1" Fill="#21262d" Margin="0,4"/>
-
-                    <!-- Presets -->
-                    <TextBlock Text="Presets" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold"/>
-                    <Button Classes="cc-btn" HorizontalAlignment="Stretch"
-                            Command="{Binding ResetToDefaultCommand}">Clear All (Default)</Button>
-                    <Button Classes="cc-btn" HorizontalAlignment="Stretch"
-                            Command="{Binding ResetToNavigationCommand}">Navigation Preset</Button>
-
-                    <!-- Status -->
-                    <TextBlock Text="{Binding StatusMessage}"
-                               Foreground="#3fb950" FontSize="11"
-                               TextWrapping="Wrap"
-                               IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" Foreground="#3fb950" FontSize="13"
+                               VerticalAlignment="Center"/>
+                </Grid>
             </Border>
 
-            <!-- RIGHT: Button mapping grid -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,*">
+            <!-- ══════════ BODY ══════════ -->
+            <Grid Grid.Row="1" ColumnDefinitions="230,*,340">
 
-                <!-- Column headers -->
-                <Border Grid.Row="0"
-                        Background="#161b22"
-                        BorderBrush="#21262d" BorderThickness="0,0,0,1"
-                        Padding="12,8">
-                    <Grid ColumnDefinitions="180,*,*">
-                        <TextBlock Grid.Column="0" Text="Button" Classes="col-header"/>
-                        <TextBlock Grid.Column="1" Text="Press Action" Classes="col-header" Margin="8,0,0,0"/>
-                        <TextBlock Grid.Column="2" Text="Hold Action" Classes="col-header" Margin="8,0,0,0"/>
-                    </Grid>
+                <!-- LEFT: profiles -->
+                <Border Grid.Column="0" Background="#0d1117" BorderBrush="#21262d" BorderThickness="0,0,1,0" Padding="16">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="PROFILE NAME" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding ProfileName}" Watermark="Default"/>
+
+                            <TextBlock Text="SAVED PROFILES" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                            <ListBox ItemsSource="{Binding SavedProfileNames}" SelectedItem="{Binding SelectedSavedProfile}"
+                                     Background="#161b22" BorderBrush="#21262d" BorderThickness="1" CornerRadius="6" MaxHeight="150">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Foreground="#e6edf3" FontSize="14" Padding="6,6"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <Button Classes="cc-btn" HorizontalAlignment="Stretch" Command="{Binding LoadSelectedProfileCommand}">Load Selected</Button>
+                            <Button Classes="cc-btn cc-btn-danger" HorizontalAlignment="Stretch" Command="{Binding DeleteSelectedProfileCommand}">Delete Selected</Button>
+
+                            <TextBlock Text="PRESETS" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                            <Button Classes="cc-btn" HorizontalAlignment="Stretch" Command="{Binding ResetToNavigationCommand}">Navigation</Button>
+                            <Button Classes="cc-btn" HorizontalAlignment="Stretch" Command="{Binding ResetToDefaultCommand}">Clear Everything</Button>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Border>
 
-                <!-- Mapping rows -->
-                <ScrollViewer Grid.Row="1"
-                              HorizontalScrollBarVisibility="Disabled"
-                              VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding Mappings}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ControllerButtonMappingVm">
-                                <Border Padding="12,6"
-                                        BorderBrush="#21262d" BorderThickness="0,0,0,1">
-                                    <Grid ColumnDefinitions="180,*,*">
-                                        <TextBlock Grid.Column="0"
-                                                   Text="{Binding ButtonLabel}"
-                                                   Classes="btn-label"/>
-                                        <ComboBox Grid.Column="1"
-                                                  Classes="mapping-combo"
-                                                  IsEditable="True"
-                                                  Text="{Binding PressAction}"
-                                                  ItemsSource="{x:Static vm:ControllerConfigViewModel.ActionPresets}"
-                                                  Margin="8,0,4,0"
-                                                  PlaceholderText="Empty"/>
-                                        <ComboBox Grid.Column="2"
-                                                  Classes="mapping-combo"
-                                                  IsEditable="True"
-                                                  Text="{Binding HoldAction}"
-                                                  ItemsSource="{x:Static vm:ControllerConfigViewModel.ActionPresets}"
-                                                  Margin="4,0,0,0"
-                                                  PlaceholderText="Empty"/>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                <!-- CENTER: the controller -->
+                <Border Grid.Column="1" Padding="24">
+                    <Viewbox Stretch="Uniform">
+                        <Panel Width="600" Height="400">
+                            <Border Width="130" Height="200" Margin="50,190,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                    CornerRadius="70" Background="#161b22" BorderBrush="#30363d" BorderThickness="2" RenderTransform="rotate(12deg)"/>
+                            <Border Width="130" Height="200" Margin="0,190,50,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    CornerRadius="70" Background="#161b22" BorderBrush="#30363d" BorderThickness="2" RenderTransform="rotate(-12deg)"/>
+                            <Border Width="520" Height="260" Margin="0,50,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                    CornerRadius="130" Background="#161b22" BorderBrush="#30363d" BorderThickness="2"/>
+                            <ItemsControl Classes="pad" ItemsSource="{Binding Mappings}" Width="600" Height="400">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ControllerButtonMappingVm">
+                                        <Button Classes="hs"
+                                                Classes.mapped="{Binding IsMapped}"
+                                                Classes.selected="{Binding IsSelected}"
+                                                Width="{Binding Width}" Height="{Binding Height}"
+                                                CornerRadius="{Binding Corner}"
+                                                Command="{Binding SelectCommand}"
+                                                ToolTip.Tip="{Binding ButtonLabel}">
+                                            <TextBlock Text="{Binding Glyph}" Foreground="{Binding GlyphBrush}"
+                                                       FontSize="15" FontWeight="Bold"/>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Panel>
+                    </Viewbox>
+                </Border>
+
+                <!-- RIGHT: what the selected button does -->
+                <Border Grid.Column="2" Background="#0d1117" BorderBrush="#21262d" BorderThickness="1,0,0,0" Padding="20">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="SELECTED BUTTON" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding SelectedMapping.ButtonLabel}" Foreground="White" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+
+                        <Button Name="PressSlot" Classes="slot" Command="{Binding EditPressCommand}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="PRESS" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding SelectedMapping.PressLabel}" Foreground="#e6edf3" FontSize="20" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Name="HoldSlot" Classes="slot" Command="{Binding EditHoldCommand}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="HOLD" Foreground="#8b949e" FontSize="11" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding SelectedMapping.HoldLabel}" Foreground="#e6edf3" FontSize="20" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="cc-btn" HorizontalAlignment="Stretch" Command="{Binding ClearSelectedCommand}">✖  Clear this button</Button>
+
+                        <TextBlock Foreground="#8b949e" FontSize="12" TextWrapping="Wrap"
+                                   Text="Green outline = button has an action. Not set = the button works normally in the game."/>
+                    </StackPanel>
+                </Border>
             </Grid>
+
+            <!-- ══════════ FOOTER ══════════ -->
+            <Border Grid.Row="2" Background="#161b22" BorderBrush="#21262d" BorderThickness="0,1,0,0" Padding="24,12">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Foreground="#8b949e" FontSize="13" VerticalAlignment="Center"
+                               Text="Ⓐ Select     Ⓑ Back     Ⓧ Clear button     Ⓨ Save     LB / RB  Switch category"/>
+                    <Button Grid.Column="1" Classes="cc-btn" Command="{Binding CloseCommand}" Margin="0,0,10,0">Cancel</Button>
+                    <Button Grid.Column="2" Classes="cc-btn cc-btn-primary" Command="{Binding SaveProfileCommand}">💾  Save Profile</Button>
+                </Grid>
+            </Border>
         </Grid>
 
-        <!-- ══════════ FOOTER ══════════ -->
-        <Border Grid.Row="2" Background="#161b22"
-                BorderBrush="#21262d" BorderThickness="0,1,0,0"
-                Padding="16,10">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-                <TextBlock Grid.Column="0"
-                           Text="Select a preset from each dropdown, or type a custom value (e.g. Key:Ctrl+Shift+Esc).  Leave Empty for native XInput pass-through."
-                           Foreground="#8b949e" FontSize="11"
-                           VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Classes="cc-btn"
-                        Command="{Binding ResetToDefaultCommand}"
-                        Margin="0,0,8,0">Reset All</Button>
-                <Button Grid.Column="2" Classes="cc-btn"
-                        Command="{Binding CloseCommand}"
-                        Margin="0,0,8,0">Cancel</Button>
-                <Button Grid.Column="3" Classes="cc-btn cc-btn-primary"
-                        Command="{Binding SaveProfileCommand}">💾  Save Profile</Button>
-            </Grid>
-        </Border>
+        <!-- ══════════ ACTION PICKER (covers the window) ══════════ -->
+        <Border IsVisible="{Binding IsPickerOpen}" Background="#E60d1117">
+            <Border Width="960" Height="560" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="14" Padding="24">
+                <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="200,*">
+                    <TextBlock Grid.ColumnSpan="2" Text="{Binding PickerTitle}" FontSize="20" FontWeight="Bold" Foreground="White" Margin="0,0,0,14"/>
 
-    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,16,0">
+                        <ItemsControl ItemsSource="{Binding Categories}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ActionCategoryVm">
+                                    <Button Classes="cat" Classes.selected="{Binding IsSelected}"
+                                            Command="{Binding SelectCommand}" Content="{Binding Name}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,*">
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+                            <Button Classes="cc-btn" Command="{Binding ListenForKeyCommand}">⌨  Press a key on your keyboard…</Button>
+                            <Button Classes="cc-btn" Command="{Binding ClearPickedCommand}">✖  No action</Button>
+                        </StackPanel>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl Name="TileHost" ItemsSource="{Binding SelectedCategory.Tiles}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ActionTileVm">
+                                        <Button Classes="tile" Command="{Binding ChooseCommand}" Content="{Binding Label}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Foreground="#8b949e" FontSize="13" Margin="0,14,0,0"
+                               Text="Ⓐ Choose     Ⓑ Back     LB / RB  Switch category"/>
+
+                    <!-- Listening for a physical key -->
+                    <Border Grid.RowSpan="3" Grid.ColumnSpan="2" IsVisible="{Binding IsListening}" Background="#F2161b22" CornerRadius="14">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+                            <TextBlock Text="⌨" FontSize="54" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Press the key (or key combo) you want" FontSize="22" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Ⓑ or Esc to cancel" FontSize="14" Foreground="#8b949e" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Border>
+    </Panel>
 </Window>

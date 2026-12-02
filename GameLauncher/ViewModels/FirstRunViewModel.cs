@@ -36,7 +36,7 @@ public partial class FirstRunViewModel : ViewModelBase
     public bool IsReady      => Step == 4;
     public string StepLabel  => $"Step {Step + 1} of 5";
 
-    public System.Collections.Generic.IReadOnlyList<SettingsViewModel.ThemeSet> ThemeSets => SettingsViewModel.AllThemeSets;
+    public System.Collections.Generic.IReadOnlyList<ThemeSet> ThemeSets => SettingsViewModel.AllThemeSets;
     [ObservableProperty] private int _themeIndex;
     /// <summary>Applies the chosen theme set live (set by the host).</summary>
     public Action? ThemeChosen { get; set; }

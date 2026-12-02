@@ -30,7 +30,10 @@ public sealed class GameScannerService : IDisposable
     private readonly List<LocalRom>           _roms    = new();
     private readonly List<FileSystemWatcher>  _watchers= new();
     private readonly SemaphoreSlim            _lock    = new(1, 1);
+    private readonly object                   _watcherLock = new();
+    private readonly object                   _debounceLock = new();
     private CancellationTokenSource?          _debounceCts;
+    private volatile bool                     _disposed;
     // Lifetime CTS — cancelled in Dispose() to stop the periodic rescan loop.
     private readonly CancellationTokenSource  _lifetimeCts = new();
     // Task returned by PeriodicRescanAsync — stored so Dispose can wait for it.
@@ -1847,32 +1850,36 @@ public sealed class GameScannerService : IDisposable
 
     private void StartWatchers()
     {
-        DisposeWatchers();
-
-        foreach (var driveRoot in GetDriveRoots())
+        lock (_watcherLock)
         {
-            TryWatch(Path.Combine(driveRoot, "Games"));
-            TryWatch(Path.Combine(driveRoot, "Repacks"));
-            TryWatch(Path.Combine(driveRoot, "Roms"));
+            if (_disposed) return;
+            DisposeWatchers();
 
-            // Watch storefront installation directories so newly installed games
-            // are detected without requiring a manual rescan.
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            foreach (var driveRoot in GetDriveRoots())
             {
-                string steamApps = Path.Combine(driveRoot, "Program Files (x86)", "Steam", "steamapps");
-                TryWatch(Path.Combine(steamApps, "common"));
-                // Also watch additional Steam library folders declared in libraryfolders.vdf
-                // so games installed to non-default Steam libraries are detected instantly.
-                string vdfPath = Path.Combine(steamApps, "libraryfolders.vdf");
-                foreach (var libPath in ParseSteamLibraryFolders(vdfPath))
-                    TryWatch(Path.Combine(libPath, "steamapps", "common"));
+                TryWatch(Path.Combine(driveRoot, "Games"));
+                TryWatch(Path.Combine(driveRoot, "Repacks"));
+                TryWatch(Path.Combine(driveRoot, "Roms"));
 
-                TryWatch(Path.Combine(driveRoot, "Program Files", "Epic Games"));
-                TryWatch(Path.Combine(driveRoot, "Program Files (x86)", "GOG Galaxy", "Games"));
-                TryWatch(Path.Combine(driveRoot, "Program Files (x86)", "Origin Games"));
-                TryWatch(Path.Combine(driveRoot, "Program Files", "EA Games"));
-                TryWatch(Path.Combine(driveRoot, "Program Files (x86)", "Ubisoft", "Ubisoft Game Launcher", "games"));
-                TryWatch(Path.Combine(driveRoot, "XboxGames"));
+                // Watch storefront installation directories so newly installed games
+                // are detected without requiring a manual rescan.
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                {
+                    string steamApps = Path.Combine(driveRoot, "Program Files (x86)", "Steam", "steamapps");
+                    TryWatch(Path.Combine(steamApps, "common"));
+                    // Also watch additional Steam library folders declared in libraryfolders.vdf
+                    // so games installed to non-default Steam libraries are detected instantly.
+                    string vdfPath = Path.Combine(steamApps, "libraryfolders.vdf");
+                    foreach (var libPath in ParseSteamLibraryFolders(vdfPath))
+                        TryWatch(Path.Combine(libPath, "steamapps", "common"));
+
+                    TryWatch(Path.Combine(driveRoot, "Program Files", "Epic Games"));
+                    TryWatch(Path.Combine(driveRoot, "Program Files (x86)", "GOG Galaxy", "Games"));
+                    TryWatch(Path.Combine(driveRoot, "Program Files (x86)", "Origin Games"));
+                    TryWatch(Path.Combine(driveRoot, "Program Files", "EA Games"));
+                    TryWatch(Path.Combine(driveRoot, "Program Files (x86)", "Ubisoft", "Ubisoft Game Launcher", "games"));
+                    TryWatch(Path.Combine(driveRoot, "XboxGames"));
+                }
             }
         }
     }
@@ -1899,22 +1906,35 @@ public sealed class GameScannerService : IDisposable
 
     private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
     {
-        // Cancel any pending debounced scan and start a fresh one
-        _debounceCts?.Cancel();
-        _debounceCts?.Dispose();
-        var cts = new CancellationTokenSource();
-        _debounceCts = cts;
-        _ = Task.Delay(500, cts.Token).ContinueWith(async t =>
+        lock (_debounceLock)
         {
-            if (t.IsCanceled) return;
-            try
+            if (_disposed) return;
+            _debounceCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _debounceCts = cts;
+            _ = DebouncedScanAsync(cts);
+        }
+    }
+
+    private async Task DebouncedScanAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(500, cts.Token).ConfigureAwait(false);
+            await ScanAllDrivesAsync(cts.Token).ConfigureAwait(false);
+            cts.Token.ThrowIfCancellationRequested();
+            StartWatchers();
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
+        catch (Exception ex) { DevLogService.Log($"[Scanner] File change rescan failed: {ex.Message}"); }
+        finally
+        {
+            lock (_debounceLock)
             {
-                await ScanAllDrivesAsync(CancellationToken.None);
-                // Refresh watchers so any new subdirectories are also monitored.
-                StartWatchers();
+                if (ReferenceEquals(_debounceCts, cts)) _debounceCts = null;
+                cts.Dispose();
             }
-            catch { }
-        }, TaskScheduler.Default);
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -2018,7 +2038,14 @@ public sealed class GameScannerService : IDisposable
 
     public void Dispose()
     {
-        DisposeWatchers();
+        lock (_debounceLock)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _debounceCts?.Cancel();
+            _debounceCts = null;
+        }
+        lock (_watcherLock) DisposeWatchers();
         _lifetimeCts.Cancel();
         // Give the periodic task a brief window to observe the cancellation and exit.
         // We use Wait(timeout) rather than GetAwaiter().GetResult() to avoid an
@@ -2026,8 +2053,5 @@ public sealed class GameScannerService : IDisposable
         // not tied to the UI thread and should exit promptly once the token is cancelled.
         try { _periodicTask?.Wait(TimeSpan.FromMilliseconds(200)); } catch { }
         _lifetimeCts.Dispose();
-        _debounceCts?.Cancel();
-        _debounceCts?.Dispose();
-        _lock.Dispose();
     }
 }

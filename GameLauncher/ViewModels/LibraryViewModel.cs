@@ -562,7 +562,7 @@ public partial class LibraryViewModel : ViewModelBase
             chip.IsSelected = string.Equals(chip.Name, value, StringComparison.OrdinalIgnoreCase);
         ApplyFilter();
     }
-    partial void OnSearchTextChanged(string value)          => ApplyFilter();
+    partial void OnSearchTextChanged(string value)          => _ = ApplySearchDebouncedAsync();
     partial void OnFilterInstallStatusChanged(string value) => ApplyFilter();
 
     [RelayCommand]
@@ -1429,8 +1429,35 @@ public partial class LibraryViewModel : ViewModelBase
         }
     }
 
-    private void ApplyFilter()
+    private System.Threading.CancellationTokenSource? _searchCts;
+
+    /// <summary>
+    /// Typing in the search box: waits for a short pause, filters off the UI thread and then
+    /// applies the result as a minimal diff so existing cards are reused instead of rebuilt.
+    /// </summary>
+    private async System.Threading.Tasks.Task ApplySearchDebouncedAsync()
     {
+        _searchCts?.Cancel();
+        var cts = _searchCts = new System.Threading.CancellationTokenSource();
+        var ct = cts.Token;
+        try
+        {
+            await System.Threading.Tasks.Task.Delay(120, ct);
+            string search = SearchText, plat = FilterPlatform, install = FilterInstallStatus;
+            var stores = SelectedStores.ToList();
+            var platforms = SelectedPlatforms.ToList();
+            var all = _allMyGames.ToList();
+            var filtered = await System.Threading.Tasks.Task.Run(
+                () => ComputeFilteredMyGames(all, plat, search, install, stores, platforms), ct);
+            if (ct.IsCancellationRequested) return;
+            ApplyFilter(filtered);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void ApplyFilter(List<LocalGameCardVm>? precomputedMyGames = null)
+    {
+        _searchCts?.Cancel();
         var search         = SearchText;
         var plat           = FilterPlatform;
         var installStatus  = FilterInstallStatus;
@@ -1492,8 +1519,9 @@ public partial class LibraryViewModel : ViewModelBase
         // Build the filtered list then replace the collection with a single Reset
         // notification.  This avoids firing N CollectionChanged events for a large library
         // which would cause the UI to freeze during background cloud syncs.
-        var filtered = ComputeFilteredMyGames(_allMyGames, plat, search, installStatus, SelectedStores, SelectedPlatforms);
-        FilteredMyGames.Reset(filtered);
+        var filtered = precomputedMyGames
+            ?? ComputeFilteredMyGames(_allMyGames, plat, search, installStatus, SelectedStores, SelectedPlatforms);
+        FilteredMyGames.SyncTo(filtered);
         HasMyGames = FilteredMyGames.Count > 0;
         ResetGameFocusAfterRebuild();
 
@@ -1566,6 +1594,40 @@ public sealed class BulkObservableCollection<T> : ObservableCollection<T>
         OnPropertyChanged(new PropertyChangedEventArgs("Count"));
         OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
         OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+    }
+
+    /// <summary>
+    /// Makes this collection equal to <paramref name="target"/> with the fewest notifications:
+    /// removes/inserts only the differences when the shared items keep their order (so the
+    /// UI reuses existing controls), otherwise falls back to <see cref="Reset"/>.
+    /// Must be called on the UI thread.
+    /// </summary>
+    public void SyncTo(IReadOnlyList<T> target)
+    {
+        var inTarget = new HashSet<T>(target);
+        var kept = new HashSet<T>();
+        foreach (var item in Items) if (inTarget.Contains(item)) kept.Add(item);
+
+        int removals = Items.Count - kept.Count;
+        int inserts = target.Count - kept.Count;
+        bool sameOrder = true;
+        if (removals + inserts <= target.Count)
+        {
+            int k = 0;
+            foreach (var item in Items)
+            {
+                if (!kept.Contains(item)) continue;
+                while (k < target.Count && !kept.Contains(target[k])) k++;
+                if (k >= target.Count || !EqualityComparer<T>.Default.Equals(target[k], item)) { sameOrder = false; break; }
+                k++;
+            }
+        }
+        if (removals + inserts > target.Count || !sameOrder) { Reset(target); return; }
+
+        for (int i = Items.Count - 1; i >= 0; i--)
+            if (!kept.Contains(Items[i])) RemoveAt(i);
+        for (int i = 0; i < target.Count; i++)
+            if (i >= Count || !EqualityComparer<T>.Default.Equals(Items[i], target[i])) Insert(i, target[i]);
     }
 }
 

@@ -3990,6 +3990,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         // Metadata-provider covers (Steam/SGDB/IGDB…) may have arrived while the DB lookup ran.
         ApplyLibraryCoverToDetail(localTitle, platform);
 
+        // Game OS database data wins; Steam only fills what it left empty.
+        if (steamAppId > 0)
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = DetailVm.FillMissingFromSteamAsync(steamAppId),
+                Avalonia.Threading.DispatcherPriority.Background);
+
         // For PC Steam games whose achievements are missing from the database, automatically
         // fetch the schema from Steam, upload it to the Games.Database, and sync the
         // player's unlocked achievements so the detail view shows them immediately.
