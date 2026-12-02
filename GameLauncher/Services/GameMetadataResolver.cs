@@ -340,7 +340,7 @@ public static class GameMetadataResolver
     /// <summary>Queues the resolved game for the Game OS games database (Steam AppId when known, else a title entry).</summary>
     public static void Contribute(GameMetadata m, string platform)
     {
-        if (m.SteamAppId > 0) DatabaseContributionQueue.EnqueueSteamGame(m.SteamAppId, m.Title);
+        if (m.SteamAppId > 0) DatabaseContributionQueue.EnqueueSteamGame(m.SteamAppId, m.Title, ToTemplate(m));
         else DatabaseContributionQueue.EnqueueRom(string.IsNullOrWhiteSpace(platform) ? "PC" : platform, m.Title, null,
             m.Description == "" ? null : m.Description, null, ToTemplate(m));
     }

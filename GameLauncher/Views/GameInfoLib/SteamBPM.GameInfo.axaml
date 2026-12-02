@@ -110,6 +110,18 @@
                     <TextBlock Text="{Binding RatingStars}" FontSize="18" Foreground="#C6D4DF"/>
 
                     <!-- Play row (installed) -->
+                    <!-- Not installed: Game Settings / saves stay reachable -->
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0"
+                                IsVisible="{Binding !IsInstalled}">
+                        <Button Classes="btn-secondary" Padding="16,14" ToolTip.Tip="Game Settings"
+                                Command="{Binding ToggleMoreMenuCommand}">
+                            <TextBlock Text="⚙" FontSize="18" VerticalAlignment="Center"/>
+                        </Button>
+                        <Button Classes="btn-secondary" Padding="16,14" ToolTip.Tip="Backup / Restore saves"
+                                Command="{Binding ToggleCloudMenuCommand}">
+                            <TextBlock Text="☁" FontSize="18" VerticalAlignment="Center"/>
+                        </Button>
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0"
                                 IsVisible="{Binding IsInstalled}">
                         <Button Classes="btn-primary"
