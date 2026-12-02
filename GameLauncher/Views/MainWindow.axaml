@@ -17,6 +17,11 @@
             <views:LoginView DataContext="{Binding LoginVm}"/>
         </Border>
 
+        <!-- ══════════ BUILT-IN FILE EXPLORER (above everything) ══════════ -->
+        <Border IsVisible="{Binding FolderBrowserVm.IsOpen}" ZIndex="950">
+            <views:FolderBrowserView DataContext="{Binding FolderBrowserVm}"/>
+        </Border>
+
         <!-- ══════════ FIRST RUN (welcome, disclosure, emulator setup) ══════════ -->
         <Border IsVisible="{Binding ShowFirstRun}" ZIndex="900">
             <views:FirstRunView DataContext="{Binding FirstRunVm}"/>

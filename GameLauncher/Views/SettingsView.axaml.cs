@@ -17,62 +17,11 @@ public partial class SettingsView : UserControl
     {
         if (DataContext is SettingsViewModel vm)
         {
-            vm.BrowseRequested                    = OnBrowseRequested;
-            vm.BrowseSaveDataRequested            = OnBrowseSaveDataRequested;
             vm.BrowseIntroVideoRequested          = OnBrowseIntroVideoRequested;
-            vm.BrowseFolderRequested              = OnBrowseFolderRequested;
             vm.PickIntroVideoFromGalleryRequested = OnPickIntroVideoFromGalleryRequested;
             vm.BrowseStartupAppRequested          = OnBrowseStartupAppRequested;
             vm.BrowseNewStartupAppRequested       = OnBrowseNewStartupAppRequested;
         }
-    }
-
-    private async void OnBrowseRequested(EmulatorRowVm row)
-    {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null) return;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(
-            new FilePickerOpenOptions
-            {
-                Title = $"Select emulator for {row.Platform}",
-                AllowMultiple = false,
-                FileTypeFilter = new[]
-                {
-                    new FilePickerFileType("Executable")
-                    {
-                        Patterns = new[] { "*.exe", "*.bat", "*.sh", "*.AppImage" },
-                    },
-                    FilePickerFileTypes.All,
-                },
-            });
-
-        if (files.Count > 0)
-            row.EmulatorPath = files[0].Path.LocalPath;
-    }
-
-    private async void OnBrowseSaveDataRequested(EmulatorRowVm row)
-    {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null) return;
-
-        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(
-            new FolderPickerOpenOptions
-            {
-                Title         = $"Select save data root folder for {row.Platform} ({row.EmulatorName})",
-                AllowMultiple = false,
-            });
-
-        if (folders.Count > 0)
-            row.SaveDataPath = folders[0].Path.LocalPath;
-    }
-
-    private async void OnBrowseFolderRequested(Action<string> apply)
-    {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null) return;
-        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select folder or drive", AllowMultiple = false });
-        if (folders.Count > 0) apply(folders[0].Path.LocalPath);
     }
 
     private async void OnBrowseIntroVideoRequested()

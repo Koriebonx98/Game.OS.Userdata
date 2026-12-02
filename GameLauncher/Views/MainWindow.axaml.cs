@@ -329,6 +329,8 @@ public partial class MainWindow : Window
         ScheduleScrollHighlightedIntoView();
         if (DataContext is not MainViewModel vm) return;
 
+        if (HandleFolderBrowserKey(vm, e.Key)) { e.Handled = true; return; }
+
         if (HandleOpenComboBoxKey(e.Key)) { e.Handled = true; return; }
 
         if (vm.ShowFirstRun)
@@ -1000,6 +1002,7 @@ public partial class MainWindow : Window
         string name = key switch
         {
             Key.Enter => "A", Key.Escape or Key.BrowserBack => "B", Key.X => "X", Key.Y => "Y",
+            Key.Left => "Left", Key.Right => "Right", Key.Up => "Up", Key.Down => "Down",
             _ => "",
         };
         return name.Length > 0 && vm.FirstRunVm.HandleKey(name);
@@ -1636,6 +1639,20 @@ public partial class MainWindow : Window
     /// profile (virtual injection) — Game OS navigation is suppressed so that
     /// the game remains fully playable through the mapped profile.
     /// </summary>
+    /// <summary>The built-in file explorer takes every key while open.</summary>
+    private static bool HandleFolderBrowserKey(MainViewModel vm, Key key)
+    {
+        var fb = vm.FolderBrowserVm;
+        if (!fb.IsOpen) return false;
+        string name = key switch
+        {
+            Key.Up => "Up", Key.Down => "Down", Key.PageUp => "PageUp", Key.PageDown => "PageDown",
+            Key.Enter => "A", Key.Escape or Key.BrowserBack or Key.Left => "B", Key.Y => "Y",
+            _ => "",
+        };
+        return name.Length == 0 || fb.HandleKey(name);
+    }
+
     /// <summary>While the Start game menu is open it takes every key; returns true when it handled one.</summary>
     private static bool HandleGameMenuKey(MainViewModel vm, Key key)
     {
@@ -1658,6 +1675,8 @@ public partial class MainWindow : Window
         ScheduleScrollHighlightedIntoView();
         if (_boundVm == null) return;
         var vm = _boundVm;
+
+        if (HandleFolderBrowserKey(vm, key)) return;
 
         if (HandleOpenComboBoxKey(key)) return;
 

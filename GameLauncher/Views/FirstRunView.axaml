@@ -34,7 +34,25 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 2 · Emulators -->
+                <!-- 2 · Theme -->
+                <StackPanel IsVisible="{Binding IsTheme}" Spacing="18">
+                    <TextBlock Text="Pick your style" FontSize="40" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="Choose a full look for Game.OS. You can mix individual pages later in Settings → Design."
+                               FontSize="18" Foreground="#c9d1d9" TextWrapping="Wrap"/>
+                    <ListBox ItemsSource="{Binding ThemeSets}" SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}" Background="Transparent">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SettingsViewModel+ThemeSet">
+                                <StackPanel Width="170" Height="90" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Glyph}" FontSize="30" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="15" Foreground="White" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <!-- 3 · Emulators -->
                 <StackPanel IsVisible="{Binding IsEmulators}" Spacing="18">
                     <TextBlock Text="Set up your emulators" FontSize="40" FontWeight="Bold" Foreground="White"/>
                     <TextBlock Text="{Binding EmulatorStatus}" FontSize="18" Foreground="#c9d1d9" TextWrapping="Wrap"/>
@@ -53,7 +71,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- 3 · Ready -->
+                <!-- 4 · Ready -->
                 <StackPanel IsVisible="{Binding IsReady}" Spacing="16" HorizontalAlignment="Center">
                     <TextBlock Text="You're all set" FontSize="52" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
                     <TextBlock Text="Add games and ROMs any time from Settings. Press the Guide button or Shift+Ctrl for the Quick Menu."
