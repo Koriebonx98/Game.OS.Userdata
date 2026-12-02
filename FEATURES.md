@@ -1,0 +1,63 @@
+# Game OS Features
+
+The single list of everything Game OS can do. **Every PR that adds or changes a feature must update this file** (see the PR template checklist). The GitHub Wiki is generated from this file automatically, so edit it here and not in the wiki.
+
+Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
+
+## Launcher shell
+- ✅ Console-style dashboards: Game OS, PS5, PS6, Xbox 360 (OG / Kinetic), Xbox One, Wii, Switch, Steam Big Picture
+- ✅ Full gamepad and keyboard navigation (D-pad/sticks, A/B/X/Y, LB/RB to switch tabs)
+- ✅ On-screen keyboard (Default / PS5 / Xbox One styles)
+- ✅ Quick Menu overlay (Guide button) in several themes
+- ✅ Start button on a game opens a small game menu: Play, Game info, Game settings, Mods, Groups & LFG, Report a problem 🧪
+- ✅ Intro video and login screens (Default / Xbox themes)
+
+## Settings
+- ✅ Console-style settings: category list on the left, big rows, controller-friendly toggles and combos
+- ✅ Theme sets (Game OS, PS5, PS6, Xbox 360, Xbox One, Switch, Wii, Steam BPM) that set every theme at once, plus pick & mix 🧪
+- ✅ App Preferences split into tabs: Updates, Streaming, Startup & files, Games & installs 🧪
+- ✅ Built-in file/folder explorer that works with a pad (replaces the Windows pickers in first run and settings) 🧪
+- 🛠 Remaining sections split into pages (Account, Design, Downloads, Media, Developer, Controller)
+- 🛠 Remaining Windows file pickers (intro video, startup apps, game files) moved to the built-in explorer
+
+## First-run setup
+- ✅ Welcome, disclosure, theme, emulators, ready (5 steps, pad friendly) 🧪
+
+## Library and games
+- ✅ PC, Steam and ROM libraries with covers, filters and search
+- ✅ Game info page: playtime, achievements, reviews, compatibility votes, trailers
+- ✅ Per-game settings, mods, repacks and uninstall for PC games
+- ✅ Save data backup and sync
+
+## Emulators
+- ✅ Emulator detection, per-emulator Configure panel and "..." settings button
+- ✅ Switch automation (Ryujinx / Yuzu forks): LAN mode written to the emulator config 🧪
+- ✅ Online settings for non-PC (ROM) games: LAN toggle, LFG shortcut, emulator config 🧪
+
+## Online and multiplayer
+- ✅ Game OS virtual LAN: games that don't use a connect command still find each other (like Radmin VPN)
+- ✅ LFG and groups use the virtual LAN address
+- ✅ PeerParty helper (Rust) for games that need extra help: other services, official servers, relay-free play
+- ✅ Split screen (2–4 players) with per-profile saves
+- ✅ Relay controllers and guest controllers
+- ✅ Watch parties
+
+## Controllers
+- ✅ Controller profiles per game (button → keyboard action)
+- ✅ Virtual Xbox pad remap: set a button's Press action to `Pad:B` and the game sees an Xbox pad with your layout (needs the online helper, XInput games only) 🧪
+
+## Streaming and capture
+- ✅ Free broadcast through a Cloudflare tunnel, viewable on the website and iOS web app
+- ✅ Screen recording with automatic ffmpeg download and zip fallback 🧪
+- ✅ Friend profile shows a "LIVE — Watch Stream" banner above Games / Activity / Wishlist 🧪 (needs backend and site redeploy)
+
+## Social and accounts
+- ✅ Friends, inbox, profiles, activity, wishlist
+- ✅ Accounts stored in the private data repo; site works in backend mode
+
+## Website and web app
+- ✅ Game catalogue, profiles, friends, inbox, watch pages
+- ✅ Installable PWA (iOS web app)
+
+## Updates and releases
+- ✅ In-app updater (GameOS.Updater); releases built by the `release-launcher.yml` workflow
