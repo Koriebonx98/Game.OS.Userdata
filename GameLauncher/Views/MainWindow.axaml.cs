@@ -350,6 +350,7 @@ public partial class MainWindow : Window
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         ScheduleScrollHighlightedIntoView();
+        Services.NavSoundService.PlayForKey(e.Key);
         if (DataContext is not MainViewModel vm) return;
 
         if (HandleFolderBrowserKey(vm, e.Key)) { e.Handled = true; return; }
@@ -1849,6 +1850,7 @@ public partial class MainWindow : Window
     private void HandleControllerKey(Key key)
     {
         ScheduleScrollHighlightedIntoView();
+        Services.NavSoundService.PlayForKey(key);
         if (_boundVm == null) return;
         var vm = _boundVm;
 

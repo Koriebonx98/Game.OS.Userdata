@@ -283,6 +283,10 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _gamesTheme = "Default";
     [NotifyPropertyChangedFor(nameof(IsXboxSettingsTheme), nameof(IsDefaultSettingsTheme), nameof(SettingsNavigationWidth))]
     [ObservableProperty] private string _settingsTheme = "Default";
+    /// <summary>Selected navigation sound pack; packs are discovered from the Sounds folders.</summary>
+    [ObservableProperty] private string _soundTheme = "Default";
+    public IReadOnlyList<string> AvailableSoundThemes { get; } = NavSoundService.AvailablePacks();
+    partial void OnSoundThemeChanged(string value) { NavSoundService.SetPack(value); NavSoundService.Play("select"); }
     public IReadOnlyList<string> AvailableSettingsThemes { get; } = new[] { "Default", "Xbox One" };
     public bool IsXboxSettingsTheme => SettingsTheme == "Xbox One";
     public bool IsDefaultSettingsTheme => !IsXboxSettingsTheme;
@@ -1265,6 +1269,8 @@ public partial class SettingsViewModel : ViewModelBase
         DesignTheme                = NormaliseDesignTheme(appSettings.DesignTheme);
         GamesTheme                 = NormaliseGamesLibTheme(appSettings.GamesTheme);
         SettingsTheme              = appSettings.SettingsTheme == "Xbox One" ? "Xbox One" : "Default";
+        SoundTheme                 = NavSoundService.Normalise(appSettings.SoundTheme);
+        NavSoundService.SetPack(SoundTheme);
         KeyboardTheme              = NormaliseKeyboardTheme(appSettings.KeyboardTheme);
         LoginTheme                 = NormaliseLoginTheme(appSettings.LoginTheme);
         StoreTheme                 = NormaliseStoreTheme(appSettings.StoreTheme);
@@ -1527,6 +1533,7 @@ public partial class SettingsViewModel : ViewModelBase
             DesignTheme                = NormaliseDesignTheme(DesignTheme),
             GamesTheme                 = NormaliseGamesLibTheme(GamesTheme),
             SettingsTheme              = SettingsTheme == "Xbox One" ? "Xbox One" : "Default",
+            SoundTheme                 = NavSoundService.Normalise(SoundTheme),
             KeyboardTheme              = NormaliseKeyboardTheme(KeyboardTheme),
             LoginTheme                 = NormaliseLoginTheme(LoginTheme),
             StoreTheme                 = NormaliseStoreTheme(StoreTheme),

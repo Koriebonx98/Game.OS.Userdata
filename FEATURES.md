@@ -18,6 +18,7 @@ Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
 - ✅ Theme sets (Game OS, PS5, PS6, Xbox 360, Xbox One, Switch, Wii, Steam BPM) that set every theme at once, plus pick & mix 🧪
 - ✅ App Preferences split into tabs: Updates, Streaming, Startup & files, Games & installs 🧪
 - ✅ Built-in file/folder explorer that works with a pad for Settings, game files and local media 🧪
+- 🧪 Navigation sounds (move / select / back) with selectable sound packs (Settings → Design → Sounds); packs are auto-discovered from `Sounds/<Pack>/` folders, so new ones ship with a release without code changes
 - 🧪 Xbox One Settings theme with controller navigation; physical-controller and Windows shell-mode checks remain
 - 🛠 Remaining sections split into pages (Account, Design, Downloads, Media, Developer, Controller)
 
