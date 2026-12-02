@@ -599,6 +599,8 @@ public partial class LibraryViewModel : ViewModelBase
     /// Wired by MainViewModel.
     /// </summary>
     public Action<LocalGameCardVm>? OpenFocusedGameRequested { get; set; }
+    public Action<LocalGameCardVm>? PlayFocusedGameRequested { get; set; }
+    public Action<LocalGameCardVm>? MenuFocusedGameRequested { get; set; }
 
     /// <summary>
     /// Moves the focused game card up (<paramref name="delta"/> = −1) or
@@ -731,6 +733,14 @@ public partial class LibraryViewModel : ViewModelBase
         if (FocusedGame != null)
             OpenFocusedGameRequested?.Invoke(FocusedGame);
     }
+
+    private LocalGameCardVm? CurrentFocusedCard => FocusedShelfCard ?? FocusedGame;
+
+    /// <summary>X: play the highlighted game.</summary>
+    public void PlayFocusedGame() { if (CurrentFocusedCard is { } c) PlayFocusedGameRequested?.Invoke(c); }
+
+    /// <summary>Start: open the highlighted game's options menu.</summary>
+    public void MenuFocusedGame() { if (CurrentFocusedCard is { } c) MenuFocusedGameRequested?.Invoke(c); }
 
     private void SetFocusedGameAt(int index)
     {

@@ -449,6 +449,13 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     /// <summary>Opens a game tile: Switch (and Wii with the Wii Game Info) show the centred mini card, others open the full detail page.</summary>
     private void OpenTileFromDashboard(LocalGameCardVm card) => OpenTile(card, IsCardTheme(SettingsVm.DesignTheme));
+    /// <summary>Start button on a highlighted game: opens its Game Info with the options menu showing.</summary>
+    private void OpenGameMenu(LocalGameCardVm card)
+    {
+        OpenDetailFromMyGameCard(card);
+        if (ShowDetail) DetailVm.ToggleMoreMenuCommand.Execute(null);
+    }
+
     private void OpenTileFromLibrary(LocalGameCardVm card)   => OpenTile(card, IsCardTheme(SettingsVm.GamesTheme));
 
     private void OpenTile(LocalGameCardVm card, bool asCard)
@@ -1409,6 +1416,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         };
         DashboardVm.OnPlayFocusedCard   = LaunchFromCard;
         DashboardVm.OnOpenFocusedCardDetail = OpenTileFromDashboard;
+        DashboardVm.OnMenuFocusedCard = OpenGameMenu;
         DashboardVm.OnViewFriendProfile  = OpenFriendProfile;
         DashboardVm.OnMessageFriend      = friendUsername =>
         {
@@ -1462,6 +1470,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         LibraryVm.OnOpenRomDetail     = OpenDetailFromLocalRom;
         LibraryVm.OnOpenMyGameDetail  = OpenTileFromLibrary;
         LibraryVm.OpenFocusedGameRequested = OpenTileFromLibrary;
+        LibraryVm.PlayFocusedGameRequested = LaunchFromCard;
+        LibraryVm.MenuFocusedGameRequested = OpenGameMenu;
         LibraryVm.OnBackToDashboard = () => Navigate("dashboard");
         LibraryVm.GamesTheme = SettingsVm.GamesTheme;
         LoginVm.Theme = SettingsVm.LoginTheme;
