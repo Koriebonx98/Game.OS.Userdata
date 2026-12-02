@@ -169,8 +169,8 @@
                 <TextBox Text="{Binding ReportSuggestion}" Watermark="{Binding ReportSuggestionHint}"
                          AcceptsReturn="{Binding IsReportDescription}" TextWrapping="Wrap"
                          IsVisible="{Binding IsReportShowSuggestionBox}"/>
-                <StackPanel Spacing="6" IsVisible="{Binding IsReportAchievements}">
-                    <ComboBox ItemsSource="{Binding AchSources}" SelectedItem="{Binding AchSource}" HorizontalAlignment="Stretch"/>
+                <StackPanel Spacing="6" IsVisible="{Binding IsReportSteamPicker}">
+                    <ComboBox ItemsSource="{Binding AchSources}" SelectedItem="{Binding AchSource}" HorizontalAlignment="Stretch" IsVisible="{Binding IsReportAchievements}"/>
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBox Grid.Column="0" Text="{Binding AchSearchText}" Watermark="Game name to search (change it if nothing matches)"/>
                         <Button Grid.Column="1" Classes="btn-secondary" Margin="6,0,0,0" Content="🔎  Search" Command="{Binding SearchAchievementSourceCommand}"/>
