@@ -173,13 +173,18 @@ public partial class IntroWindow : Window
         _timeoutCts = null;
 
         try { _mediaPlayer?.Stop(); }
-        catch (ObjectDisposedException) { }
+        catch (Exception ex) { DevLogService.Log($"[IntroWindow] Stop failed: {ex.Message}"); }
 
-        DisposeVlc();
+        try { DisposeVlc(); }
+        catch (Exception ex) { DevLogService.Log($"[IntroWindow] Dispose failed: {ex.Message}"); }
 
         // Delegate to App.ShowMainWindow() — mirrors the PS5 reference pattern.
-        if (Avalonia.Application.Current is App app)
-            app.ShowMainWindow();
+        try
+        {
+            if (Avalonia.Application.Current is App app)
+                app.ShowMainWindow();
+        }
+        catch (Exception ex) { DevLogService.Log($"[IntroWindow] ShowMainWindow failed: {ex}"); }
 
         // _finished = true so the Closing guard no longer blocks Close().
         Close();
