@@ -168,7 +168,36 @@
                         IsVisible="{Binding IsReportDescription}" IsEnabled="{Binding CanUseSteamDescription}"/>
                 <TextBox Text="{Binding ReportSuggestion}" Watermark="{Binding ReportSuggestionHint}"
                          AcceptsReturn="{Binding IsReportDescription}" TextWrapping="Wrap"
-                         IsVisible="{Binding IsReportNeedsSuggestion}"/>
+                         IsVisible="{Binding IsReportShowSuggestionBox}"/>
+                <StackPanel Spacing="6" IsVisible="{Binding IsReportAchievements}">
+                    <ComboBox ItemsSource="{Binding AchSources}" SelectedItem="{Binding AchSource}" HorizontalAlignment="Stretch"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Grid.Column="0" Text="{Binding AchSearchText}" Watermark="Game name to search (change it if nothing matches)"/>
+                        <Button Grid.Column="1" Classes="btn-secondary" Margin="6,0,0,0" Content="🔎  Search" Command="{Binding SearchAchievementSourceCommand}"/>
+                    </Grid>
+                    <TextBlock Text="{Binding AchSearchHint}" FontSize="12" Foreground="#8b949e" TextWrapping="Wrap"/>
+                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsAchSearching}"/>
+                    <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding AchMatches}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AchMatchVm">
+                                    <Button Command="{Binding ChooseCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Margin="0,2" Padding="6" Background="Transparent" BorderThickness="2" BorderBrush="Transparent"
+                                            Classes.picked="{Binding IsSelected}">
+                                        <Button.Styles>
+                                            <Style Selector="Button.picked"><Setter Property="BorderBrush" Value="#58a6ff"/></Style>
+                                            <Style Selector="Button.picked:pointerover /template/ ContentPresenter"><Setter Property="BorderBrush" Value="#58a6ff"/></Style>
+                                        </Button.Styles>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <views:CoverImage ImageUrl="{Binding ThumbUrl}" Width="92" Height="43" ImageCornerRadius="4"/>
+                                            <TextBlock Text="{Binding Name}" Foreground="White" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
                 <StackPanel Spacing="8" IsVisible="{Binding IsReportConnection}">
                     <TextBox Text="{Binding ReportExe}" Watermark="Client exe, e.g. iw6-mod.exe"/>
                     <TextBox Text="{Binding ReportTemplate}" Watermark="Connection, e.g. -connect $IP"/>

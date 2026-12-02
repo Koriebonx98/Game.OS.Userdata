@@ -59,6 +59,33 @@ public partial class MainWindow : Window
         _globalHotkeyPoller.Tick += OnGlobalHotkeyTick;
         _xinputPoller.Tick += OnXInputTick;
         WireXInputCallbacks();
+        WireIdleCursorHide();
+    }
+
+    private readonly DispatcherTimer _cursorIdleTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private Point _lastPointer;
+
+    // Hide the mouse cursor after 5s without movement; it stays hidden until the mouse moves or is clicked again.
+    private void WireIdleCursorHide()
+    {
+        _cursorIdleTimer.Tick += (_, _) => { _cursorIdleTimer.Stop(); Classes.Set("cursor-hidden", true); };
+        AddHandler(PointerMovedEvent, (_, e) =>
+        {
+            var p = e.GetPosition(this);
+            if (p == _lastPointer) return; // layout changes can re-raise a move without real motion
+            _lastPointer = p;
+            ShowCursorAndRestartIdle();
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerPressedEvent, (_, _) => ShowCursorAndRestartIdle(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        Opened += (_, _) => _cursorIdleTimer.Start();
+        Closed += (_, _) => _cursorIdleTimer.Stop();
+    }
+
+    private void ShowCursorAndRestartIdle()
+    {
+        Classes.Set("cursor-hidden", false);
+        _cursorIdleTimer.Stop();
+        _cursorIdleTimer.Start();
     }
 
     private void OnFolderBrowserTunnel(object? sender, KeyEventArgs e)

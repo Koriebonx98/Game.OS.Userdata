@@ -58,9 +58,12 @@ public static class NavSoundService
         }
     }
 
+    /// <summary>True while a game owns the input; launcher sounds are muted so they don't bleed into it.</summary>
+    public static volatile bool GameHasInput;
+
     public static void Play(string kind)
     {
-        if (!OperatingSystem.IsWindows() || _pack == Off) return;
+        if (!OperatingSystem.IsWindows() || _pack == Off || GameHasInput) return;
         // Held arrow keys repeat quickly; keep the clicks from piling up
         if (kind == "move")
         {

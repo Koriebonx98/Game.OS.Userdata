@@ -13,7 +13,62 @@ public sealed record DashboardAssetDef(string Key, string Label);
 /// <summary>Which assets each dashboard design offers in Settings → Design → ⚙, plus default accents.</summary>
 public static class DashboardCatalog
 {
-    public static readonly IReadOnlyList<string> Designs = new[] { "Default", Xb360Og, Xb360Kinetic, "PS5", Ps6, "Wii", "Switch", "SteamBPM", XbOne };
+    private static readonly string[] BuiltInDesigns = { "Default", Xb360Og, Xb360Kinetic, "PS5", Ps6, "Wii", "Switch", "SteamBPM", XbOne };
+    private static readonly string[] BuiltInThemeStems = { "Xb360", "XbOne", "Ps5", "Ps6", "Wii", "Switch", "SteamBpm" };
+    private static readonly string[] BuiltInDashboardClasses =
+        { "Default", "Xb360", "Xb360Kinetic", "XbOne", "Ps5", "Ps6", "Switch", "Wii", "SteamBpm" };
+    private static IReadOnlyList<string>? _designs;
+    private const string DashboardNamespace = "GameLauncher.Views.DashboardLib";
+
+    /// <summary>
+    /// Built-in designs plus any dropped-in files: a <c>Views/DashboardLib/&lt;Name&gt;.Dashboard.axaml</c> UserControl
+    /// (class <c>&lt;Name&gt;Dashboard</c>) and/or <c>Styles/&lt;Name&gt;Theme.axaml</c>. No code edits needed.
+    /// </summary>
+    public static IReadOnlyList<string> Designs => _designs ??= BuiltInDesigns.Concat(DiscoverExtraDesigns()).ToArray();
+
+    /// <summary>Dashboard UserControl types that are auto-hosted (name → type).</summary>
+    public static IEnumerable<(string Name, Type Type)> DiscoverDashboardTypes() =>
+        typeof(DashboardCatalog).Assembly.GetTypes()
+            .Where(t => t.Namespace == DashboardNamespace && t.IsClass && !t.IsAbstract
+                        && t.Name.EndsWith("Dashboard", StringComparison.Ordinal) && t.Name.Length > "Dashboard".Length
+                        && typeof(Avalonia.Controls.UserControl).IsAssignableFrom(t)
+                        && t.GetConstructor(Type.EmptyTypes) != null)
+            .Select(t => (Name: t.Name[..^"Dashboard".Length], Type: t))
+            .Where(x => !BuiltInDashboardClasses.Contains(x.Name, StringComparer.OrdinalIgnoreCase))
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase);
+
+    private static IEnumerable<string> DiscoverExtraDesigns()
+    {
+        var found = DiscoverDashboardTypes().Select(x => x.Name).ToList();
+        try
+        {
+            foreach (var uri in Avalonia.Platform.AssetLoader.GetAssets(new Uri("avares://GameLauncher/Styles/"), null))
+            {
+                var file = System.IO.Path.GetFileName(uri.AbsolutePath);
+                const string suffix = "Theme.axaml";
+                if (!file.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) || file.Length == suffix.Length) continue;
+                var name = file[..^suffix.Length];
+                if (BuiltInThemeStems.Contains(name, StringComparer.OrdinalIgnoreCase) ||
+                    BuiltInDesigns.Contains(name, StringComparer.OrdinalIgnoreCase) ||
+                    found.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+                found.Add(name);
+            }
+        }
+        catch { /* assets unavailable (e.g. unit tests) */ }
+        return found.OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Optional Styles/&lt;Design&gt;Theme.axaml for a discovered (non built-in) design, or null.</summary>
+    public static string? ExtraThemeSource(string design)
+    {
+        if (BuiltInDesigns.Contains(design, StringComparer.OrdinalIgnoreCase)) return null;
+        try
+        {
+            var uri = new Uri($"avares://GameLauncher/Styles/{design}Theme.axaml");
+            return Avalonia.Platform.AssetLoader.Exists(uri) ? uri.ToString() : null;
+        }
+        catch { return null; }
+    }
 
     public const string XbOne = "XBOne";
     public const string Ps6 = "PS6";
