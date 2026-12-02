@@ -1168,6 +1168,58 @@ fn note_xinput_active(out: *mut u8) {
     }
 }
 
+/// Button remap from the launcher's controller profile (`GAMEOS_PAD_MAP="A=B,B=A,Start=Back"`):
+/// the game still sees an Xbox pad, with the player's own layout.
+static PAD_MAP: OnceLock<Vec<(u16, u16)>> = OnceLock::new();
+
+fn xinput_button_flag(name: &str) -> Option<u16> {
+    Some(match name.trim().to_ascii_lowercase().as_str() {
+        "dpadup" => 0x0001, "dpaddown" => 0x0002, "dpadleft" => 0x0004, "dpadright" => 0x0008,
+        "start" => 0x0010, "back" => 0x0020, "leftthumb" => 0x0040, "rightthumb" => 0x0080,
+        "leftshoulder" => 0x0100, "rightshoulder" => 0x0200,
+        "a" => 0x1000, "b" => 0x2000, "x" => 0x4000, "y" => 0x8000,
+        _ => return None,
+    })
+}
+
+fn parse_pad_map(spec: &str) -> Vec<(u16, u16)> {
+    spec.split(',')
+        .filter_map(|pair| {
+            let (from, to) = pair.split_once('=')?;
+            let (f, t) = (xinput_button_flag(from)?, xinput_button_flag(to)?);
+            (f != t).then_some((f, t))
+        })
+        .collect()
+}
+
+fn pad_map() -> &'static [(u16, u16)] {
+    PAD_MAP.get_or_init(|| parse_pad_map(&std::env::var("GAMEOS_PAD_MAP").unwrap_or_default()))
+}
+
+/// Presses of a remapped source button turn into its target; sources not pressed stay released.
+fn remap_buttons(buttons: u16, map: &[(u16, u16)]) -> u16 {
+    let sources = map.iter().fold(0u16, |a, (f, _)| a | f);
+    let mut out = buttons & !sources;
+    for (f, t) in map {
+        if buttons & f != 0 {
+            out |= t;
+        }
+    }
+    out
+}
+
+fn apply_pad_map(out: *mut u8) {
+    let map = pad_map();
+    if map.is_empty() || out.is_null() {
+        return;
+    }
+    unsafe {
+        let p = out.add(4) as *mut u16;
+        let b = std::ptr::read_unaligned(p);
+        std::ptr::write_unaligned(p, remap_buttons(b, map));
+    }
+}
+
 fn get_state(i: usize, pad: u32, out: *mut u8) -> u32 {
     if in_xinput() {
         XINPUT_REENTRANT.fetch_add(1, Ordering::Relaxed);
@@ -1178,7 +1230,11 @@ fn get_state(i: usize, pad: u32, out: *mut u8) -> u32 {
         Policy::PassThrough => {
             let Some(h) = STATES.hooks[i].get() else { return ERROR_DEVICE_NOT_CONNECTED };
             let _g = XInputCall::enter();
-            unsafe { h.call(pad, out) }
+            let rc = unsafe { h.call(pad, out) };
+            if rc == 0 {
+                apply_pad_map(out);
+            }
+            rc
         }
         Policy::BlockAll => {
             let Some(h) = STATES.hooks[i].get() else { return ERROR_DEVICE_NOT_CONNECTED };
@@ -2333,6 +2389,16 @@ pub(super) const fn guid(a: u32, b: u16, c: u16, d: [u8; 8]) -> [u8; 16] {
 mod tests {
     use super::*;
     use peerparty_protocol::input_shm::{VirtualKeyboard, VirtualMouse};
+
+    #[test]
+    fn pad_map_swaps_and_ignores_bad_entries() {
+        let map = parse_pad_map("A=B, B=A, nonsense, X=X, Start=Back");
+        assert_eq!(map.len(), 3);
+        assert_eq!(remap_buttons(0x1000, &map), 0x2000);
+        assert_eq!(remap_buttons(0x1000 | 0x2000 | 0x4000, &map), 0x2000 | 0x1000 | 0x4000);
+        assert_eq!(remap_buttons(0x0010, &map), 0x0020);
+        assert_eq!(remap_buttons(0x0100, &map), 0x0100);
+    }
 
     /// The 30 s summary tells when the game asked for its controller 0 before its seat
     /// got a controller and not since; not when it asked since, never asked, or the seat

@@ -57,6 +57,20 @@ namespace GameLauncher.Services
             return env;
         }
 
+        /// <summary>"A=B,Start=Back" from a profile's "Pad:X" press actions; the game keeps seeing an Xbox pad.</summary>
+        public static string BuildPadMap(Models.ControllerProfile? profile)
+        {
+            if (profile == null) return "";
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var kv in profile.Mappings)
+            {
+                string a = kv.Value?.Press ?? "";
+                if (a.StartsWith("Pad:", StringComparison.OrdinalIgnoreCase) && a.Length > 4)
+                    parts.Add(kv.Key + "=" + a[4..].Trim());
+            }
+            return string.Join(",", parts);
+        }
+
         /// <summary>True when the game's saved settings ask to run through PeerParty (other services or split screen).</summary>
         public static bool WantsWrap(GameSettings s) => s.OtherServices || s.SplitScreen.Enabled || s.OfficialServers;
 
