@@ -2176,6 +2176,32 @@ public partial class GameDetailViewModel : ViewModelBase
     public string RomOnlineText => EmulatorLanService.IsSupported(SelectedRomEmulatorPath())
         ? "Online play uses the Game.OS virtual LAN. When you host or join a room for this game, the emulator's network adapter is set to the virtual LAN before it launches. No relay, no extra setup."
         : "This emulator has no LAN adapter setting Game.OS can change yet (Ryujinx and Yuzu-family emulators are set automatically). Start or join a room, then pick the Game.OS virtual adapter in the emulator's network settings.";
+    public bool RomLanSupported => EmulatorLanService.IsSupported(SelectedRomEmulatorPath());
+    [ObservableProperty] private bool _romLanMode;
+    [ObservableProperty] private string _romLanStatus = "";
+    private bool _romLanLoading;
+    public void RefreshRomOnline()
+    {
+        _romLanLoading = true;
+        RomLanMode = RomLanSupported && EmulatorLanService.IsLanModeOn(SelectedRomEmulatorPath());
+        _romLanLoading = false;
+        OnPropertyChanged(nameof(RomLanSupported));
+    }
+    partial void OnRomLanModeChanged(bool value)
+    {
+        if (_romLanLoading || !RomLanSupported) return;
+        RomLanStatus = EmulatorLanService.TrySetLanMode(SelectedRomEmulatorPath(), value, out var err)
+            ? (value ? "LAN mode on — the emulator will look for games on the virtual LAN." : "LAN mode off.")
+            : err;
+    }
+    [RelayCommand]
+    private void OpenRomEmulatorConfig()
+    {
+        var f = EmulatorLanService.ConfigFolder(SelectedRomEmulatorPath());
+        if (string.IsNullOrEmpty(f) || !Directory.Exists(f)) { RomLanStatus = "Emulator config folder not found yet — run the emulator once."; return; }
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(f) { UseShellExecute = true }); }
+        catch (Exception ex) { RomLanStatus = ex.Message; }
+    }
     private string SelectedRomEmulatorPath()
     {
         var saved = GameSettingsService.Load(Title);
@@ -2201,6 +2227,7 @@ public partial class GameDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowOnlineSection));
         OnPropertyChanged(nameof(ShowRomOnlineSection));
         OnPropertyChanged(nameof(RomOnlineText));
+        if (value == 4 && IsRom) RefreshRomOnline();
         OnPropertyChanged(nameof(SettingsTabTitle));
     }
     [RelayCommand]
