@@ -83,7 +83,7 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding FilterMenuTitle}" FontSize="18" FontWeight="Bold"
                                Foreground="White" Margin="4,0,0,10"/>
-                    <TextBlock DockPanel.Dock="Bottom" Text="A Toggle / Select    B Close" FontSize="11"
+                    <TextBlock DockPanel.Dock="Bottom" Text="A Toggle / Select    B Close    (R3 opens this)" FontSize="11"
                                Foreground="#8b949e" Margin="4,10,0,0"/>
                     <ScrollViewer>
                         <ItemsControl x:Name="FilterList" ItemsSource="{Binding FilterMenuItems}">
@@ -92,7 +92,15 @@
                                     <Border Classes="filter-row" Classes.hl="{Binding IsHighlighted}">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock Text="{Binding Label}" FontSize="14"
-                                                      />
+                                                       Classes.hdr="{Binding IsHeader}">
+                                                <TextBlock.Styles>
+                                                    <Style Selector="TextBlock.hdr">
+                                                        <Setter Property="Foreground" Value="#8b949e"/>
+                                                        <Setter Property="FontSize" Value="11"/>
+                                                        <Setter Property="FontWeight" Value="Bold"/>
+                                                    </Style>
+                                                </TextBlock.Styles>
+                                            </TextBlock>
                                             <TextBlock Grid.Column="1" Text="{Binding Mark}"
                                                        Foreground="#3fb950" FontWeight="Bold"/>
                                         </Grid>
