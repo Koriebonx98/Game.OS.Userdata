@@ -899,6 +899,32 @@ public partial class MainWindow : Window
         if (FocusManager?.GetFocusedElement() is ComboBox { IsDropDownOpen: true } && key != Key.Escape)
             return false;
 
+        // Console-style value changes: Left/Right flip a switch or step a drop-down; LB/RB switch category.
+        var focused = FocusManager?.GetFocusedElement();
+        if (key is Key.Left or Key.Right)
+        {
+            bool right = key == Key.Right;
+            if (focused is ToggleButton tb && tb is not RadioButton)
+            {
+                if ((tb.IsChecked ?? false) != right) { tb.IsChecked = right; return true; }
+                if (right) return true;
+            }
+            else if (focused is ComboBox cb && !cb.IsDropDownOpen && cb.ItemCount > 0)
+            {
+                int next = cb.SelectedIndex + (right ? 1 : -1);
+                if (next >= 0 && next < cb.ItemCount) { cb.SelectedIndex = next; return true; }
+                if (right) return true;
+            }
+        }
+        if (key is Key.PageUp or Key.PageDown)
+        {
+            int i = Array.IndexOf(_settingsSections, sv.SelectedSection);
+            i = Math.Clamp((i < 0 ? 0 : i) + (key == Key.PageUp ? -1 : 1), 0, _settingsSections.Length - 1);
+            sv.SelectSectionCommand.Execute(_settingsSections[i]);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _settingsInContent = EnterSettingsContent(), Avalonia.Threading.DispatcherPriority.Background);
+            return true;
+        }
+
         switch (key)
         {
             case Key.Up:
