@@ -849,6 +849,20 @@
                             <StackPanel Spacing="6">
                                 <TextBlock Text="🌐  Virtual LAN" FontSize="13" FontWeight="Bold" Foreground="#d29922"/>
                                 <TextBlock Text="{Binding RomOnlineText}" FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding RomLanSupported}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="LAN / local wireless mode" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                                        <TextBlock Text="Turns the emulator's LAN multiplayer on so friends on your Game OS virtual LAN can see your game."
+                                                   FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding RomLanMode}" OnContent="On" OffContent="Off"/>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding RomLanSupported}">
+                                    <Button Content="Open emulator config folder" Classes="btn-secondary" Command="{Binding OpenRomEmulatorConfigCommand}"/>
+                                    <Button Content="Groups &amp; LFG" Classes="btn-secondary" Command="{Binding MenuOpenLfgCommand}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding RomLanStatus}" FontSize="11" Foreground="#58a6ff" TextWrapping="Wrap"
+                                           IsVisible="{Binding RomLanStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             </StackPanel>
                         </Border>
 
