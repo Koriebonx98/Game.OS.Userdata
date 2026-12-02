@@ -3497,7 +3497,8 @@ public partial class GameDetailViewModel : ViewModelBase
                     psi.WorkingDirectory = System.IO.Path.GetDirectoryName(exePath) ?? "";
                 if (!string.IsNullOrEmpty(exeArgs))
                     psi.Arguments = exeArgs;
-                bool viaPeerParty = !nonFileLaunchTarget && PeerPartyService.WantsWrap(saved) && PeerPartyService.IsAvailable
+                string padMap = PeerPartyService.BuildPadMap(ActiveControllerProfile);
+                bool viaPeerParty = !nonFileLaunchTarget && (PeerPartyService.WantsWrap(saved) || padMap != "") && PeerPartyService.IsAvailable
                     && exePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
                 if (viaPeerParty)
                 {
@@ -3506,6 +3507,7 @@ public partial class GameDetailViewModel : ViewModelBase
                     psi.Arguments = PeerPartyService.BuildArguments(saved, exePath, exeArgs, StoreAccountsService.CurrentUser);
                     psi.UseShellExecute = false;
                     foreach (var kv in PeerPartyService.BuildEnvironment(saved)) psi.Environment[kv.Key] = kv.Value;
+                    if (padMap != "") psi.Environment["GAMEOS_PAD_MAP"] = padMap;
                     SplitScreenControlService.Begin();
                     psi.Environment[SplitScreenControlService.EnvName] = SplitScreenControlService.Dir;
                     var kept = new List<(string User, int Player)>();
@@ -6870,6 +6872,7 @@ public partial class GameDetailViewModel : ViewModelBase
 /// Each row represents one controller button (e.g. A, B, X, Y, DPadUp, LB…)
 /// with editable Press and Hold action strings matching the Game.OS.Input format:
 ///   "Empty"           — do nothing
+///   "Pad:B"           — remap this button to Xbox button B inside the game (needs the online helper)
 ///   "Key:Enter"       — send keystroke (combos: "Key:Ctrl+Alt+Del")
 ///   "Mouse:LeftClick" — mouse click
 ///   "Media:PlayPause" — media key
