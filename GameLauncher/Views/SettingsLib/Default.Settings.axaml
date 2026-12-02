@@ -1460,7 +1460,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:SettingsViewModel+ThemeSet">
                                         <Button Classes="btn-secondary" Width="150" Height="76" Margin="0,0,10,10"
-                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ApplyThemeSetCommand}"
+                                                Command="{Binding $parent[UserControl].DataContext.ApplyThemeSetCommand}"
                                                 CommandParameter="{Binding}">
                                             <StackPanel HorizontalAlignment="Center" Spacing="4">
                                                 <TextBlock Text="{Binding Glyph}" FontSize="22" HorizontalAlignment="Center"/>
