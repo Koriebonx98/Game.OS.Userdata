@@ -576,6 +576,7 @@ class Program
 
         scanner.Dispose();
         passed &= TestEmulatorMods();
+        passed &= TestAchievementSources();
         return passed ? 0 : 1;
     }
 
@@ -2785,6 +2786,45 @@ class Program
         catch { /* best-effort */ }
 
         return scriptPath;
+    }
+
+    static bool TestAchievementSources()
+    {
+        Console.WriteLine("── Achievement sources (Epic emu / Steam client stats) ──");
+        bool ok = true;
+        void Check(bool cond, string msg) { Console.WriteLine($"  [{(cond ? "PASS" : "FAIL")}] {msg}"); ok &= cond; }
+
+        string root = Path.Combine(Path.GetTempPath(), "gameos-ach-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string game = Path.Combine(root, "Game");
+            string saves = Path.Combine(game, "NemirtingasEpicEmu", "user1", "CrabTest");
+            Directory.CreateDirectory(saves);
+            File.WriteAllText(Path.Combine(game, "NemirtingasEpicEmu.json"), "{\"appid\":\"CrabTest\",\"savepath\":\"\"}");
+            File.WriteAllText(Path.Combine(saves, "achievements.json"),
+                "{\"WIN\":{\"achievement_id\":\"WIN\",\"unlock_time\":1700000000},\"LOSE\":{\"achievement_id\":\"LOSE\",\"unlock_time\":-1}}");
+            var ids = SteamEmuAchievementService.ReadUnlockedIds(Path.Combine(game, "game.exe"), 0);
+            Check(ids.Contains("WIN") && !ids.Contains("LOSE"), "Nemirtingas Epic emu: only unlocked achievements are reported");
+
+            // Binary KeyValues: schema bits {0:ACH_A, 1:ACH_B}; user stat data = 0b10 → only ACH_B.
+            static void Str(List<byte> b, string v) { b.AddRange(System.Text.Encoding.UTF8.GetBytes(v)); b.Add(0); }
+            var schema = new List<byte>();
+            schema.Add(0); Str(schema, "1");
+            schema.Add(0); Str(schema, "stats");
+            schema.Add(0); Str(schema, "1");
+            schema.Add(0); Str(schema, "bits");
+            foreach (var (bit, name) in new[] { ("0", "ACH_A"), ("1", "ACH_B") })
+            { schema.Add(0); Str(schema, bit); schema.Add(1); Str(schema, "name"); Str(schema, name); schema.Add(8); }
+            schema.AddRange(new byte[] { 8, 8, 8, 8, 8 });
+            var user = new List<byte>();
+            user.Add(0); Str(user, "cache");
+            user.Add(0); Str(user, "1"); user.Add(2); Str(user, "data"); user.AddRange(BitConverter.GetBytes(2)); user.Add(8);
+            user.AddRange(new byte[] { 8, 8 });
+            var unlocked = SteamEmuAchievementService.UnlockedFromStats(BinaryKv.Parse(schema.ToArray()), BinaryKv.Parse(user.ToArray())).ToList();
+            Check(unlocked.SequenceEqual(new[] { "ACH_B" }), "Steam client stats: bitmask maps to achievement API names");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+        return ok;
     }
 
     static bool TestEmulatorMods()

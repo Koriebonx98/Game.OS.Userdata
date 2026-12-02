@@ -137,6 +137,8 @@ internal sealed class XInputService
     private bool   _guideHoldFired;
     private bool   _comboLatched;
 
+    /// <summary>Slot (0–3) of the controller currently being polled, or -1 when none is connected.</summary>
+    public int ConnectedIndex => _connectedIndex;
     private int    _connectedIndex  = -1;   // cached slot of the connected controller
     private bool   _xinputAvailable = true; // set false if xinput1_4.dll is missing
     private bool   _xinputExAvailable = true; // set false if xinput9_1_0.dll ordinal 100 is missing

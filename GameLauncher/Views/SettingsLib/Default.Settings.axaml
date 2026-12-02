@@ -1727,6 +1727,14 @@
                             </StackPanel>
 
                             <StackPanel Spacing="6">
+                                <TextBlock Text="Controller Profiles" FontSize="15" Foreground="#e6edf3"/>
+                                <Button Classes="btn-secondary" Padding="12,6" HorizontalAlignment="Left"
+                                        Content="Open Controller Profiles…" Click="OnOpenControllerProfilesClicked"/>
+                                <TextBlock Text="Assign a profile to each controller, edit button layouts, import Steam controller configs, and pick the Default or Steam look."
+                                           FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
                                 <TextBlock                                 Text="Quick Guide / Menu Style"
                                            FontSize="15" Foreground="#e6edf3"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">

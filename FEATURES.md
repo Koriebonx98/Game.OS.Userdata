@@ -49,6 +49,10 @@ Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
 ## Controllers
 - ✅ Visual, controller-friendly per-game button mapper (button → keyboard action, press/hold slots, action picker)
 - ✅ Virtual Xbox pad remap: set a button's Press action to `Pad:B` and the game sees an Xbox pad with your layout (needs the online helper, XInput games only) 🧪
+- ✅ Controller profiles window: Default and Steam Gamepad themes, per-controller profile assignment, Steam controller config scan/import/download 🧪
+- ✅ Achievements from Steam client stats and Nemirtingas Epic emulator, alongside Goldberg/scene emulators 🧪
+- ✅ Exophase sync reads the page through a hidden built-in browser 🧪
+- ✅ Notification sound (`notify.wav` per sound pack)
 
 ## Streaming and capture
 - ✅ Free broadcast through a Cloudflare tunnel, viewable on the website and iOS web app

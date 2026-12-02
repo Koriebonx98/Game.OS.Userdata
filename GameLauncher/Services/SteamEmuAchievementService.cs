@@ -67,11 +67,143 @@ namespace GameLauncher.Services
                 }
                 catch { /* best-effort per file */ }
             }
+
+            // Games added with SteamTools / LuaTools / GreenLuma are unlocked by the real Steam
+            // client, which records them in its own appcache stats files.
+            if (steamAppId > 0)
+            {
+                foreach (var id in ReadSteamClientUnlocked(steamAppId))
+                    unlocked.Add(id);
+            }
             return unlocked;
         }
 
+        /// <summary>Roots of local Steam installs (Windows default folders, Linux, Flatpak).</summary>
+        private static IEnumerable<string> SteamInstallRoots()
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var list = new List<string>
+            {
+                Path.Combine(Environment.GetEnvironmentVariable("ProgramFiles(x86)") ?? @"C:\Program Files (x86)", "Steam"),
+                Path.Combine(Environment.GetEnvironmentVariable("ProgramFiles") ?? @"C:\Program Files", "Steam"),
+                Path.Combine(home, ".steam", "steam"),
+                Path.Combine(home, ".local", "share", "Steam"),
+                Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
+            };
+            return list.Where(Directory.Exists).Distinct();
+        }
+
         /// <summary>
-        /// Builds a mapping from raw API achievement name (e.g. <c>ACH_WIN_GAME</c>) to
+        /// Reads unlocked achievement API names for <paramref name="appId"/> from the Steam client's
+        /// <c>appcache/stats/UserGameStats_{account}_{appid}.bin</c> (bitmask per stat) and the matching
+        /// <c>UserGameStatsSchema_{appid}.bin</c> (bit → API name).
+        /// </summary>
+        public static HashSet<string> ReadSteamClientUnlocked(int appId)
+        {
+            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var root in SteamInstallRoots())
+            {
+                try
+                {
+                    string stats = Path.Combine(root, "appcache", "stats");
+                    string schemaPath = Path.Combine(stats, $"UserGameStatsSchema_{appId}.bin");
+                    if (!File.Exists(schemaPath) || !Directory.Exists(stats)) continue;
+                    var schema = BinaryKv.Parse(File.ReadAllBytes(schemaPath));
+                    foreach (var userFile in Directory.EnumerateFiles(stats, $"UserGameStats_*_{appId}.bin"))
+                        foreach (var id in UnlockedFromStats(schema, BinaryKv.Parse(File.ReadAllBytes(userFile))))
+                            result.Add(id);
+                }
+                catch { /* unreadable / locked by Steam */ }
+            }
+            return result;
+        }
+
+        internal static IEnumerable<string> UnlockedFromStats(
+            Dictionary<string, object> schemaRoot, Dictionary<string, object> statsRoot)
+        {
+            var schema = FirstSubtree(schemaRoot);
+            var stats  = FirstSubtree(statsRoot);
+            if (schema == null || stats == null) yield break;
+            if (!schema.TryGetValue("stats", out var st) || st is not Dictionary<string, object> schemaStats) yield break;
+
+            foreach (var (statId, statVal) in schemaStats)
+            {
+                if (statVal is not Dictionary<string, object> def ||
+                    !def.TryGetValue("bits", out var b) || b is not Dictionary<string, object> bits) continue;
+                if (!stats.TryGetValue(statId, out var u) || u is not Dictionary<string, object> user ||
+                    !user.TryGetValue("data", out var d) || d is not int mask) continue;
+
+                foreach (var (bitKey, bitVal) in bits)
+                {
+                    if (!int.TryParse(bitKey, out int bit) || bit is < 0 or > 31) continue;
+                    if (((mask >> bit) & 1) == 0) continue;
+                    if (bitVal is Dictionary<string, object> bd && bd.TryGetValue("name", out var n) && n is string name && name.Length > 0)
+                        yield return name;
+                }
+            }
+        }
+
+        private static Dictionary<string, object>? FirstSubtree(Dictionary<string, object> root) =>
+            root.Values.OfType<Dictionary<string, object>>().FirstOrDefault();
+
+        // ── Epic Online Services emulator (Nemirtingas) ───────────────────────
+
+        /// <summary>
+        /// Finds the <c>achievements.json</c> files written by the Nemirtingas Epic emulator for the game
+        /// at <paramref name="exePath"/>. Saves live in <c>%APPDATA%\NemirtingasEpicEmu</c>, or in the
+        /// game folder when <c>NemirtingasEpicEmu.json</c> has a custom <c>savepath</c>.
+        /// </summary>
+        public static IEnumerable<string> EnumerateEpicEmuFiles(string exePath)
+        {
+            if (string.IsNullOrWhiteSpace(exePath)) yield break;
+            string? gameDir = Path.GetDirectoryName(exePath);
+            if (string.IsNullOrEmpty(gameDir) || !Directory.Exists(gameDir)) yield break;
+
+            var roots = new List<string>();
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            if (!string.IsNullOrEmpty(appData)) roots.Add(Path.Combine(appData, "NemirtingasEpicEmu"));
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            roots.Add(Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME")
+                                   ?? Path.Combine(home, ".local", "share"), "NemirtingasEpicEmu"));
+
+            string? emuAppId = null;
+            foreach (var dir in new[] { gameDir, Directory.GetParent(gameDir)?.FullName })
+            {
+                if (dir == null) continue;
+                IEnumerable<string> cfgs;
+                try { cfgs = Directory.EnumerateFiles(dir, "NemirtingasEpicEmu.json", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3 }); }
+                catch { continue; }
+                foreach (var cfg in cfgs)
+                {
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(File.ReadAllText(cfg));
+                        if (doc.RootElement.TryGetProperty("appid", out var a) && a.ValueKind == JsonValueKind.String)
+                            emuAppId ??= a.GetString();
+                        string cfgDir = Path.GetDirectoryName(cfg)!;
+                        if (doc.RootElement.TryGetProperty("savepath", out var sp) && sp.ValueKind == JsonValueKind.String &&
+                            !string.Equals(sp.GetString(), "appdata", StringComparison.OrdinalIgnoreCase))
+                            roots.Add(Path.Combine(cfgDir, sp.GetString() ?? "", "NemirtingasEpicEmu"));
+                    }
+                    catch { /* malformed config */ }
+                }
+                // Default when the config has no savepath: next to the game.
+                roots.Add(Path.Combine(dir, "NemirtingasEpicEmu"));
+            }
+
+            foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!Directory.Exists(root)) continue;
+                IEnumerable<string> files;
+                try { files = Directory.EnumerateFiles(root, "achievements.json", SearchOption.AllDirectories); }
+                catch { continue; }
+                foreach (var f in files)
+                    if (string.IsNullOrEmpty(emuAppId) || PathContainsSegment(f, emuAppId))
+                        yield return f;
+            }
+        }
+
+        /// <summary>Builds a mapping from raw API achievement name (e.g. <c>ACH_WIN_GAME</c>) to
         /// its human-readable display name (e.g. <c>Win The Game</c>) by reading the
         /// <c>steam_settings/achievements.json</c> definitions file placed by GBE,
         /// Goldberg, and other Steam-emulator forks next to the game executable.
@@ -209,6 +341,9 @@ namespace GameLauncher.Services
         /// </summary>
         public static IEnumerable<string> EnumerateAchievementFiles(string exePath, int steamAppId)
         {
+            foreach (var epicFile in EnumerateEpicEmuFiles(exePath))
+                yield return epicFile;
+
             var candidates = BuildCandidatePaths(exePath, steamAppId);
 
             foreach (var path in candidates)
@@ -721,6 +856,7 @@ namespace GameLauncher.Services
             string.Equals(key, "name",         StringComparison.OrdinalIgnoreCase) ||
             string.Equals(key, "apiName",      StringComparison.OrdinalIgnoreCase) ||
             string.Equals(key, "achievement",  StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key, "achievement_id", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(key, "stat",         StringComparison.OrdinalIgnoreCase);
 
         private static bool IsUnlockField(string key) =>
@@ -728,6 +864,7 @@ namespace GameLauncher.Services
             string.Equals(key, "unlocked",    StringComparison.OrdinalIgnoreCase) ||
             string.Equals(key, "unlock",      StringComparison.OrdinalIgnoreCase) ||
             string.Equals(key, "unlocktime",  StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key, "unlock_time", StringComparison.OrdinalIgnoreCase) || // Nemirtingas Epic emu (-1 = locked)
             string.Equals(key, "earned",      StringComparison.OrdinalIgnoreCase) ||
             string.Equals(key, "earn_time",   StringComparison.OrdinalIgnoreCase);
 
@@ -760,6 +897,55 @@ namespace GameLauncher.Services
             }
 
             return false;
+        }
+    }
+
+    /// <summary>Minimal reader for Valve's binary KeyValues format (Steam appcache <c>.bin</c> files).</summary>
+    internal static class BinaryKv
+    {
+        public static Dictionary<string, object> Parse(byte[] data)
+        {
+            int pos = 0;
+            return ReadSubtree(data, ref pos);
+        }
+
+        private static Dictionary<string, object> ReadSubtree(byte[] d, ref int pos)
+        {
+            var map = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            while (pos < d.Length)
+            {
+                byte type = d[pos++];
+                if (type == 8) break; // end of subtree
+                string key = ReadCString(d, ref pos);
+                object value;
+                switch (type)
+                {
+                    case 0: value = ReadSubtree(d, ref pos); break;
+                    case 1: value = ReadCString(d, ref pos); break;
+                    case 2: case 4: case 6: value = BitConverter.ToInt32(d, pos); pos += 4; break;
+                    case 3: value = BitConverter.ToSingle(d, pos); pos += 4; break;
+                    case 5:
+                        int start = pos;
+                        while (pos + 1 < d.Length && !(d[pos] == 0 && d[pos + 1] == 0)) pos += 2;
+                        value = System.Text.Encoding.Unicode.GetString(d, start, pos - start);
+                        pos += 2;
+                        break;
+                    case 7: value = BitConverter.ToUInt64(d, pos); pos += 8; break;
+                    case 10: value = BitConverter.ToInt64(d, pos); pos += 8; break;
+                    default: throw new FormatException($"Unknown KeyValues type {type}.");
+                }
+                map[key] = value;
+            }
+            return map;
+        }
+
+        private static string ReadCString(byte[] d, ref int pos)
+        {
+            int start = pos;
+            while (pos < d.Length && d[pos] != 0) pos++;
+            var s = System.Text.Encoding.UTF8.GetString(d, start, pos - start);
+            pos++;
+            return s;
         }
     }
 }

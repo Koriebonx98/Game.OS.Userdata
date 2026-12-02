@@ -16,6 +16,11 @@ internal sealed class Program
             Services.PlaytimeWatchdog.RunAsync().GetAwaiter().GetResult();
             return;
         }
+        // As the Windows shell we are started from System32 (no Explorer, no shortcut working dir);
+        // relative paths and native libraries (libvlc, WebView2 loader) must resolve from the app folder.
+        try { Environment.CurrentDirectory = AppContext.BaseDirectory; } catch { }
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Services.DevLogService.Log($"[Startup] UNHANDLED: {e.ExceptionObject}");
         DemoMode.DetectAndEnable(args);
 
         // Start dev logging as early as possible so that any startup crash is captured.

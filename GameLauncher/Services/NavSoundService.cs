@@ -9,7 +9,7 @@ namespace GameLauncher.Services;
 
 /// <summary>
 /// Console-style navigation sounds. Sound packs are discovered from folders, so new packs appear
-/// without code changes: <c>Sounds/&lt;Pack&gt;/{move,select,back}.wav</c> next to the app (ships with releases)
+/// without code changes: <c>Sounds/&lt;Pack&gt;/{move,select,back,notify}.wav</c> next to the app (ships with releases)
 /// or in <c>%APPDATA%\GameOS\Sounds</c> (user packs). "Off" disables sounds.
 /// </summary>
 public static class NavSoundService
@@ -74,6 +74,9 @@ public static class NavSoundService
         try
         {
             string? file = Roots.Select(r => Path.Combine(r, _pack, kind + ".wav")).FirstOrDefault(File.Exists);
+            // Packs without a dedicated notify.wav reuse their select sound
+            if (file == null && kind == "notify")
+                file = Roots.Select(r => Path.Combine(r, _pack, "select.wav")).FirstOrDefault(File.Exists);
             if (file == null) return;
             var reader = new AudioFileReader(file);
             var output = new WaveOutEvent();

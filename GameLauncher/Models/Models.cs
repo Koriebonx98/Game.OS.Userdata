@@ -727,6 +727,11 @@ namespace GameLauncher.Models
         [JsonPropertyName("romMetadataProvider")] public string RomMetadataProvider { get; set; } = "Games.Database";
         [JsonPropertyName("quickMenuTheme")] public string QuickMenuTheme { get; set; } = "SteamBPM";
 
+        /// <summary>Look of the Controller Profiles manager: "Default" or "Steam".</summary>
+        [JsonPropertyName("controllerProfileTheme")] public string ControllerProfileTheme { get; set; } = "Default";
+        /// <summary>Controller slot ("0"–"3") → name of the global profile assigned to it (empty = "Default").</summary>
+        [JsonPropertyName("controllerAssignments")] public Dictionary<string, string> ControllerAssignments { get; set; } = new();
+
         /// <summary>
         /// When <see langword="true"/>, Game.OS reads the Ryujinx log file after each
         /// Switch game session and displays any relevant output in the launcher.
@@ -1721,6 +1726,8 @@ namespace GameLauncher.Models
         /// </summary>
         [JsonPropertyName("processName")]             public string ProcessName             { get; set; } = "";
         [JsonPropertyName("applyOnlyWhenForeground")] public bool   ApplyOnlyWhenForeground { get; set; } = false;
+        /// <summary>Where the profile came from: "Custom", "Default" or "Steam" (imported Steam Input config).</summary>
+        [JsonPropertyName("source")]                  public string Source                  { get; set; } = "Custom";
         /// <summary>
         /// Button → action map.  Keys are button names used by SharpDX.XInput / Game.OS.Input:
         /// A, B, X, Y, DPadUp, DPadDown, DPadLeft, DPadRight,

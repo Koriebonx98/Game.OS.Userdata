@@ -59,6 +59,7 @@ internal sealed class NotificationBanner : Window
     public static void Enqueue(string title, string body) => Dispatcher.UIThread.Post(() =>
     {
         if (_stopped) return;
+        Services.NavSoundService.Play("notify");
         Pending.Enqueue((title, body));
         if (_current == null) ShowNext();
     });

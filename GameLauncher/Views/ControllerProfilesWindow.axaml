@@ -1,0 +1,77 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GameLauncher.ViewModels"
+        x:Class="GameLauncher.Views.ControllerProfilesWindow"
+        x:DataType="vm:ControllerProfilesViewModel"
+        Title="Controller Profiles" Width="980" Height="680" MinWidth="760" MinHeight="520"
+        Background="{DynamicResource CpBg}" WindowStartupLocation="CenterOwner">
+    <ScrollViewer>
+        <StackPanel Margin="28" Spacing="18">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="CONTROLLER PROFILES" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource CpText}"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Theme" VerticalAlignment="Center" Foreground="{DynamicResource CpMuted}"/>
+                    <ComboBox ItemsSource="{x:Static vm:ControllerProfilesViewModel.Themes}" SelectedItem="{Binding Theme}" Width="140"/>
+                </StackPanel>
+            </Grid>
+
+            <Border Background="{DynamicResource CpPanel}" CornerRadius="6" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="CONTROLLERS" FontWeight="SemiBold" Foreground="{DynamicResource CpAccent}"/>
+                    <TextBlock Text="Pick the profile each controller uses. “Default” passes the controller straight through; “Steam Gamepad” is the Steam-style layout."
+                               Foreground="{DynamicResource CpMuted}" FontSize="12" TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding Slots}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ControllerSlotVm">
+                                <Grid ColumnDefinitions="160,*" Margin="0,4">
+                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Foreground="{DynamicResource CpText}"/>
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding Assigned}" HorizontalAlignment="Stretch"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource CpPanel}" CornerRadius="6" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="LAYOUTS" FontWeight="SemiBold" Foreground="{DynamicResource CpAccent}"/>
+                    <ComboBox ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding SelectedProfile}" HorizontalAlignment="Stretch"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Edit layout" Command="{Binding EditCommand}"/>
+                        <Button Content="New layout" Command="{Binding NewCommand}"/>
+                        <Button Content="Delete" Command="{Binding DeleteCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource CpPanel}" CornerRadius="6" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="STEAM CONTROLLER PROFILES" FontWeight="SemiBold" Foreground="{DynamicResource CpAccent}"/>
+                    <Button Content="Rescan Steam" Command="{Binding ScanSteamCommand}" HorizontalAlignment="Left"/>
+                    <ItemsControl ItemsSource="{Binding SteamConfigs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SteamConfigVm">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource CpText}"/>
+                                        <TextBlock Text="{Binding Origin}" FontSize="11" Foreground="{DynamicResource CpMuted}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Import"
+                                            Command="{Binding $parent[Window].((vm:ControllerProfilesViewModel)DataContext).ImportSteamCommand}"
+                                            CommandParameter="{Binding}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Text="{Binding DownloadUrl}" Watermark="Direct link to a Steam controller config (.vdf)"/>
+                        <Button Grid.Column="1" Content="Download" Command="{Binding DownloadCommand}" IsEnabled="{Binding !IsBusy}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding Status}" Foreground="{DynamicResource CpMuted}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>
