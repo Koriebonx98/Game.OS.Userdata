@@ -10,6 +10,7 @@ Queue/Fixes/{hash}.json items come from the launcher's "Report a problem" menu:
   description-> set Description (the text, or "steam" = the Steam store description for the game's appid)
   trailer    -> set `trailers` to the chosen YouTube / Steam video (validated)
   achievements -> fill achievementsUrl from the given https link, or from Steam (appid + STEAM_API_KEY)
+  appid        -> set the entry's Steam appid (verified on Steam; never overwrites a different one)
   connection -> store {Exe, Template, Port} in the game's ConnectionFixes (template is re-validated)
 Reports for unknown games are kept for a few runs, then dropped. Network errors never count.
 """
@@ -158,6 +159,19 @@ def apply(entry, item):
             return False, 'Steam has no achievements for this game'
         entry['achievementsUrl'] = meta.write_achievements(appid, ach)
         return True, 'achievements added'
+    if kind == 'appid':
+        try:
+            appid = int(item.get('AppId') or 0)
+        except (TypeError, ValueError):
+            appid = 0
+        if appid <= 0:
+            return False, 'bad appid'
+        if (meta.steam_details(appid) or None) is None:
+            return False, 'Steam has no such app'
+        if entry.get('appid') and int(entry['appid']) != appid:
+            return False, 'game already has a different appid (needs review)'
+        entry['appid'] = appid
+        return True, 'appid set'
     if kind == 'connection':
         tpl = (item.get('Template') or '').strip()
         exe = re.sub(r'\.exe$', '', os.path.basename((item.get('Exe') or '').replace('\\', '/')), flags=re.I).lower()

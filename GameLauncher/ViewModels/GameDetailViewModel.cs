@@ -4832,8 +4832,8 @@ public partial class GameDetailViewModel : ViewModelBase
         IsModBrowserOpen = true;
     }
     // ── Report a problem (wrong name / picture / multiplayer connection) ───────
-    public string[] ReportKinds { get; } = { "Multiplayer connection fix", "Wrong name", "Wrong picture", "Wrong description", "Wrong or missing trailer", "Missing achievements" };
-    [NotifyPropertyChangedFor(nameof(IsReportConnection), nameof(IsReportNeedsSuggestion), nameof(ReportSuggestionHint), nameof(IsReportPicture), nameof(IsReportTrailer), nameof(IsReportChoosable), nameof(IsReportDescription), nameof(IsReportSuggestionText), nameof(IsReportAchievements), nameof(IsReportShowSuggestionBox))]
+    public string[] ReportKinds { get; } = { "Multiplayer connection fix", "Wrong name", "Wrong picture", "Wrong description", "Wrong or missing trailer", "Missing achievements", "Wrong / missing App ID" };
+    [NotifyPropertyChangedFor(nameof(IsReportConnection), nameof(IsReportNeedsSuggestion), nameof(ReportSuggestionHint), nameof(IsReportPicture), nameof(IsReportTrailer), nameof(IsReportChoosable), nameof(IsReportDescription), nameof(IsReportSuggestionText), nameof(IsReportAchievements), nameof(IsReportAppId), nameof(IsReportSteamPicker), nameof(IsReportShowSuggestionBox))]
     [ObservableProperty] private string _reportKind = "Multiplayer connection fix";
     [ObservableProperty] private bool   _isReportOpen;
     [ObservableProperty] private bool   _isReportBusy;
@@ -4855,7 +4855,9 @@ public partial class GameDetailViewModel : ViewModelBase
     public bool IsReportTrailer => ReportKind == "Wrong or missing trailer";
     public bool IsReportDescription => ReportKind == "Wrong description";
     public bool IsReportAchievements => ReportKind == "Missing achievements";
-    public bool IsReportShowSuggestionBox => IsReportNeedsSuggestion && !IsReportAchievements;
+    public bool IsReportAppId => ReportKind == "Wrong / missing App ID";
+    public bool IsReportSteamPicker => IsReportAchievements || IsReportAppId;
+    public bool IsReportShowSuggestionBox => IsReportNeedsSuggestion && !IsReportSteamPicker;
     /// <summary>Kinds answered by tapping a tile (picture / trailer) instead of typing.</summary>
     public bool IsReportChoosable => IsReportPicture || IsReportTrailer;
     public bool IsReportSuggestionText => IsReportNeedsSuggestion && !IsReportChoosable;
@@ -4894,15 +4896,15 @@ public partial class GameDetailViewModel : ViewModelBase
         {
             List<Services.AchievementSourceMatch> found;
             // A pasted Exophase link skips the search.
-            if (AchSource == Services.AchievementSourceService.Exophase && Uri.TryCreate(query, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps)
+            if (!IsReportAppId && AchSource == Services.AchievementSourceService.Exophase && Uri.TryCreate(query, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps)
                 found = new() { new Services.AchievementSourceMatch { Source = AchSource, Name = u.AbsolutePath.Trim('/'), Key = query } };
             else
-                found = await Services.AchievementSourceService.SearchAsync(AchSource, query, cts.Token);
+                found = await Services.AchievementSourceService.SearchAsync(IsReportAppId ? Services.AchievementSourceService.Steam : AchSource, query, cts.Token);
             if (cts.IsCancellationRequested) return;
             foreach (var m in found) AchMatches.Add(new AchMatchVm(m, ChooseAchMatch));
             AchSearchHint = found.Count == 0
-                ? $"Nothing found on {AchSource}. Change the name and search again" + (AchSource == Services.AchievementSourceService.Exophase ? ", or paste an Exophase game link." : ".")
-                : "Pick the right game, then Send report.";
+                ? $"Nothing found on {(IsReportAppId ? Services.AchievementSourceService.Steam : AchSource)}. Change the name and search again" + (AchSource == Services.AchievementSourceService.Exophase ? ", or paste an Exophase game link." : ".")
+                : IsReportAppId ? "Pick the right Steam game (its App ID is sent with the report), then Send report." : "Pick the right game, then Send report.";
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { AchSearchHint = $"Could not search {AchSource}: {ex.Message}"; }
@@ -4953,7 +4955,7 @@ public partial class GameDetailViewModel : ViewModelBase
 
     partial void OnReportKindChanged(string value)
     {
-        if (value == "Missing achievements")
+        if (value == "Missing achievements" || value == "Wrong / missing App ID")
         {
             if (string.IsNullOrWhiteSpace(AchSearchText)) AchSearchText = Title;
             _ = SearchAchievementSourceAsync();
@@ -5102,8 +5104,13 @@ public partial class GameDetailViewModel : ViewModelBase
         var kind = ReportKind switch
         {
             "Wrong name" => "name", "Wrong picture" => "picture", "Wrong description" => "description",
-            "Wrong or missing trailer" => "trailer", "Missing achievements" => "achievements", _ => "connection",
+            "Wrong or missing trailer" => "trailer", "Missing achievements" => "achievements", "Wrong / missing App ID" => "appid", _ => "connection",
         };
+        if (kind == "appid" && _selectedAchMatch is not { SteamAppId: > 0 })
+        {
+            ReportStatus = "Search Steam and pick the right game first.";
+            return;
+        }
         if (kind == "picture" && !string.IsNullOrWhiteSpace(ReportSuggestion))
         {
             ApplyCover();
@@ -5120,14 +5127,16 @@ public partial class GameDetailViewModel : ViewModelBase
             }
             await Services.GameFixService.SubmitAsync(new Services.GameFixReport
             {
-                Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = _steamAppId,
+                Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = kind == "appid" ? _selectedAchMatch!.SteamAppId : _steamAppId,
                 Suggestion = ReportSuggestion.Trim(), Exe = ReportExe.Trim(), ClientType = "mod client",
                 Template = ReportTemplate.Trim(), Port = int.TryParse(ReportPort.Trim(), out var p) && p is > 0 and <= 65535 ? p : 0,
             });
             ReportStatus = kind == "connection"
                 ? "✓ Thanks! Everyone with this game and client now gets this connection."
+                : kind == "appid" ? "✓ Thanks! The App ID was sent; the game is added to the Game OS database if it is missing."
                 : achResult != null ? achResult + " Thanks, your report was added to the fix queue."
                 : "✓ Thanks! Your report was added to the fix queue.";
+            if (kind == "appid") _steamAppId = _selectedAchMatch!.SteamAppId;
             string sug = ReportSuggestion.Trim();
             if (kind == "trailer") PopulateTrailer(sug);
             else if (kind == "description" && sug != "")
