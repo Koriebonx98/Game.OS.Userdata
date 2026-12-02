@@ -103,8 +103,21 @@ public partial class App : Application
                 // Hide the main window until the intro finishes; IntroWindow calls
                 // ShowMainWindow() to reveal it fullscreen once playback ends.
                 desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                var intro = new IntroWindow(introPath);
-                intro.Show();
+                try
+                {
+                    var intro = new IntroWindow(introPath);
+                    intro.Show();
+                }
+                catch (Exception ex)
+                {
+                    // e.g. libvlc/desktop not ready when launched as the Windows shell — never fail startup over the intro.
+                    DevLogService.Log($"[App] Intro failed to start — showing main window: {ex}");
+                    desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
+                    desktop.MainWindow = mainWindow;
+                    mainWindow.WindowState = WindowState.FullScreen;
+                    mainWindow.Show();
+                    mainVm.BeginStartup();
+                }
             }
             else
             {

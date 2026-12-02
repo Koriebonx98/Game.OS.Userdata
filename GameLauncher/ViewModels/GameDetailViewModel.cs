@@ -6127,7 +6127,8 @@ public partial class GameDetailViewModel : ViewModelBase
             // PC games: also merge any achievements already unlocked on-disk via a
             // Steam emulator (Goldberg, Codex, Rune, Ali213, GBE, SSE, etc.) so the
             // list is accurate before — or without — a play session.
-            if (string.Equals(Platform, "PC", StringComparison.OrdinalIgnoreCase) && _steamAppId > 0)
+            if (string.Equals(Platform, "PC", StringComparison.OrdinalIgnoreCase) &&
+                (_steamAppId > 0 || SteamEmuAchievementService.EnumerateEpicEmuFiles(SettingsExePath ?? "").Any()))
             {
                 // Prefer the saved settings exe path; fall back to the first detected drive
                 // entry so the emu scan works even before the settings panel is opened.

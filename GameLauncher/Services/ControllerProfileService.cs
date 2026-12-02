@@ -107,6 +107,77 @@ public static class ControllerProfileService
         SaveProfiles(platform, title, profiles);
     }
 
+    // ── Global profiles (not tied to a game) + per-controller assignment ──
+
+    public const string GlobalPlatform = "_Global";
+    public const string GlobalTitle    = "Controller Profiles";
+    public const string DefaultName    = "Default";
+
+    /// <summary>All global profiles; "Default" and the built-in Steam profile are always present.</summary>
+    public static List<ControllerProfile> LoadGlobalProfiles()
+    {
+        var list = LoadProfiles(GlobalPlatform, GlobalTitle);
+        if (!list.Any(p => p.ProfileName == DefaultName))
+            list.Insert(0, CreateDefaultProfile());
+        if (!list.Any(p => p.ProfileName == "Steam Gamepad"))
+            list.Insert(1, CreateSteamProfile());
+        return list;
+    }
+
+    /// <summary>Profile assigned to a controller slot (0–3); null when the slot uses "Default".</summary>
+    public static ControllerProfile? GetAssignedProfile(int slot)
+    {
+        if (slot < 0) return null;
+        // Called from the 150 ms input tick, so re-read disk at most every 2 s.
+        if (slot == _cachedSlot && DateTime.UtcNow - _cachedAt < TimeSpan.FromSeconds(2)) return _cached;
+        _cached = ReadAssignedProfile(slot);
+        _cachedSlot = slot;
+        _cachedAt = DateTime.UtcNow;
+        return _cached;
+    }
+
+    private static ControllerProfile? _cached;
+    private static int _cachedSlot = -1;
+    private static DateTime _cachedAt;
+
+    private static ControllerProfile? ReadAssignedProfile(int slot)
+    {
+        var settings = AppSettingsService.Load();
+        if (!settings.ControllerAssignments.TryGetValue(slot.ToString(), out var name) ||
+            string.IsNullOrWhiteSpace(name) || name == DefaultName)
+            return null;
+        return LoadGlobalProfiles().FirstOrDefault(p =>
+            string.Equals(p.ProfileName, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static void SetAssignment(int slot, string profileName)
+    {
+        var settings = AppSettingsService.Load();
+        settings.ControllerAssignments[slot.ToString()] = profileName;
+        AppSettingsService.Save(settings);
+    }
+
+    /// <summary>
+    /// Steam-style "Gamepad" template: face buttons act as Enter/Escape/E/Tab, D-pad = arrows,
+    /// bumpers = Q/E-style page keys, Start = Escape.
+    /// </summary>
+    public static ControllerProfile CreateSteamProfile(string author = "") => new()
+    {
+        ProfileName = "Steam Gamepad",
+        Description = "Steam-style gamepad template: A = Enter, B = Escape, X = E, Y = Tab, D-pad = arrows.",
+        Author      = author,
+        Source      = "Steam",
+        Mappings    = new Dictionary<string, ControllerButtonAction>(CreateNavigationProfile().Mappings)
+        {
+            ["X"]             = new() { Press = "Key:E"      },
+            ["Y"]             = new() { Press = "Key:Tab"    },
+            ["LeftShoulder"]  = new() { Press = "Key:Q"      },
+            ["RightShoulder"] = new() { Press = "Key:E"      },
+            ["Start"]         = new() { Press = "Key:Escape" },
+            ["Back"]          = new() { Press = "Key:Tab"    },
+        },
+    };
+
     // ── Factory helpers ────────────────────────────────────────────────────
 
     /// <summary>
@@ -119,6 +190,7 @@ public static class ControllerProfileService
         ProfileName = "Default",
         Description = "Passthrough — all buttons empty. Use when the game handles the controller natively.",
         Author      = author,
+        Source      = "Default",
         Mappings    = BuildEmptyMappings(),
     };
 

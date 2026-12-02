@@ -1822,7 +1822,8 @@ public partial class MainWindow : Window
         // Keep the injector's active profile in sync with the running game.
         if (_boundVm.DetailVm.IsGameRunning)
         {
-            var profile = _boundVm.DetailVm.ActiveControllerProfile;
+            var profile = _boundVm.DetailVm.ActiveControllerProfile
+                          ?? GameLauncher.Services.ControllerProfileService.GetAssignedProfile(_xinput.ConnectedIndex);
             _controllerInjector.SetProfile(profile);
         }
         else

@@ -5191,6 +5191,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     ?.TitleId
                 ?? "";
 
+            // Preferred: read the page with the built-in browser engine (real rendering, #profile progress, no bot block).
+            var scraped = await Views.ExophaseScraper.ScrapeAsync(resolvedExophaseUrl, ct).ConfigureAwait(false);
+            if (scraped != null)
+            {
+                int merged = await MergeExophaseItemsAsync(platform, title, scraped).ConfigureAwait(false);
+                DevLogService.Log($"[Exophase] Browser scrape ({reason}) for {title} ({platform}) — {scraped.Count} listed, {merged} newly unlocked.");
+                return merged;
+            }
+            DevLogService.Log($"[Exophase] Browser scrape found no list for {title}; falling back to server sync.");
+
             int changes = await _client.SyncExophaseAchievementsAsync(
                 resolvedExophaseUrl,
                 platform,
@@ -5215,6 +5225,43 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             DevLogService.Log($"[Exophase] Sync failed ({reason}) for {title} ({platform}): {ex.Message}");
             return 0;
         }
+    }
+
+    /// <summary>Merges unlocked Exophase entries into the local/cloud achievements; returns how many were new.</summary>
+    private async Task<int> MergeExophaseItemsAsync(string platform, string title, List<Views.ExophaseItem> items)
+    {
+        if (DetailVm.OnRequestAchievementUnlockAsync == null) return 0;
+        bool detailMatches = string.Equals(DetailVm.Title, title, StringComparison.OrdinalIgnoreCase);
+        int added = 0;
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            if (!item.Unlocked || string.IsNullOrWhiteSpace(item.Name)) continue;
+
+            bool alreadyUnlocked = _achievements.Any(a =>
+                string.Equals(a.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(a.GameTitle, title, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrEmpty(a.UnlockedAt));
+            if (alreadyUnlocked) continue;
+
+            // Prefer the existing template's id for this name; Exophase has no ids of its own (1-based position).
+            string id = (i + 1).ToString();
+            string? icon = string.IsNullOrWhiteSpace(item.Icon) ? null : item.Icon;
+            if (detailMatches)
+            {
+                var tpl = DetailVm.Achievements.FirstOrDefault(a => string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase));
+                if (tpl != null)
+                {
+                    if (!string.IsNullOrEmpty(tpl.UnlockedAt)) continue;
+                    id = tpl.AchievementId;
+                    icon ??= tpl.IconUrl;
+                }
+            }
+            await DetailVm.OnRequestAchievementUnlockAsync(platform, title, id, item.Name, icon).ConfigureAwait(false);
+            added++;
+        }
+        return added;
     }
 
     private static string NormaliseExophaseProfileId(string profileId)
