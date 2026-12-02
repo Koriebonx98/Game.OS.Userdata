@@ -329,7 +329,6 @@
                 : (recentActivity.length > 0 ? formatRelativeTime(recentActivity[0].date) : '–');
 
             content.innerHTML = `
-                ${liveBroadcast ? `<a href="${watchStreamUrl(username)}" style="display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg,#dc2626,#b91c1c);color:#fff;text-decoration:none;font-weight:700;padding:12px 16px;border-radius:10px;margin-bottom:12px;"><span style="width:10px;height:10px;border-radius:50%;background:#fff;animation:livePulse 1.2s infinite;"></span>${safeUser} is LIVE — Watch Stream${liveBroadcast.title ? ' · ' + escapeHtml(String(liveBroadcast.title)) : ''}</a><style>@keyframes livePulse{50%{opacity:.3}}</style>` : ''}
                 <!-- Profile Header -->
                 <div class="profile-header-card">
                     <div class="profile-avatar">👤</div>
@@ -367,6 +366,7 @@
                     </div>
                 </div>
 
+                ${liveBroadcast ? `<a href="${watchStreamUrl(username)}" style="display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg,#dc2626,#b91c1c);color:#fff;text-decoration:none;font-weight:700;padding:12px 16px;border-radius:10px;margin:12px 0;"><span style="width:10px;height:10px;border-radius:50%;background:#fff;animation:livePulse 1.2s infinite;"></span>${safeUser} is LIVE — Watch Stream${liveBroadcast.title ? ' · ' + escapeHtml(String(liveBroadcast.title)) : ''}</a><style>@keyframes livePulse{50%{opacity:.3}}</style>` : ''}
                 <!-- Tabs -->
                 <div class="profile-tabs">
                     <button class="profile-tab-btn active" data-tab="games"    onclick="switchProfileTab('games')">🎮 Games (${totalGames})</button>
