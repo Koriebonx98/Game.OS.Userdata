@@ -8,7 +8,8 @@ Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
 - ✅ Console-style dashboards: Game OS, PS5, PS6, Xbox 360 (OG / Kinetic), Xbox One, Wii, Switch, Steam Big Picture
 - ✅ Full gamepad and keyboard navigation (D-pad/sticks, A/B/X/Y, LB/RB to switch tabs)
 - ✅ On-screen keyboard (Default / PS5 / Xbox One styles)
-- ✅ Quick Menu overlay (Guide button) in several themes
+- ✅ Quick Menu overlay (Guide button) in several themes; Steam Big Picture is the default for new settings
+- 🧪 Game OS notification banners work without the Windows shell (exclusive-fullscreen games may hide desktop overlays)
 - ✅ Start button on a game opens a small game menu: Play, Game info, Game settings, Mods, Groups & LFG, Report a problem 🧪
 - ✅ Intro video and login screens (Default / Xbox themes)
 
@@ -16,9 +17,9 @@ Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
 - ✅ Console-style settings: category list on the left, big rows, controller-friendly toggles and combos
 - ✅ Theme sets (Game OS, PS5, PS6, Xbox 360, Xbox One, Switch, Wii, Steam BPM) that set every theme at once, plus pick & mix 🧪
 - ✅ App Preferences split into tabs: Updates, Streaming, Startup & files, Games & installs 🧪
-- ✅ Built-in file/folder explorer that works with a pad (replaces the Windows pickers in first run and settings) 🧪
+- ✅ Built-in file/folder explorer that works with a pad for Settings, game files and local media 🧪
+- 🧪 Xbox One Settings theme with controller navigation; physical-controller and Windows shell-mode checks remain
 - 🛠 Remaining sections split into pages (Account, Design, Downloads, Media, Developer, Controller)
-- 🛠 Remaining Windows file pickers (intro video, startup apps, game files) moved to the built-in explorer
 
 ## First-run setup
 - ✅ Welcome, disclosure, theme, emulators, ready (5 steps, pad friendly) 🧪
@@ -26,6 +27,7 @@ Legend: ✅ shipped · 🧪 shipped, not yet verified on Windows · 🛠 planned
 ## Library and games
 - ✅ PC, Steam and ROM libraries with covers, filters and fast, debounced search
 - ✅ Game info page: playtime, achievements, reviews, compatibility votes, trailers, and controller-friendly cover/trailer pickers for metadata reports
+- 🧪 Choosing a reported cover or using Change cover saves a per-account, per-device cover link without requiring a report
 - ✅ Game OS metadata takes priority, with Steam fallbacks and an hourly job to fill missing database images, descriptions, trailers and achievements
 - ✅ Per-game settings, mods, repacks and uninstall for PC games
 - ✅ Save data backup and sync

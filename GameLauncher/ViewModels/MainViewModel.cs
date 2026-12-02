@@ -840,8 +840,14 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         FirstRunVm.BrowseFolderRequested = cb => FolderBrowserVm.Open("Select your emulators folder", true, null, cb);
         SettingsVm.BrowseFolderRequested = cb => FolderBrowserVm.Open("Select folder or drive", true, null, cb);
         SettingsVm.BrowseRequested = row => FolderBrowserVm.Open($"Select emulator for {row.Platform}", false,
-            new[] { ".exe", ".bat", ".sh", ".AppImage" }, p => row.EmulatorPath = p);
+            new[] { ".exe", ".bat", ".sh", ".AppImage" }, p => row.EmulatorPath = p, allowAllFiles: true);
         SettingsVm.BrowseSaveDataRequested = row => FolderBrowserVm.Open($"Save data folder for {row.Platform} ({row.EmulatorName})", true, null, p => row.SaveDataPath = p);
+        SettingsVm.BrowseIntroVideoRequested = () => FolderBrowserVm.Open("Select intro video", false,
+            new[] { ".mp4", ".webm", ".avi", ".mkv", ".mov" }, p => SettingsVm.IntroVideoPath = p, allowAllFiles: true);
+        SettingsVm.BrowseStartupAppRequested = row => FolderBrowserVm.Open($"Select app for {row.Label}", false,
+            new[] { ".exe", ".bat", ".cmd", ".sh", ".ps1", ".AppImage" }, p => row.Path = p, allowAllFiles: true);
+        SettingsVm.BrowseNewStartupAppRequested = () => FolderBrowserVm.Open("Select executable or script", false,
+            new[] { ".exe", ".bat", ".cmd", ".sh", ".ps1", ".AppImage" }, p => SettingsVm.NewStartupAppPath = p, allowAllFiles: true);
         MediaVm        = new MediaViewModel();
         BrowserVm      = new BrowserViewModel();
         DownloadsVm    = new DownloadsViewModel();
@@ -887,6 +893,15 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         DetailVm.Lfg = _lfg;
 
         DetailVm.OnClose = () => ShowDetail = false;
+        DetailVm.OnLocalCoverChanged = (platform, title, url) =>
+        {
+            var card = LibraryVm.FindMyGameCard(title, platform);
+            if (card != null) card.CoverUrl = url;
+            foreach (var recent in DashboardVm.RecentLocalGames.Where(c =>
+                string.Equals(c.Platform, platform, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(c.Title, title, StringComparison.OrdinalIgnoreCase)))
+                recent.CoverUrl = url;
+        };
 
         // Wire Quick Menu callbacks
         QuickMenuVm.OnDismiss  = () => ShowQuickMenu = false;
@@ -1663,6 +1678,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         // EnrichMyGamesListAsync ran before ScheduleRebuild had finished.
         LibraryVm.OnMyGamesRebuilt = () =>
         {
+            ApplyLocalCovers(LibraryVm.GetMyGameCardsDictionary().Values);
             _ = EnrichMyGamesListAsync();
             // Populate achievement labels on My Games cards from the in-memory achievements list
             _ = RefreshMyGamesAchievementLabelsAsync();
@@ -2684,12 +2700,29 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 if (!ct.IsCancellationRequested)
+                {
                     DashboardVm.Load(_profile, _library, _achievements, cards);
+                    ApplyLocalCovers(DashboardVm.RecentLocalGames);
+                }
             }, Avalonia.Threading.DispatcherPriority.Background);
         });
     }
 
     private string _appliedDashboardDesign = "Default";
+
+    private void ApplyLocalCovers(IEnumerable<LocalGameCardVm> cards)
+    {
+        var user = _profile?.Username ?? "";
+        try
+        {
+            foreach (var card in cards)
+            {
+                var cover = LocalCoverService.Get(user, card.Platform, card.Title);
+                if (cover != null) card.CoverUrl = cover;
+            }
+        }
+        catch (Exception ex) { DevLogService.Log($"[Cover] Could not load local covers: {ex.Message}"); }
+    }
 
     private static Models.DashboardOptions? LoadDashboardOptions(string design) =>
         Services.AppSettingsService.Load().DashboardOptions.TryGetValue(design, out var o) ? o : null;
@@ -3807,7 +3840,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     {
                         foreach (var (card, cover, real) in chunk)
                         {
-                            if (!string.IsNullOrEmpty(cover)) card.CoverUrl = cover;
+                            if (!string.IsNullOrEmpty(cover) && string.IsNullOrEmpty(card.CoverUrl)) card.CoverUrl = cover;
                             if (!string.IsNullOrEmpty(real)) card.DisplayTitle = real;
                         }
                     }, Avalonia.Threading.DispatcherPriority.Background);
@@ -4588,6 +4621,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                     // Friend came online
                     if (notifyOnline && isOnline && !prev.IsOnline)
                         NotificationService.ShowFriendOnlineNotification(friend);
+                    else if (notifyOnline && !isOnline && prev.IsOnline)
+                        NotificationService.ShowFriendOfflineNotification(friend);
 
                     // Friend started a new game (or a different game)
                     if (notifyGameStart && !string.IsNullOrEmpty(currentGame) &&
@@ -4784,6 +4819,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 IsOfflineMode = false;
 
                 DashboardVm.Load(_profile, _library, _achievements, preparedCards);
+                ApplyLocalCovers(DashboardVm.RecentLocalGames);
                 LibraryVm.Load(_library);
                 StoreVm.Load(GameCatalog.Store, _library, _profile, _client, _client.IsAdmin);
                 ProfileVm.Load(_profile, _library, _achievements, _client.IsAdmin);

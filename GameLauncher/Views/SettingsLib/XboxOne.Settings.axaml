@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GameLauncher.ViewModels"
+             xmlns:set="using:GameLauncher.Views.SettingsLib"
+             x:Class="GameLauncher.Views.SettingsLib.XboxOneSettings"
+             x:DataType="vm:SettingsViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.xbox-group">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="24,15"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style Selector="Button.settings-chrome">
+            <Setter Property="Background" Value="#505050"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#a0a0a0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+        <Style Selector="Button.xbox-group.active /template/ ContentPresenter">
+            <Setter Property="Background" Value="#303030"/>
+            <Setter Property="BorderBrush" Value="#4ec5af"/>
+            <Setter Property="BorderThickness" Value="0,0,0,3"/>
+        </Style>
+        <Style Selector="Button.xbox-tile">
+            <Setter Property="Width" Value="175"/>
+            <Setter Property="Height" Value="185"/>
+            <Setter Property="Margin" Value="0,0,18,18"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="Background" Value="#383838"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#8a8a8a"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.xbox-tile:focus-visible /template/ ContentPresenter, Button.xbox-group:focus-visible /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="White"/>
+            <Setter Property="BorderThickness" Value="3"/>
+        </Style>
+    </UserControl.Styles>
+    <Grid ColumnDefinitions="270,*" Background="#323232">
+        <Border Grid.Column="0" Background="#171717">
+            <StackPanel Margin="0,32,0,0">
+                <TextBlock Text="Settings" Foreground="White" FontSize="30" Margin="24,0,0,32"/>
+                <Button Classes="xbox-group" Classes.active="{Binding IsXboxGeneral}" Content="General" Command="{Binding SelectXboxSettingsGroupCommand}" CommandParameter="General"/>
+                <Button Classes="xbox-group" Classes.active="{Binding IsXboxGames}" Content="Games" Command="{Binding SelectXboxSettingsGroupCommand}" CommandParameter="Games"/>
+                <Button Classes="xbox-group" Classes.active="{Binding IsXboxPersonalisation}" Content="Personalisation" Command="{Binding SelectXboxSettingsGroupCommand}" CommandParameter="Personalisation"/>
+                <Button Classes="xbox-group" Classes.active="{Binding IsXboxDevices}" Content="Devices" Command="{Binding SelectXboxSettingsGroupCommand}" CommandParameter="Devices"/>
+                <Button Classes="xbox-group" Classes.active="{Binding IsXboxSystem}" Content="System" Command="{Binding SelectXboxSettingsGroupCommand}" CommandParameter="System"/>
+            </StackPanel>
+        </Border>
+        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="32,26,32,12">
+                <StackPanel>
+                    <TextBlock Text="{Binding XboxSettingsGroup}" FontSize="28" Foreground="White"/>
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="#8ddacb" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="settings-chrome" Content="Y  Save" Command="{Binding SaveCommand}"/>
+                <Button Grid.Column="2" Classes="settings-chrome" Content="‹  Back" Command="{Binding CloseXboxSettingsSectionCommand}"
+                        IsVisible="{Binding IsXboxSettingsDetailOpen}"/>
+            </Grid>
+            <ScrollViewer Grid.Row="1" IsVisible="{Binding !IsXboxSettingsDetailOpen}"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding XboxSettingsTiles}" Margin="32,12,24,24">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:XboxSettingsTile">
+                            <Button Classes="xbox-tile"
+                                    Command="{Binding $parent[UserControl].DataContext.OpenXboxSettingsSectionCommand}"
+                                    CommandParameter="{Binding Section}">
+                                <StackPanel Spacing="16" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding Glyph}" Foreground="White" FontSize="48" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Title}" Foreground="White" FontSize="16" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="150"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <set:DefaultSettings Grid.Row="1" IsVisible="{Binding IsXboxSettingsDetailOpen}"/>
+        </Grid>
+    </Grid>
+</UserControl>

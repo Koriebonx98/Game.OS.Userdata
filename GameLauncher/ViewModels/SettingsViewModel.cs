@@ -12,6 +12,8 @@ using GameLauncher.Services;
 namespace GameLauncher.ViewModels;
 
 /// <summary>One-click theme set for all launcher pages.</summary>
+public sealed record XboxSettingsTile(string Group, string Section, string Title, string Glyph);
+
 public sealed record ThemeSet(string Name, string Glyph, string Dashboard, string Games, string Store, string QuickMenu,
                               string GameInfo, string Keyboard, string Login);
 
@@ -134,9 +136,11 @@ public partial class SettingsViewModel : ViewModelBase
 
     // ── Notification settings ──────────────────────────────────────────────
     /// <summary>Show a toast when a friend comes online.</summary>
-    [ObservableProperty] private bool _notifyFriendOnline = false;
+    [ObservableProperty] private bool _notifyFriendOnline = true;
     /// <summary>Show a toast when a friend starts playing a game.</summary>
-    [ObservableProperty] private bool _notifyFriendGameStart = false;
+    [ObservableProperty] private bool _notifyFriendGameStart = true;
+    [ObservableProperty] private bool _notifyMessages = true;
+    [ObservableProperty] private bool _notifyAchievements = true;
     /// <summary>Broadcast to friends when the user starts playing a game.</summary>
     [ObservableProperty] private bool _broadcastGameStart = false;
     /// <summary>Broadcast to friends when the user comes online.</summary>
@@ -277,6 +281,73 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Selected Games (library) page layout.</summary>
     [ObservableProperty] private string _gamesTheme = "Default";
+    [NotifyPropertyChangedFor(nameof(IsXboxSettingsTheme), nameof(IsDefaultSettingsTheme), nameof(SettingsNavigationWidth))]
+    [ObservableProperty] private string _settingsTheme = "Default";
+    public IReadOnlyList<string> AvailableSettingsThemes { get; } = new[] { "Default", "Xbox One" };
+    public bool IsXboxSettingsTheme => SettingsTheme == "Xbox One";
+    public bool IsDefaultSettingsTheme => !IsXboxSettingsTheme;
+    public Avalonia.Controls.GridLength SettingsNavigationWidth => new(IsXboxSettingsTheme ? 0 : 290);
+    public OnScreenKeyboardViewModel SettingsKeyboard { get; } = new();
+
+    [ObservableProperty] private bool _isXboxSettingsDetailOpen;
+    partial void OnIsXboxSettingsDetailOpenChanged(bool value)
+    {
+        if (!value && SelectedSection == "controller") StopControllerPreview();
+    }
+    [NotifyPropertyChangedFor(nameof(IsXboxGeneral), nameof(IsXboxGames), nameof(IsXboxPersonalisation), nameof(IsXboxDevices), nameof(IsXboxSystem))]
+    [ObservableProperty] private string _xboxSettingsGroup = "General";
+    public bool IsXboxGeneral => XboxSettingsGroup == "General";
+    public bool IsXboxGames => XboxSettingsGroup == "Games";
+    public bool IsXboxPersonalisation => XboxSettingsGroup == "Personalisation";
+    public bool IsXboxDevices => XboxSettingsGroup == "Devices";
+    public bool IsXboxSystem => XboxSettingsGroup == "System";
+    public IReadOnlyList<string> XboxSettingsGroups { get; } =
+        new[] { "General", "Games", "Personalisation", "Devices", "System" };
+    public ObservableCollection<XboxSettingsTile> XboxSettingsTiles { get; } = new();
+    private static readonly XboxSettingsTile[] AllXboxSettingsTiles =
+    {
+        new("General", "app", "App preferences", "⚙"),
+        new("General", "account", "Account", "♙"),
+        new("General", "notifications", "Notifications", "♧"),
+        new("Games", "emulator", "Emulators", "▣"),
+        new("Games", "playtime", "Playtime", "◷"),
+        new("Games", "downloads", "Downloads", "↓"),
+        new("Games", "saves", "Save manager", "▤"),
+        new("Games", "sync", "Sync", "↻"),
+        new("Personalisation", "design", "Design", "◫"),
+        new("Personalisation", "customise", "Customise", "✎"),
+        new("Personalisation", "media", "Media", "▷"),
+        new("Devices", "network", "Network", "⌁"),
+        new("Devices", "controller", "Controller", "⊕"),
+        new("Devices", "browser", "Browser", "◎"),
+        new("System", "system", "System", "▣"),
+        new("System", "developer", "Developer", "⌘"),
+        new("System", "about", "About", "ⓘ"),
+    };
+
+    partial void OnXboxSettingsGroupChanged(string value) => RefreshXboxSettingsTiles();
+    private void RefreshXboxSettingsTiles()
+    {
+        XboxSettingsTiles.Clear();
+        foreach (var tile in AllXboxSettingsTiles.Where(t => t.Group == XboxSettingsGroup))
+            XboxSettingsTiles.Add(tile);
+    }
+
+    [RelayCommand]
+    private void SelectXboxSettingsGroup(string group)
+    {
+        XboxSettingsGroup = group;
+        IsXboxSettingsDetailOpen = false;
+    }
+
+    [RelayCommand]
+    private void OpenXboxSettingsSection(string section)
+    {
+        SelectSection(section);
+        IsXboxSettingsDetailOpen = true;
+    }
+
+    [RelayCommand] private void CloseXboxSettingsSection() => IsXboxSettingsDetailOpen = false;
     /// <summary>Available Games page layouts (see Views/GamesLib).</summary>
     /// <summary>Game Info card layout ("Default" or "PS5").</summary>
     [ObservableProperty] private string _gameInfoTheme = "Default";
@@ -482,7 +553,7 @@ public partial class SettingsViewModel : ViewModelBase
     public IReadOnlyList<string> AvailableGamesThemes { get; } = new[] { "Default", "PS5", "PS6", "Wii", "Switch", "SteamBPM", "XBOne" };
 
     /// <summary>Selected quick-menu overlay style.</summary>
-    [ObservableProperty] private string _quickMenuTheme = "PS5";
+    [ObservableProperty] private string _quickMenuTheme = "SteamBPM";
     /// <summary>Available quick-menu styles.</summary>
     public IReadOnlyList<string> AvailableQuickMenuThemes { get; } = new[] { "GameOS", "PS5", "PS6", "XB360", "Wii", "Switch", "SteamBPM", "XBOne" };
 
@@ -809,6 +880,8 @@ public partial class SettingsViewModel : ViewModelBase
     private void SelectSection(string section)
     {
         SelectedSection = section;
+        if (IsXboxSettingsTheme && AllXboxSettingsTiles.FirstOrDefault(t => t.Section == section) is { } tile)
+            XboxSettingsGroup = tile.Group;
         if (section == "network") _ = RefreshNetworkAsync();
         if (section == "about") { OnPropertyChanged(nameof(AboutAccount)); }
         if (section == "controller")
@@ -1093,6 +1166,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     public SettingsViewModel()
     {
+        RefreshXboxSettingsTiles();
         Load();
     }
 
@@ -1159,6 +1233,8 @@ public partial class SettingsViewModel : ViewModelBase
         TrackFolderProcesses   = appSettings.TrackFolderProcesses;
         NotifyFriendOnline     = appSettings.NotifyFriendOnline;
         NotifyFriendGameStart  = appSettings.NotifyFriendGameStart;
+        NotifyMessages         = appSettings.NotifyMessages;
+        NotifyAchievements     = appSettings.NotifyAchievements;
         BroadcastGameStart     = appSettings.BroadcastGameStart;
         BroadcastUserOnline    = appSettings.BroadcastUserOnline;
         NotifySteamEmuStatus   = appSettings.NotifySteamEmuStatus;
@@ -1188,6 +1264,7 @@ public partial class SettingsViewModel : ViewModelBase
         ShowFirstRunSetupBanner      = !appSettings.HasCompletedFirstRunSetup;
         DesignTheme                = NormaliseDesignTheme(appSettings.DesignTheme);
         GamesTheme                 = NormaliseGamesLibTheme(appSettings.GamesTheme);
+        SettingsTheme              = appSettings.SettingsTheme == "Xbox One" ? "Xbox One" : "Default";
         KeyboardTheme              = NormaliseKeyboardTheme(appSettings.KeyboardTheme);
         LoginTheme                 = NormaliseLoginTheme(appSettings.LoginTheme);
         StoreTheme                 = NormaliseStoreTheme(appSettings.StoreTheme);
@@ -1427,6 +1504,8 @@ public partial class SettingsViewModel : ViewModelBase
             TrackFolderProcesses  = TrackFolderProcesses,
             NotifyFriendOnline    = NotifyFriendOnline,
             NotifyFriendGameStart = NotifyFriendGameStart,
+            NotifyMessages        = NotifyMessages,
+            NotifyAchievements    = NotifyAchievements,
             BroadcastGameStart    = BroadcastGameStart,
             BroadcastUserOnline   = BroadcastUserOnline,
             NotifySteamEmuStatus  = NotifySteamEmuStatus,
@@ -1447,6 +1526,7 @@ public partial class SettingsViewModel : ViewModelBase
             PreferOfflineCachedMetadata = PreferOfflineCachedMetadata,
             DesignTheme                = NormaliseDesignTheme(DesignTheme),
             GamesTheme                 = NormaliseGamesLibTheme(GamesTheme),
+            SettingsTheme              = SettingsTheme == "Xbox One" ? "Xbox One" : "Default",
             KeyboardTheme              = NormaliseKeyboardTheme(KeyboardTheme),
             LoginTheme                 = NormaliseLoginTheme(LoginTheme),
             StoreTheme                 = NormaliseStoreTheme(StoreTheme),
@@ -1638,7 +1718,8 @@ public partial class SettingsViewModel : ViewModelBase
         if (string.Equals(v, "SteamBPM", StringComparison.OrdinalIgnoreCase)) return "SteamBPM";
         if (string.Equals(v, "XBOne", StringComparison.OrdinalIgnoreCase)) return "XBOne";
         if (string.Equals(v, "PS6", StringComparison.OrdinalIgnoreCase)) return "PS6";
-        return "PS5";
+        if (string.Equals(v, "PS5", StringComparison.OrdinalIgnoreCase)) return "PS5";
+        return "SteamBPM";
     }
 }
 

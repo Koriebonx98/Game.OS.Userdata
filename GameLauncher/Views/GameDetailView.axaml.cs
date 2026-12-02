@@ -20,6 +20,7 @@ public partial class GameDetailView : UserControl
     private LibVLC?      _libVlc;
     private MediaPlayer? _mediaPlayer;
     private Media?       _media;
+    private GameDetailViewModel? _subscribedVm;
 
     public GameDetailView()
     {
@@ -44,6 +45,9 @@ public partial class GameDetailView : UserControl
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         ScrollToTop();
+        if (_subscribedVm != null) _subscribedVm.PropertyChanged -= OnDetailPropertyChanged;
+        _subscribedVm = DataContext as GameDetailViewModel;
+        if (_subscribedVm != null) _subscribedVm.PropertyChanged += OnDetailPropertyChanged;
         if (DataContext is GameDetailViewModel vm)
         {
             vm.BrowseLaunchPathRequested  = OnBrowseLaunchPathRequested;
@@ -54,6 +58,13 @@ public partial class GameDetailView : UserControl
             vm.BrowseCustomSaveRequested  = OnBrowseCustomSaveRequested;
             vm.OpenControllerEditorRequested = OnOpenControllerEditorRequested;
         }
+    }
+
+    private void OnDetailPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(GameDetailViewModel.IsReportOpen) &&
+            DataContext is GameDetailViewModel { IsReportOpen: true })
+            Dispatcher.UIThread.Post(FocusDefault, DispatcherPriority.Background);
     }
 
     // ── Gamepad / keyboard navigation ────────────────────────────────────────
@@ -76,6 +87,12 @@ public partial class GameDetailView : UserControl
     /// <summary>While the modal action menu is open, only controls inside it are navigable.</summary>
     private bool InActiveScope(Control c)
     {
+        if (DataContext is GameDetailViewModel { IsReportOpen: true })
+        {
+            var report = this.GetVisualDescendants().OfType<Control>()
+                .FirstOrDefault(control => control.Name == "ReportDialog");
+            return report?.IsVisualAncestorOf(c) == true;
+        }
         if (DataContext is GameDetailViewModel { ShowSettings: true } &&
             this.FindControl<Control>("SettingsHost") is { } settingsHost)
             return settingsHost.IsVisualAncestorOf(c);
@@ -195,47 +212,26 @@ public partial class GameDetailView : UserControl
 
     // ── Executable browse ────────────────────────────────────────────────────
 
-    private async void OnBrowseLaunchPathRequested(Action<string> onPicked)
+    private void OnBrowseLaunchPathRequested(Action<string> onPicked)
     {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null) return;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(
-            new FilePickerOpenOptions
-            {
-                Title         = "Select executable or script",
-                AllowMultiple = false,
-                FileTypeFilter = new[]
-                {
-                    new FilePickerFileType("Executable / Script")
-                    {
-                        Patterns = new[] { "*.exe", "*.bat", "*.cmd", "*.sh", "*.ps1", "*.AppImage" },
-                    },
-                    FilePickerFileTypes.All,
-                },
-            });
-
-        if (files.Count > 0)
-            onPicked(files[0].Path.LocalPath);
+        if (TopLevel.GetTopLevel(this) is not MainWindow { DataContext: MainViewModel main })
+        {
+            DevLogService.Log("[GameDetailView] Cannot open the file browser without the main window.");
+            return;
+        }
+        main.FolderBrowserVm.Open("Select executable or script", false,
+            new[] { ".exe", ".bat", ".cmd", ".sh", ".ps1", ".AppImage" }, onPicked, allowAllFiles: true);
     }
 
-    private async void OnBrowseCustomSaveRequested(bool folder, Action<string> onPicked)
+    private void OnBrowseCustomSaveRequested(bool folder, Action<string> onPicked)
     {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null) return;
-
-        if (folder)
+        if (TopLevel.GetTopLevel(this) is not MainWindow { DataContext: MainViewModel main })
         {
-            var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(
-                new FolderPickerOpenOptions { Title = "Select the folder containing this game's save", AllowMultiple = false });
-            if (folders.Count > 0) onPicked(folders[0].Path.LocalPath);
+            DevLogService.Log("[GameDetailView] Cannot open the save browser without the main window.");
+            return;
         }
-        else
-        {
-            var files = await topLevel.StorageProvider.OpenFilePickerAsync(
-                new FilePickerOpenOptions { Title = "Select this game's save file", AllowMultiple = false });
-            if (files.Count > 0) onPicked(files[0].Path.LocalPath);
-        }
+        main.FolderBrowserVm.Open(folder ? "Select the folder containing this game's save" : "Select this game's save file",
+            folder, null, onPicked);
     }
 
     // ── VLC local file player ────────────────────────────────────────────────
@@ -244,33 +240,16 @@ public partial class GameDetailView : UserControl
     /// Called by the ViewModel's <see cref="GameDetailViewModel.PlayLocalVideoCommand"/>.
     /// Shows a file picker, then plays the selected video file inside the VLC overlay.
     /// </summary>
-    private async void OnPlayLocalVideoRequested()
+    private void OnPlayLocalVideoRequested()
     {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null) return;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(
-            new FilePickerOpenOptions
-            {
-                Title         = "Select a video file to play",
-                AllowMultiple = false,
-                FileTypeFilter = new[]
-                {
-                    new FilePickerFileType("Video files")
-                    {
-                        Patterns = new[]
-                        {
-                            "*.mp4", "*.mkv", "*.avi", "*.mov", "*.wmv",
-                            "*.flv", "*.webm", "*.m4v", "*.ts", "*.m2ts",
-                        },
-                    },
-                    FilePickerFileTypes.All,
-                },
-            });
-
-        if (files.Count == 0) return;
-        string path = files[0].Path.LocalPath;
-        PlayVideoFile(path);
+        if (TopLevel.GetTopLevel(this) is not MainWindow { DataContext: MainViewModel main })
+        {
+            DevLogService.Log("[GameDetailView] Cannot open the video browser without the main window.");
+            return;
+        }
+        main.FolderBrowserVm.Open("Select a video file to play", false,
+            new[] { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".ts", ".m2ts" },
+            PlayVideoFile, allowAllFiles: true);
     }
 
     /// <summary>Plays a video file inside the built-in VLC overlay.</summary>
