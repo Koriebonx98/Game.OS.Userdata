@@ -15,8 +15,33 @@ using GameLauncher.Services;
 /// </summary>
 class Program
 {
+    private static async Task TestConcurrentWatcherEventsAsync()
+    {
+        var handler = typeof(GameScannerService).GetMethod("OnFileSystemChanged",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("Watcher callback not found.");
+        var change = new FileSystemEventArgs(WatcherChangeTypes.Created, ".", "test");
+
+        for (int round = 0; round < 10; round++)
+        {
+            var scanner = new GameScannerService();
+            await Task.Run(() => Parallel.For(0, 1000,
+                _ => handler.Invoke(scanner, new object[] { scanner, change })))
+                .WaitAsync(TimeSpan.FromSeconds(15));
+            await Task.Run(() => Parallel.Invoke(
+                () => Parallel.For(0, 1000, _ => handler.Invoke(scanner, new object[] { scanner, change })),
+                () => scanner.Dispose())).WaitAsync(TimeSpan.FromSeconds(15));
+            handler.Invoke(scanner, new object[] { scanner, change });
+            scanner.Dispose();
+        }
+        Console.WriteLine("PASS concurrent watcher callbacks and disposal");
+    }
+
     static async Task<int> Main(string[] args)
     {
+        await TestConcurrentWatcherEventsAsync();
+        if (args.Contains("--watcher-race")) return 0;
+
         // Resolve the TestData directory (repo root / TestData)
         string repoRoot = FindRepoRoot();
         string testDataDir = Path.Combine(repoRoot, "TestData");

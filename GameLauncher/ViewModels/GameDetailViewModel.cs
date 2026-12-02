@@ -4831,8 +4831,8 @@ public partial class GameDetailViewModel : ViewModelBase
         IsModBrowserOpen = true;
     }
     // ── Report a problem (wrong name / picture / multiplayer connection) ───────
-    public string[] ReportKinds { get; } = { "Multiplayer connection fix", "Wrong name", "Wrong picture" };
-    [NotifyPropertyChangedFor(nameof(IsReportConnection), nameof(IsReportNeedsSuggestion), nameof(ReportSuggestionHint))]
+    public string[] ReportKinds { get; } = { "Multiplayer connection fix", "Wrong name", "Wrong picture", "Wrong description", "Wrong or missing trailer", "Missing achievements" };
+    [NotifyPropertyChangedFor(nameof(IsReportConnection), nameof(IsReportNeedsSuggestion), nameof(ReportSuggestionHint), nameof(IsReportPicture), nameof(IsReportTrailer), nameof(IsReportChoosable), nameof(IsReportDescription), nameof(IsReportSuggestionText))]
     [ObservableProperty] private string _reportKind = "Multiplayer connection fix";
     [ObservableProperty] private bool   _isReportOpen;
     [ObservableProperty] private bool   _isReportBusy;
@@ -4843,7 +4843,82 @@ public partial class GameDetailViewModel : ViewModelBase
     [ObservableProperty] private string _reportStatus = "";
     public bool IsReportConnection => ReportKind == "Multiplayer connection fix";
     public bool IsReportNeedsSuggestion => !IsReportConnection;
-    public string ReportSuggestionHint => ReportKind == "Wrong name" ? "Correct game name" : "Link to the correct picture (blank = let Game OS find one)";
+    public bool IsReportPicture => ReportKind == "Wrong picture";
+    public bool IsReportTrailer => ReportKind == "Wrong or missing trailer";
+    public bool IsReportDescription => ReportKind == "Wrong description";
+    /// <summary>Kinds answered by tapping a tile (picture / trailer) instead of typing.</summary>
+    public bool IsReportChoosable => IsReportPicture || IsReportTrailer;
+    public bool IsReportSuggestionText => IsReportNeedsSuggestion && !IsReportChoosable;
+    public bool CanUseSteamDescription => _steamAppId > 0;
+
+    // ── Wrong picture: choose from SteamGridDB / Steam art (works with a controller: each choice is a button) ──
+    public ObservableCollection<PictureChoiceVm> PictureChoices { get; } = new();
+    [ObservableProperty] private bool   _isPicturesLoading;
+    [ObservableProperty] private string _picturesHint = "";
+    private System.Threading.CancellationTokenSource? _picturesCts;
+
+    partial void OnReportKindChanged(string value)
+    {
+        if (value is "Wrong picture" or "Wrong or missing trailer") _ = LoadPictureChoicesAsync();
+        if (value != "Wrong description" && ReportSuggestion == "steam") ReportSuggestion = "";
+    }
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task LoadPictureChoicesAsync()
+    {
+        _picturesCts?.Cancel();
+        var cts = _picturesCts = new System.Threading.CancellationTokenSource();
+        PictureChoices.Clear();
+        PicturesHint = "";
+        IsPicturesLoading = true;
+        try
+        {
+            var settings = Services.AppSettingsService.Load();
+            if (IsReportTrailer)
+            {
+                var trailers = await Services.SteamStoreService.FindTrailersAsync(Title, _steamAppId, settings.SteamApiKey, cts.Token);
+                if (cts.IsCancellationRequested) return;
+                foreach (var t in trailers) PictureChoices.Add(new PictureChoiceVm(t, ChoosePicture));
+                PicturesHint = trailers.Count == 0 ? "No trailers found. Paste a link below." : "Pick the right trailer, then Send report.";
+                return;
+            }
+            string key = settings.SteamGridDbApiKey;
+            var options = await Services.SteamGridDbService.FindAsync(Title, _steamAppId, key, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            foreach (var o in options) PictureChoices.Add(new PictureChoiceVm(o, ChoosePicture));
+            PicturesHint = options.Count == 0
+                ? "No pictures found. Add a SteamGridDB API key in Settings, or paste a link below."
+                : string.IsNullOrWhiteSpace(key) ? "Showing Steam art only. Add a SteamGridDB API key in Settings for more choices." : "Pick the right picture, then Send report.";
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { PicturesHint = "Could not load pictures: " + ex.Message; }
+        finally { if (ReferenceEquals(_picturesCts, cts)) IsPicturesLoading = false; }
+    }
+
+    private void ChoosePicture(PictureChoiceVm choice)
+    {
+        foreach (var c in PictureChoices) c.IsSelected = ReferenceEquals(c, choice);
+        ReportSuggestion = choice.Url;
+        ReportStatus = "";
+    }
+    public string ReportSuggestionHint => ReportKind switch
+    {
+        "Wrong name" => "Correct game name",
+        "Wrong description" => "Correct description",
+        "Wrong or missing trailer" => "Link to the correct trailer (YouTube or video)",
+        "Missing achievements" => "Achievements link (blank = let Game OS find them, e.g. from Steam)",
+        _ => "Link to the correct picture (blank = let Game OS find one)",
+    };
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task UseSteamDescription()
+    {
+        ReportSuggestion = "steam";
+        var info = await Services.SteamStoreService.GetAsync(_steamAppId, "");
+        ReportStatus = string.IsNullOrEmpty(info?.Description)
+            ? "Steam has no description for this game."
+            : "Steam description selected: " + info!.Description;
+    }
 
     [RelayCommand]
     private void MenuOpenReport()
@@ -4854,6 +4929,9 @@ public partial class GameDetailViewModel : ViewModelBase
         ReportPort = "";
         ReportSuggestion = "";
         ReportStatus = "";
+        PictureChoices.Clear();
+        if (IsReportChoosable) _ = LoadPictureChoicesAsync();
+        OnPropertyChanged(nameof(CanUseSteamDescription));
         IsReportOpen = true;
     }
 
@@ -4862,19 +4940,32 @@ public partial class GameDetailViewModel : ViewModelBase
     [RelayCommand]
     private async System.Threading.Tasks.Task SubmitReport()
     {
-        var kind = ReportKind == "Wrong name" ? "name" : ReportKind == "Wrong picture" ? "picture" : "connection";
+        var kind = ReportKind switch
+        {
+            "Wrong name" => "name", "Wrong picture" => "picture", "Wrong description" => "description",
+            "Wrong or missing trailer" => "trailer", "Missing achievements" => "achievements", _ => "connection",
+        };
         try
         {
             IsReportBusy = true;
             await Services.GameFixService.SubmitAsync(new Services.GameFixReport
             {
-                Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "",
+                Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = _steamAppId,
                 Suggestion = ReportSuggestion.Trim(), Exe = ReportExe.Trim(), ClientType = "mod client",
                 Template = ReportTemplate.Trim(), Port = int.TryParse(ReportPort.Trim(), out var p) && p is > 0 and <= 65535 ? p : 0,
             });
             ReportStatus = kind == "connection"
                 ? "✓ Thanks! Everyone with this game and client now gets this connection."
                 : "✓ Thanks! Your report was added to the fix queue.";
+            string sug = ReportSuggestion.Trim();
+            if (kind == "picture" && sug != "") CoverUrl = sug;
+            else if (kind == "trailer") PopulateTrailer(sug);
+            else if (kind == "description" && sug != "")
+            {
+                var steam = sug == "steam" ? await Services.SteamStoreService.GetAsync(_steamAppId, "") : null;
+                string text = sug == "steam" ? steam?.Description ?? "" : sug;
+                if (text != "") { _databaseDescription = text; Description = text; }
+            }
         }
         catch (Exception ex) { ReportStatus = "Could not send: " + ex.Message; }
         IsReportBusy = false;
@@ -5638,6 +5729,29 @@ public partial class GameDetailViewModel : ViewModelBase
                 dbGame.AchievementsUrl,
                 knownUnlocked.Count > 0 ? knownUnlocked : null);
         }
+    }
+
+    /// <summary>
+    /// Last-resort metadata: only fills what the Game OS database (and local data) left empty, using Steam
+    /// when the game has an AppId. Anything filled this way is queued so the batch job adds it to the database.
+    /// </summary>
+    public async System.Threading.Tasks.Task FillMissingFromSteamAsync(long appId = 0)
+    {
+        if (appId > 0) _steamAppId = (int)appId;
+        appId = _steamAppId;
+        if (appId <= 0) return;
+        bool needDesc = string.IsNullOrWhiteSpace(Description) || Description.StartsWith("Installed at:", StringComparison.Ordinal);
+        bool needTrailer = !HasTrailer;
+        bool needAch = Achievements.Count == 0;
+        if (!needDesc && !needTrailer && !needAch) return;
+        string title = Title, platform = Platform;
+        var info = await Services.SteamStoreService.GetAsync(appId, Services.AppSettingsService.Load().SteamApiKey).ConfigureAwait(true);
+        if (info == null || Title != title || Platform != platform) return;
+        bool filled = false;
+        if (needDesc && string.IsNullOrWhiteSpace(_databaseDescription) && info.Description != "") { Description = info.Description; filled = true; }
+        if (needTrailer && !HasTrailer && info.Trailers.Count > 0) { PopulateTrailer(info.Trailers[0].Url); filled = true; }
+        if (needAch && Achievements.Count == 0 && info.Achievements.Count > 0) { PopulateAchievements(info.Achievements.ToList()); filled = true; }
+        if (filled) Services.DatabaseContributionQueue.EnqueueSteamGame(appId, title);
     }
 
     /// <summary>
@@ -6934,4 +7048,30 @@ public sealed class StoreChipVm
     public Avalonia.Media.Geometry? Icon  => Services.PlatformIcons.GeometryFor(Name);
     public Avalonia.Media.IBrush?   Brush => Services.PlatformIcons.BrushFor(Name);
     public bool HasIcon => Icon != null;
+}
+
+/// <summary>A picture choice in the "Wrong picture" report.</summary>
+public sealed partial class PictureChoiceVm : ObservableObject
+{
+    public string Url { get; }
+    public string ThumbUrl { get; }
+    public string Caption { get; }
+    public double TileWidth { get; } = 100;
+    public double TileHeight { get; } = 140;
+    public System.Windows.Input.ICommand ChooseCommand { get; }
+    [ObservableProperty] private bool _isSelected;
+
+    public PictureChoiceVm(Services.PictureOption o, Action<PictureChoiceVm> onChosen)
+    {
+        Url = o.Url; ThumbUrl = o.ThumbUrl;
+        Caption = o.Author == "" ? o.Source : $"{o.Source} · {o.Author}";
+        ChooseCommand = new RelayCommand(() => onChosen(this));
+    }
+
+    public PictureChoiceVm(Services.TrailerOption t, Action<PictureChoiceVm> onChosen)
+    {
+        Url = t.Url; ThumbUrl = t.ThumbUrl; Caption = $"{t.Source} · {t.Title}";
+        TileWidth = 160; TileHeight = 90;
+        ChooseCommand = new RelayCommand(() => onChosen(this));
+    }
 }

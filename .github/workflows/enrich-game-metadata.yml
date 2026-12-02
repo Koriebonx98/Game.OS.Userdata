@@ -1,0 +1,77 @@
+# Fill missing game metadata in Games.Database
+#
+# Every hour this runs .github/scripts/enrich_game_metadata.py, which looks for games that lack a
+# cover image, description, trailer or achievements and fills them (Steam store API for Steam games,
+# Wikipedia descriptions for the rest). Only EMPTY fields are filled; a bounded number of lookups is
+# made per run so the whole database completes over time. The launcher reads the database first and
+# only falls back to Steam/Epic/etc. for what is still missing, and queues those games for this job.
+#
+# Required secret:
+#   GAMES_DB_TOKEN  - fine-grained PAT with Contents: Read and write on Koriebonx98/Games.Database.
+# Optional secret:
+#   STEAM_API_KEY   - enables the full Steam achievement list (achievements.json per game).
+
+name: Enrich Game Metadata
+
+on:
+  schedule:
+    - cron: '30 * * * *'
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: 'Maximum provider lookups this run'
+        required: false
+        default: '150'
+
+permissions:
+  contents: read
+
+# Same group as the queue processor so pushes to Games.Database never race
+concurrency:
+  group: process-db-queue
+  cancel-in-progress: false
+
+jobs:
+  enrich:
+    name: Fill missing images, descriptions, trailers and achievements
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout this repository (scripts)
+        uses: actions/checkout@v4
+
+      - name: Check for GAMES_DB_TOKEN
+        env:
+          GAMES_DB_TOKEN: ${{ secrets.GAMES_DB_TOKEN }}
+        run: |
+          if [ -z "$GAMES_DB_TOKEN" ]; then
+            echo "❌ GAMES_DB_TOKEN secret is not set."
+            exit 1
+          fi
+
+      - name: Clone Games.Database
+        env:
+          GAMES_DB_TOKEN: ${{ secrets.GAMES_DB_TOKEN }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${GAMES_DB_TOKEN}@github.com/Koriebonx98/Games.Database.git" db
+
+      - name: Enrich games with missing metadata
+        working-directory: db
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+          MAX_ENRICH_CALLS: ${{ github.event.inputs.max_calls || '150' }}
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/enrich_game_metadata.py"
+
+      - name: Commit and push
+        working-directory: db
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "ℹ️  No changes to commit."
+            exit 0
+          fi
+          git config user.name  "Game.OS Admin"
+          git config user.email "admin@gameos.local"
+          git add -A
+          git commit -m "Enrich game metadata (images, descriptions, trailers, achievements)"
+          git pull --rebase origin main
+          git push origin HEAD:main

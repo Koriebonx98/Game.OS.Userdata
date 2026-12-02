@@ -12,13 +12,14 @@ namespace GameLauncher.Services
     /// <summary>A community-reported problem with a game's listing or multiplayer connection.</summary>
     public sealed class GameFixReport
     {
-        /// <summary>"name", "picture" or "connection".</summary>
+        /// <summary>"name", "picture", "description", "trailer", "achievements" or "connection".</summary>
         public string Kind { get; set; } = "";
         public string Game { get; set; } = "";
         public string Platform { get; set; } = "";
         public string Reporter { get; set; } = "";
         /// <summary>Suggested title (name) or image URL (picture).</summary>
         public string Suggestion { get; set; } = "";
+        public long AppId { get; set; }
         public string Exe { get; set; } = "";
         public string ClientType { get; set; } = "";
         public string Template { get; set; } = "";
@@ -66,6 +67,13 @@ namespace GameLauncher.Services
                 throw new InvalidOperationException("Enter the client exe and a connection like \"-connect $IP\".");
             if (report.Kind == "name" && string.IsNullOrWhiteSpace(report.Suggestion))
                 throw new InvalidOperationException("Enter the correct name.");
+            if (report.Kind == "description" && (string.IsNullOrWhiteSpace(report.Suggestion) || report.Suggestion.Length > 2000))
+                throw new InvalidOperationException("Enter the correct description, or pick the Steam one.");
+            if (report.Kind == "trailer" && !(Uri.TryCreate(report.Suggestion, UriKind.Absolute, out var tu) && tu.Scheme is "http" or "https"))
+                throw new InvalidOperationException("Pick a trailer or paste an http(s) link.");
+            if (report.Kind == "achievements" && !string.IsNullOrWhiteSpace(report.Suggestion)
+                && !(Uri.TryCreate(report.Suggestion, UriKind.Absolute, out var au) && au.Scheme is "http" or "https"))
+                throw new InvalidOperationException("The achievements link must be an http(s) link.");
             if (report.Kind == "picture" && !string.IsNullOrWhiteSpace(report.Suggestion)
                 && !(Uri.TryCreate(report.Suggestion, UriKind.Absolute, out var u) && u.Scheme is "http" or "https"))
                 throw new InvalidOperationException("The picture must be an http(s) link.");

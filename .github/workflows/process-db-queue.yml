@@ -64,8 +64,10 @@ jobs:
         working-directory: db
         run: python3 "$GITHUB_WORKSPACE/.github/scripts/process_db_queue.py"
 
-      - name: Process user fix reports (pictures, names, connections)
+      - name: Process user fix reports (pictures, names, descriptions, trailers, achievements, connections)
         working-directory: db
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
         run: python3 "$GITHUB_WORKSPACE/.github/scripts/process_fix_queue.py"
 
       - name: Commit and push
