@@ -56,6 +56,7 @@ public partial class BrowserView : UserControl
         _vm.GoForwardRequested += () => Run("history.forward()");
         _vm.ReloadRequested += () => Run("location.reload()");
         _vm.FocusAddressRequested += FocusAddress;
+        _vm.ExophasePickRequested += () => _ = UseExophasePageAsync();
         _vm.AutoResolveRequested += () => { _resolveUntil = DateTime.UtcNow.AddMinutes(3); _lastGo = ""; _vm.StatusText = "Looking for the real download link…"; };
         _vm.CaptureLoginRequested += store => _ = CaptureLoginAsync(store);
         _vm.ElementBlockerRequested += () => Run("window.__gos&&__gos.pick()");
@@ -506,6 +507,57 @@ public partial class BrowserView : UserControl
             }
         }
         catch { }
+    }
+
+    /// <summary>Reads the Exophase page the user opened in this (visible) browser tab and hands its achievements to the report.</summary>
+    private async Task UseExophasePageAsync()
+    {
+        if (_vm?.ExophasePicked == null || _vm.ActiveTab == null) return;
+        var tab = _vm.ActiveTab;
+        string url = tab.Url;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return;
+        _vm.StatusText = "Reading achievements from this page…";
+        string basePath = uri.GetLeftPart(UriPartial.Path);
+        bool isList = System.Text.RegularExpressions.Regex.IsMatch(basePath, @"/(achievements|trophies)/?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var items = await ReadExophaseItemsAsync(1);
+        if (items.Count == 0 && !isList)
+        {
+            // The game overview page has no list; open its achievements page in this tab and read that.
+            _vm.Go(basePath.TrimEnd('/') + "/achievements/");
+            items = await ReadExophaseItemsAsync(15);
+        }
+        if (items.Count == 0) { _vm.StatusText = "No achievements found on this page. Open the game's achievements (or trophies) page and try again."; return; }
+        var list = items.Select((i, n) => new SourcedAchievement
+        {
+            achievementId = (n + 1).ToString(), name = i.Name, description = i.Description,
+            iconUrl = Uri.TryCreate(i.Icon, UriKind.Absolute, out var iu) && iu.Scheme == Uri.UriSchemeHttps
+                      && (iu.Host == "exophase.com" || iu.Host.EndsWith(".exophase.com", StringComparison.OrdinalIgnoreCase)) ? i.Icon : null,
+            source = "exophase",
+        }).ToList();
+        string pageUrl = _vm.ActiveTab?.Url ?? url;
+        string status;
+        try { status = await _vm.ExophasePicked(pageUrl, list); }
+        catch (Exception ex) { _vm.StatusText = "Could not use this page: " + ex.Message; return; }
+        _vm.ExophasePickActive = false;
+        _vm.ExophasePicked = null;
+        _vm.StatusText = status;
+    }
+
+    private async Task<List<ExophaseItem>> ReadExophaseItemsAsync(int attempts)
+    {
+        for (int i = 0; i < attempts; i++)
+        {
+            if (i > 0) await Task.Delay(2000);
+            var w = Active;
+            if (w == null) break;
+            try
+            {
+                var found = ExophaseScraper.Parse(await w.ExecuteScriptAsync(ExophaseScraper.Script));
+                if (found is { Count: > 0 }) return found;
+            }
+            catch { }
+        }
+        return new();
     }
 
     private async Task CaptureLoginAsync(StoreInfo store)

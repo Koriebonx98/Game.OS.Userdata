@@ -4923,6 +4923,38 @@ public partial class GameDetailViewModel : ViewModelBase
     private async System.Threading.Tasks.Task<string> SaveReportedAchievementsAsync(Services.AchievementSourceMatch match)
     {
         var list = await Services.AchievementSourceService.FetchAsync(match, Services.AppSettingsService.Load().SteamApiKey);
+        return await SaveAchievementListAsync(list, match.Source, match.SteamAppId);
+    }
+
+    /// <summary>Set by the shell: opens the built-in browser on Exophase; the user picks the game page and the list comes back here.</summary>
+    public Action<string, string, Func<string, List<Services.SourcedAchievement>, System.Threading.Tasks.Task<string>>>? OnPickExophaseInBrowser { get; set; }
+
+    [RelayCommand]
+    private void PickExophaseInBrowser()
+    {
+        IsReportOpen = false;
+        OnPickExophaseInBrowser?.Invoke(Platform, Title, async (pageUrl, list) =>
+        {
+            ReportSuggestion = pageUrl;
+            string result = await SaveAchievementListAsync(list, "Exophase", 0);
+            try
+            {
+                await Services.GameFixService.SubmitAsync(new Services.GameFixReport
+                {
+                    Kind = "achievements", Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = _steamAppId,
+                    Suggestion = pageUrl, ClientType = "mod client",
+                });
+                ReportStatus = result + " Thanks, your report was added to the fix queue.";
+            }
+            catch (Exception ex) { ReportStatus = result + " (report not sent: " + ex.Message + ")"; }
+            ReportKind = "Missing achievements";
+            IsReportOpen = true;
+            return ReportStatus;
+        });
+    }
+
+    private async System.Threading.Tasks.Task<string> SaveAchievementListAsync(List<Services.SourcedAchievement> list, string source, int steamAppId)
+    {
         var opts = new System.Text.Json.JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
         string? localPath = CacheService?.GetAchievementsCachePath(Platform, CurrentTitleId, Title);
@@ -4934,13 +4966,13 @@ public partial class GameDetailViewModel : ViewModelBase
 
         string? folder = Services.GitHubDataService.PlatformToDbFolder(Platform);
         bool isPc = string.Equals(Platform, "PC", StringComparison.OrdinalIgnoreCase);
-        string? id = isPc && match.SteamAppId > 0 ? match.SteamAppId.ToString()
+        string? id = isPc && steamAppId > 0 ? steamAppId.ToString()
                    : isPc && _steamAppId > 0 ? _steamAppId.ToString()
                    : CurrentTitleId;
         bool queued = false;
         if (folder != null && !string.IsNullOrEmpty(id) && System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z0-9_-]+$"))
             queued = Services.DatabaseContributionQueue.EnqueueFile($"Data/{folder}/Games/{id}/achievements.json", list,
-                $"Add achievements for {Title} ({Platform}) from {match.Source}");
+                $"Add achievements for {Title} ({Platform}) from {source}");
 
         PopulateAchievements(list.Select(a => new Achievement
         {
@@ -4950,7 +4982,7 @@ public partial class GameDetailViewModel : ViewModelBase
 
         string saved = string.IsNullOrEmpty(localPath) ? "" : "saved on this device";
         string up = queued ? "queued for upload" : "not queued (no database id for this game, or already queued)";
-        return $"✓ {list.Count} achievements from {match.Source}: {string.Join(", ", new[] { saved, up }.Where(x => x != ""))}.";
+        return $"✓ {list.Count} achievements from {source}: {string.Join(", ", new[] { saved, up }.Where(x => x != ""))}.";
     }
 
     partial void OnReportKindChanged(string value)

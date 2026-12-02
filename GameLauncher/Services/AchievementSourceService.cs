@@ -78,9 +78,19 @@ namespace GameLauncher.Services
             return list;
         }
 
+        /// <summary>Exophase answers automated requests with 403; explain the way around it instead of a raw HTTP error.</summary>
+        private static async Task<string> GetExophaseAsync(string url, CancellationToken ct)
+        {
+            try { return await Http.GetStringAsync(url, ct); }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+            {
+                throw new InvalidOperationException("Exophase blocks automated lookups (403). Use “Open Exophase in the built-in browser” below and pick the game yourself, or choose Steam.");
+            }
+        }
+
         private static async Task<List<AchievementSourceMatch>> SearchExophaseAsync(string query, CancellationToken ct)
         {
-            string html = await Http.GetStringAsync($"https://www.exophase.com/games/?q={Uri.EscapeDataString(query)}", ct);
+            string html = await GetExophaseAsync($"https://www.exophase.com/games/?q={Uri.EscapeDataString(query)}", ct);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var list = new List<AchievementSourceMatch>();
             foreach (Match m in Regex.Matches(html, @"<a\b[^>]*href=""(?<u>(?:https://www\.exophase\.com)?/game/[a-z0-9\-]+/?)[^""]*""[^>]*>(?<t>.*?)</a>",
@@ -130,7 +140,7 @@ namespace GameLauncher.Services
             {
                 try
                 {
-                    var list = ParseExophase(await Http.GetStringAsync(url, ct));
+                    var list = ParseExophase(await GetExophaseAsync(url, ct));
                     if (list.Count > 0) return list;
                 }
                 catch (HttpRequestException) { /* try the next page variant */ }

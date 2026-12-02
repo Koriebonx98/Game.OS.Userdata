@@ -175,6 +175,8 @@
                         <TextBox Grid.Column="0" Text="{Binding AchSearchText}" Watermark="Game name to search (change it if nothing matches)"/>
                         <Button Grid.Column="1" Classes="btn-secondary" Margin="6,0,0,0" Content="🔎  Search" Command="{Binding SearchAchievementSourceCommand}"/>
                     </Grid>
+                    <Button Classes="btn-secondary" Content="🌐  Open Exophase in the built-in browser and pick the game myself" Command="{Binding PickExophaseInBrowserCommand}"
+                            IsVisible="{Binding IsReportAchievements}" HorizontalAlignment="Stretch"/>
                     <TextBlock Text="{Binding AchSearchHint}" FontSize="12" Foreground="#8b949e" TextWrapping="Wrap"/>
                     <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsAchSearching}"/>
                     <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
