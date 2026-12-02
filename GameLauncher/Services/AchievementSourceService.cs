@@ -18,9 +18,11 @@ namespace GameLauncher.Services
         /// <summary>Steam AppId (as text) or the Exophase game page URL.</summary>
         public string Key { get; set; } = "";
         public string ThumbUrl { get; set; } = "";
+        /// <summary>Store page for non-achievement uses (GOG / Epic matches in the ID report).</summary>
+        public string Url { get; set; } = "";
         public int SteamAppId => Source == AchievementSourceService.Steam && int.TryParse(Key, out var id) ? id : 0;
         /// <summary>Public page for the match; sent with the report so maintainers can check it.</summary>
-        public string PageUrl => SteamAppId > 0 ? $"https://store.steampowered.com/app/{SteamAppId}" : Key;
+        public string PageUrl => Url != "" ? Url : SteamAppId > 0 ? $"https://store.steampowered.com/app/{SteamAppId}" : Key;
     }
 
     /// <summary>One achievement in the Games.Database achievements.json format.</summary>

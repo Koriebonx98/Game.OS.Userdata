@@ -668,6 +668,38 @@ namespace GameLauncher.Services
                 if (id > 0) return id;
             }
 
+            // Emulator configs and nested binaries folders (e.g. Game/Binaries/Win64/steam_appid.txt).
+            return ScanEmuFiles(gameFolder, 3);
+        }
+
+        private static readonly string[] EmuIniNames =
+            { "ColdClientLoader.ini", "SmartSteamEmu.ini", "cream_api.ini", "steam_emu.ini", "CODEX.ini", "RUNE.ini", "steam_api.ini", "steamclient_loader.ini", "configs.main.ini", "OnlineFix.ini" };
+        private static readonly System.Text.RegularExpressions.Regex IniAppIdRx = new(
+            @"^\s*(?:real)?app_?id\s*=\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        private static int ScanEmuFiles(string dir, int depth)
+        {
+            try
+            {
+                int id = ReadAppIdFile(Path.Combine(dir, "steam_appid.txt"));
+                if (id > 0) return id;
+                id = ReadAppIdFile(Path.Combine(dir, "steam_settings", "steam_appid.txt"));
+                if (id > 0) return id;
+                foreach (var name in EmuIniNames)
+                {
+                    string ini = Path.Combine(dir, name);
+                    if (!File.Exists(ini)) continue;
+                    var m = IniAppIdRx.Match(File.ReadAllText(ini));
+                    if (m.Success && int.TryParse(m.Groups[1].Value, out id) && id > 0) return id;
+                }
+                if (depth <= 0) return 0;
+                foreach (var sub in Directory.EnumerateDirectories(dir))
+                {
+                    id = ScanEmuFiles(sub, depth - 1);
+                    if (id > 0) return id;
+                }
+            }
+            catch { /* unreadable folder: skip */ }
             return 0;
         }
 

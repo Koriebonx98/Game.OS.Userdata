@@ -20,6 +20,8 @@ namespace GameLauncher.Services
         /// <summary>Suggested title (name) or image URL (picture).</summary>
         public string Suggestion { get; set; } = "";
         public long AppId { get; set; }
+        /// <summary>Store listings confirmed in the "game IDs" report (Steam / GOG / Epic).</summary>
+        public List<StoreRef> Stores { get; set; } = new();
         public string Exe { get; set; } = "";
         public string ClientType { get; set; } = "";
         public string Template { get; set; } = "";
@@ -65,8 +67,8 @@ namespace GameLauncher.Services
             report.At = DateTime.UtcNow.ToString("o");
             if (report.Kind == "connection" && (!IsSafeTemplate(report.Template) || string.IsNullOrWhiteSpace(ExeKey(report.Exe))))
                 throw new InvalidOperationException("Enter the client exe and a connection like \"-connect $IP\".");
-            if (report.Kind == "appid" && report.AppId <= 0)
-                throw new InvalidOperationException("Pick the Steam game to confirm its App ID.");
+            if (report.Kind == "appid" && report.Stores.Count == 0)
+                throw new InvalidOperationException("Pick at least one store listing (Steam, GOG or Epic) first.");
             if (report.Kind == "name" && string.IsNullOrWhiteSpace(report.Suggestion))
                 throw new InvalidOperationException("Enter the correct name.");
             if (report.Kind == "description" && (string.IsNullOrWhiteSpace(report.Suggestion) || report.Suggestion.Length > 2000))
@@ -82,7 +84,7 @@ namespace GameLauncher.Services
 
             using var svc = new GitHubDataService();
             await EnqueueForGamesDbAsync(svc, report);
-            if (report.Kind == "appid") await QueueSteamGameAsync(svc, report);
+            if (report.Kind == "appid") await QueueStoreGamesAsync(svc, report);
             for (int attempt = 0; ; attempt++)
             {
                 try
@@ -130,18 +132,16 @@ namespace GameLauncher.Services
             catch (Exception ex) { DevLogService.Log("[GameFix] queue: " + ex.Message); }
         }
 
-        /// <summary>Queues the confirmed Steam game; process-db-queue verifies it on Steam, adds it when missing and merges the App ID otherwise.</summary>
-        private static async Task QueueSteamGameAsync(GitHubDataService svc, GameFixReport report)
+        /// <summary>Queues every confirmed store listing; process-db-queue adds the game when missing (Steam is verified on Steam) and merges the store ids otherwise.</summary>
+        private static async Task QueueStoreGamesAsync(GitHubDataService svc, GameFixReport report)
         {
             try
             {
-                await svc.SubmitGamesToQueueAsync(new[]
-                {
-                    new GitHubDataService.QueuedGame($"steam:{report.AppId}", "PC", report.Game, null, null,
-                        $"https://store.steampowered.com/app/{report.AppId}/", "Steam", report.AppId.ToString(), report.AppId),
-                });
+                await svc.SubmitGamesToQueueAsync(report.Stores.Select(s =>
+                    new GitHubDataService.QueuedGame($"{s.Store}:{s.Id}", "PC", report.Game, null, null, s.Url, s.Store, s.Id,
+                        s.Store == StoreSearchService.Steam && long.TryParse(s.Id, out var a) ? a : 0)).ToList());
             }
-            catch (Exception ex) { DevLogService.Log("[GameFix] steam queue: " + ex.Message); }
+            catch (Exception ex) { DevLogService.Log("[GameFix] store queue: " + ex.Message); }
         }
 
         /// <summary>Downloads the shared connection recipe for this game + client exe into the in-memory cache.</summary>
