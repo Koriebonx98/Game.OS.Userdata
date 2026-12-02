@@ -846,7 +846,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         };
         QuickMenuVm.OnStartBroadcast = async () =>
         {
-            if (_broadcastStarting || Services.StreamHostService.IsBroadcasting) return;
+            if (_broadcastStarting || Services.StreamHostService.IsBroadcasting || Services.StreamHostService.IsPublicBroadcast) return;
             _broadcastStarting = true;
             try
             {

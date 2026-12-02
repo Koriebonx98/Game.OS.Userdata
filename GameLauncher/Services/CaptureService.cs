@@ -70,29 +70,55 @@ namespace GameLauncher.Services
                     string? ffmpeg = StreamHostService.FindFfmpeg();
                     if (ffmpeg == null)
                     {
+                        Views.BroadcastCountdownWindow.Flash("⏳", "Preparing the recorder (first time only)…", 4000);
                         await StreamHostService.EnsureFfmpegAsync();
                         ffmpeg = StreamHostService.FindFfmpeg();
                     }
-                    if (ffmpeg == null) { DevLogService.Log("[Capture] record failed: ffmpeg unavailable"); return; }
+                    if (ffmpeg == null)
+                    {
+                        DevLogService.Log("[Capture] record failed: ffmpeg unavailable");
+                        Views.BroadcastCountdownWindow.Flash("⚠", "Recording failed: could not download the recorder.", 5000);
+                        return;
+                    }
 
                     string path = NewFile(platform, game, "mp4");
-                    // libx264 + yuv420p need even dimensions, otherwise ffmpeg exits immediately.
-                    var p = Process.Start(new ProcessStartInfo
+                    // DXGI desktop duplication captures fullscreen games; GDI is the fallback (can be black for exclusive fullscreen).
+                    // Fragmented MP4 stays playable even if ffmpeg is killed; libx264 needs even dimensions.
+                    const string tail = "-c:v libx264 -preset ultrafast -crf 23 -pix_fmt yuv420p -movflags +frag_keyframe+empty_moov+default_base_moof";
+                    string[] attempts =
                     {
-                        FileName = ffmpeg,
-                        Arguments = $"-y -f gdigrab -framerate 30 -i desktop -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2\" -c:v libx264 -preset ultrafast -pix_fmt yuv420p -movflags +faststart \"{path}\"",
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardInput = true,
-                        RedirectStandardError = true,
-                    });
-                    if (p == null) return;
-                    // Drain stderr so ffmpeg never blocks on a full pipe.
-                    p.ErrorDataReceived += (_, e) => { if (e.Data != null && e.Data.Contains("rror")) DevLogService.Log("[Capture] ffmpeg: " + e.Data); };
-                    p.BeginErrorReadLine();
-                    lock (Gate) _recorder = p;
+                        $"-y -filter_complex \"ddagrab=framerate=30,hwdownload,format=bgra,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p\" {tail} \"{path}\"",
+                        $"-y -f gdigrab -framerate 30 -i desktop -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2\" {tail} \"{path}\"",
+                    };
+                    foreach (var args in attempts)
+                    {
+                        var err = new System.Text.StringBuilder();
+                        var p = Process.Start(new ProcessStartInfo
+                        {
+                            FileName = ffmpeg, Arguments = args,
+                            UseShellExecute = false, CreateNoWindow = true,
+                            RedirectStandardInput = true, RedirectStandardError = true,
+                        });
+                        if (p == null) continue;
+                        p.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (err) { if (err.Length < 4000) err.AppendLine(e.Data); } };
+                        p.BeginErrorReadLine();
+                        await System.Threading.Tasks.Task.Delay(1500);
+                        if (!p.HasExited)
+                        {
+                            lock (Gate) _recorder = p;
+                            Views.BroadcastCountdownWindow.Flash("⏺", "Recording started.", 2000);
+                            return;
+                        }
+                        DevLogService.Log("[Capture] ffmpeg exited early: " + err);
+                        try { p.Dispose(); } catch { }
+                    }
+                    Views.BroadcastCountdownWindow.Flash("⚠", "Recording failed (see Dev.log).", 5000);
                 }
-                catch (Exception ex) { DevLogService.Log($"[Capture] record failed: {ex.Message}"); }
+                catch (Exception ex)
+                {
+                    DevLogService.Log($"[Capture] record failed: {ex.Message}");
+                    Views.BroadcastCountdownWindow.Flash("⚠", "Recording failed: " + ex.Message, 5000);
+                }
                 finally { lock (Gate) _starting = false; }
             });
             return true;
@@ -121,6 +147,7 @@ namespace GameLauncher.Services
                         _recorder.StandardInput.Write("q"); // lets ffmpeg finalise the mp4
                         _recorder.StandardInput.Flush();
                         if (!_recorder.WaitForExit(5000)) _recorder.Kill();
+                        Views.BroadcastCountdownWindow.Flash("⏹", "Recording saved to your Media folder.", 2500);
                     }
                 }
                 catch (Exception ex) { DevLogService.Log($"[Capture] stop failed: {ex.Message}"); }
