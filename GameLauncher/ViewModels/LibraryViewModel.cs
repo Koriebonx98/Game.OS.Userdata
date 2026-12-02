@@ -778,18 +778,18 @@ public partial class LibraryViewModel : ViewModelBase
     private List<(string Kind, string Value, string Label)> FilterMenuEntries()
     {
         var list = new List<(string, string, string)>();
-        if (_platformMenuMode)
-        {
-            foreach (var plat in Platforms.Where(p => p != "All")) list.Add(("PlatformMulti", plat, plat));
-            return list;
-        }
+        list.Add(("Header", "", "Show"));
         list.Add(("Install", "All", "All games"));
         list.Add(("Install", "Installed", "Installed"));
         list.Add(("Install", "Uninstalled", "Not installed"));
         var stores = new List<string> { "Steam", "Epic Games" };
         foreach (var st in _allMyGames.SelectMany(c => c.Stores).Concat(OwnedStoreGamesService.All(StoreAccountsService.CurrentUser).Select(o => o.Store)))
             if (!stores.Contains(st, StringComparer.OrdinalIgnoreCase)) stores.Add(st);
+        list.Add(("Header", "", "Stores"));
         foreach (var st in stores) list.Add(("Store", st, st));
+        var plats = Platforms.Where(p => p != "All").ToList();
+        if (plats.Count > 0) list.Add(("Header", "", "Platforms"));
+        foreach (var plat in plats) list.Add(("PlatformMulti", plat, plat));
         return list;
     }
 
@@ -800,6 +800,7 @@ public partial class LibraryViewModel : ViewModelBase
         public string Kind  { get; init; } = "";
         public string Value { get; init; } = "";
         public string Label { get; init; } = "";
+        public bool IsHeader => Kind == "Header";
         public bool IsMulti => Kind is "Store" or "PlatformMulti";
         [ObservableProperty] [NotifyPropertyChangedFor(nameof(Mark))] private bool _isHighlighted;
         [ObservableProperty] [NotifyPropertyChangedFor(nameof(Mark))] private bool _isActive;
@@ -808,16 +809,16 @@ public partial class LibraryViewModel : ViewModelBase
     }
 
     public void OpenFilterMenu() => OpenMenu(false);
-    public void OpenPlatformMenu() => OpenMenu(true);
+    public void OpenPlatformMenu() => OpenMenu(false);
 
     private void OpenMenu(bool platforms)
     {
         _platformMenuMode = platforms;
-        FilterMenuTitle = platforms ? "Platforms" : "Filters";
+        FilterMenuTitle = "Filters";
         FilterMenuItems.Clear();
         foreach (var (k, v, l) in FilterMenuEntries())
             FilterMenuItems.Add(new FilterMenuItem { Kind = k, Value = v, Label = l });
-        FilterMenuIndex = 0;
+        FilterMenuIndex = FilterMenuItems.ToList().FindIndex(i => !i.IsHeader);
         RefreshFilterMenu();
         IsFilterMenuOpen = true;
     }
@@ -830,7 +831,9 @@ public partial class LibraryViewModel : ViewModelBase
     public void MoveFilterMenu(int delta)
     {
         if (FilterMenuItems.Count == 0) return;
-        FilterMenuIndex = Math.Clamp(FilterMenuIndex + delta, 0, FilterMenuItems.Count - 1);
+        int i = FilterMenuIndex;
+        do { i += delta; } while (i >= 0 && i < FilterMenuItems.Count && FilterMenuItems[i].IsHeader);
+        if (i >= 0 && i < FilterMenuItems.Count) FilterMenuIndex = i;
         RefreshFilterMenu();
     }
 

@@ -1062,8 +1062,7 @@ public partial class MainWindow : Window
         switch (key)
         {
             case Key.Y:        lib.OpenKeyboard();           return true;
-            case Key.X:        lib.OpenFilterMenu();         return true;
-            case Key.F6:       lib.OpenPlatformMenu();       return true;
+            case Key.F6:       lib.OpenFilterMenu();         return true;
             case Key.Left:
                 // Wii Games page: Left off the first column slides back to the Wii dashboard
                 if (lib.IsWiiGamesLib && (lib.FocusedGameIndex < 0 ||
