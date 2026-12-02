@@ -2795,6 +2795,25 @@ app.get('/api/users/:username', authenticatePublicOrUserToken, async (req, res) 
     }
 });
 
+// ── GET /api/users/:username/broadcast ───────────────────────────────────────
+// Returns the user's live broadcast marker (no secrets) so the site/iOS app can show "Watch Stream".
+app.get('/api/users/:username/broadcast', authenticatePublicOrUserToken, async (req, res) => {
+    try {
+        const targetUser = req.params.username;
+        if (!targetUser || !sanitiseUsername(targetUser)) {
+            return res.status(400).json({ success: false, message: 'Invalid username.' });
+        }
+        const file = await getFile(`accounts/${targetUser.toLowerCase()}/broadcast.json`);
+        const b = file ? file.content : null;
+        if (!b || !b.live) return res.json({ success: true, broadcast: null });
+        const { relayUrl, roomId, title, startedAt } = b;
+        res.json({ success: true, broadcast: { live: true, relayUrl, roomId, title, startedAt } });
+    } catch (err) {
+        console.error('GET /api/users/:username/broadcast error:', err);
+        res.status(500).json({ success: false, message: 'Server error.' });
+    }
+});
+
 // ── GET /api/users/:username/games ────────────────────────────────────────────
 // Read any user's game library using either the public key or a per-user token.
 app.get('/api/users/:username/games', authenticatePublicOrUserToken, async (req, res) => {
