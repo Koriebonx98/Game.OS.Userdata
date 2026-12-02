@@ -666,6 +666,9 @@ namespace GameLauncher.Models
         /// <summary>Layout of the Games (library) page: "Default" or "PS5".</summary>
         [JsonPropertyName("gamesTheme")] public string GamesTheme { get; set; } = "Default";
 
+        /// <summary>Settings page layout: Default or Xbox One.</summary>
+        [JsonPropertyName("settingsTheme")] public string SettingsTheme { get; set; } = "Default";
+
         /// <summary>Movies &amp; TV page design: "Default" or "Cinema" (older "Netflix" values are still read).</summary>
         [JsonPropertyName("moviesTvTheme")] public string MoviesTvTheme { get; set; } = "Default";
 
@@ -719,7 +722,7 @@ namespace GameLauncher.Models
         [JsonPropertyName("gameMetadataProvider")] public string GameMetadataProvider { get; set; } = "Games.Database";
         /// <summary>Settings → Games: "Games.Database" or "Cache only" for ROM metadata.</summary>
         [JsonPropertyName("romMetadataProvider")] public string RomMetadataProvider { get; set; } = "Games.Database";
-        [JsonPropertyName("quickMenuTheme")] public string QuickMenuTheme { get; set; } = "PS5";
+        [JsonPropertyName("quickMenuTheme")] public string QuickMenuTheme { get; set; } = "SteamBPM";
 
         /// <summary>
         /// When <see langword="true"/>, Game.OS reads the Ryujinx log file after each
@@ -753,10 +756,16 @@ namespace GameLauncher.Models
         // ── Notifications ────────────────────────────────────────────────────
 
         /// <summary>Show a toast notification when a friend comes online.</summary>
-        [JsonPropertyName("notifyFriendOnline")] public bool NotifyFriendOnline { get; set; } = false;
+        [JsonPropertyName("notifyFriendOnline")] public bool NotifyFriendOnline { get; set; } = true;
 
         /// <summary>Show a toast notification when a friend starts playing a game.</summary>
-        [JsonPropertyName("notifyFriendGameStart")] public bool NotifyFriendGameStart { get; set; } = false;
+        [JsonPropertyName("notifyFriendGameStart")] public bool NotifyFriendGameStart { get; set; } = true;
+
+        /// <summary>Show notifications for messages and invitations.</summary>
+        [JsonPropertyName("notifyMessages")] public bool NotifyMessages { get; set; } = true;
+
+        /// <summary>Show notifications when achievements are unlocked.</summary>
+        [JsonPropertyName("notifyAchievements")] public bool NotifyAchievements { get; set; } = true;
 
         /// <summary>Broadcast a "now playing" presence update to friends when a game is launched.</summary>
         [JsonPropertyName("broadcastGameStart")] public bool BroadcastGameStart { get; set; } = false;

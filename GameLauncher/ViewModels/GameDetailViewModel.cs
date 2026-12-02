@@ -4841,6 +4841,13 @@ public partial class GameDetailViewModel : ViewModelBase
     [ObservableProperty] private string _reportTemplate = "";
     [ObservableProperty] private string _reportPort = "";
     [ObservableProperty] private string _reportStatus = "";
+    [NotifyPropertyChangedFor(nameof(IsReportMode), nameof(ReportDialogTitle))]
+    [ObservableProperty] private bool _isCoverPickerOnly;
+    public bool IsReportMode => !IsCoverPickerOnly;
+    public string ReportDialogTitle => IsCoverPickerOnly ? "Change cover" : "Report a problem";
+    private string _coverIdentityTitle = "";
+    private string _coverIdentityPlatform = "";
+    public Action<string, string, string>? OnLocalCoverChanged { get; set; }
     public bool IsReportConnection => ReportKind == "Multiplayer connection fix";
     public bool IsReportNeedsSuggestion => !IsReportConnection;
     public bool IsReportPicture => ReportKind == "Wrong picture";
@@ -4860,6 +4867,12 @@ public partial class GameDetailViewModel : ViewModelBase
     partial void OnReportKindChanged(string value)
     {
         if (value is "Wrong picture" or "Wrong or missing trailer") _ = LoadPictureChoicesAsync();
+        else
+        {
+            _picturesCts?.Cancel();
+            PictureChoices.Clear();
+            IsPicturesLoading = false;
+        }
         if (value != "Wrong description" && ReportSuggestion == "steam") ReportSuggestion = "";
     }
 
@@ -4888,7 +4901,7 @@ public partial class GameDetailViewModel : ViewModelBase
             foreach (var o in options) PictureChoices.Add(new PictureChoiceVm(o, ChoosePicture));
             PicturesHint = options.Count == 0
                 ? "No pictures found. Add a SteamGridDB API key in Settings, or paste a link below."
-                : string.IsNullOrWhiteSpace(key) ? "Showing Steam art only. Add a SteamGridDB API key in Settings for more choices." : "Pick the right picture, then Send report.";
+                : string.IsNullOrWhiteSpace(key) ? "Showing Steam art only. Add a SteamGridDB API key in Settings for more choices." : "Choose a picture to use locally.";
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { PicturesHint = "Could not load pictures: " + ex.Message; }
@@ -4900,6 +4913,37 @@ public partial class GameDetailViewModel : ViewModelBase
         foreach (var c in PictureChoices) c.IsSelected = ReferenceEquals(c, choice);
         ReportSuggestion = choice.Url;
         ReportStatus = "";
+        if (IsReportPicture) ApplyCover();
+    }
+
+    private void SetCoverIdentity()
+    {
+        _coverIdentityTitle = Title;
+        _coverIdentityPlatform = Platform;
+    }
+
+    private void RestoreLocalCover()
+    {
+        try
+        {
+            var cover = Services.LocalCoverService.Get(_currentUsername, _coverIdentityPlatform, _coverIdentityTitle);
+            if (cover != null) CoverUrl = cover;
+        }
+        catch (Exception ex) { Services.DevLogService.Log($"[Cover] Could not load local cover: {ex.Message}"); }
+    }
+
+    [RelayCommand]
+    private void ApplyCover()
+    {
+        try
+        {
+            var url = ReportSuggestion.Trim();
+            Services.LocalCoverService.Set(_currentUsername, _coverIdentityPlatform, _coverIdentityTitle, url);
+            CoverUrl = url;
+            OnLocalCoverChanged?.Invoke(_coverIdentityPlatform, _coverIdentityTitle, url);
+            ReportStatus = "Cover saved for this account on this device.";
+        }
+        catch (Exception ex) { ReportStatus = "Could not save cover: " + ex.Message; }
     }
     public string ReportSuggestionHint => ReportKind switch
     {
@@ -4924,6 +4968,7 @@ public partial class GameDetailViewModel : ViewModelBase
     private void MenuOpenReport()
     {
         IsActionMenuOpen = false;
+        IsCoverPickerOnly = false;
         ReportExe = System.IO.Path.GetFileName(Services.GameSettingsService.Load(Title).ExePath ?? "");
         ReportTemplate = "";
         ReportPort = "";
@@ -4935,7 +4980,25 @@ public partial class GameDetailViewModel : ViewModelBase
         IsReportOpen = true;
     }
 
-    [RelayCommand] private void CloseReport() => IsReportOpen = false;
+    [RelayCommand]
+    private void MenuChangeCover()
+    {
+        IsActionMenuOpen = false;
+        IsCoverPickerOnly = true;
+        ReportSuggestion = "";
+        ReportStatus = "";
+        ReportKind = "Wrong picture";
+        PictureChoices.Clear();
+        _ = LoadPictureChoicesAsync();
+        IsReportOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseReport()
+    {
+        _picturesCts?.Cancel();
+        IsReportOpen = false;
+    }
 
     [RelayCommand]
     private async System.Threading.Tasks.Task SubmitReport()
@@ -4945,6 +5008,11 @@ public partial class GameDetailViewModel : ViewModelBase
             "Wrong name" => "name", "Wrong picture" => "picture", "Wrong description" => "description",
             "Wrong or missing trailer" => "trailer", "Missing achievements" => "achievements", _ => "connection",
         };
+        if (kind == "picture" && !string.IsNullOrWhiteSpace(ReportSuggestion))
+        {
+            ApplyCover();
+            if (ReportStatus.StartsWith("Could not save", StringComparison.Ordinal)) return;
+        }
         try
         {
             IsReportBusy = true;
@@ -4958,8 +5026,7 @@ public partial class GameDetailViewModel : ViewModelBase
                 ? "✓ Thanks! Everyone with this game and client now gets this connection."
                 : "✓ Thanks! Your report was added to the fix queue.";
             string sug = ReportSuggestion.Trim();
-            if (kind == "picture" && sug != "") CoverUrl = sug;
-            else if (kind == "trailer") PopulateTrailer(sug);
+            if (kind == "trailer") PopulateTrailer(sug);
             else if (kind == "description" && sug != "")
             {
                 var steam = sug == "steam" ? await Services.SteamStoreService.GetAsync(_steamAppId, "") : null;
@@ -4967,7 +5034,12 @@ public partial class GameDetailViewModel : ViewModelBase
                 if (text != "") { _databaseDescription = text; Description = text; }
             }
         }
-        catch (Exception ex) { ReportStatus = "Could not send: " + ex.Message; }
+        catch (Exception ex)
+        {
+            ReportStatus = kind == "picture" && !string.IsNullOrWhiteSpace(ReportSuggestion)
+                ? "Cover saved locally, but the report could not be sent: " + ex.Message
+                : "Could not send: " + ex.Message;
+        }
         IsReportBusy = false;
     }
 
@@ -5220,11 +5292,13 @@ public partial class GameDetailViewModel : ViewModelBase
         _currentLocalRom = localRom;
         Title         = game.Title;
         Platform      = game.Platform;
+        SetCoverIdentity();
         Genre         = game.Genre    ?? "";
         Description   = game.Description ?? "";
         RatingStars   = game.RatingStars;
         Price         = game.Price;
         CoverUrl      = game.CoverUrl;
+        RestoreLocalCover();
         CoverGradient = game.CoverGradient;
         IsRom         = localRom != null;
         PopulateRegions(localRom?.Regions.Count > 0 ? localRom.Regions : null);
@@ -5290,12 +5364,14 @@ public partial class GameDetailViewModel : ViewModelBase
         _currentLocalRom = localRom;
         Title         = game.Title;
         Platform      = game.Platform;
+        SetCoverIdentity();
         Genre         = game.Genre;
         Description   = game.Description;
         RatingStars   = game.RatingStars;
         Price         = game.Price;
         ReleaseYear   = game.ReleaseYear;
         CoverUrl      = game.CoverUrl;
+        RestoreLocalCover();
         CoverGradient = game.CoverGradient;
         IsRom         = localRom != null;
         PopulateRegions(localRom?.Regions.Count > 0 ? localRom.Regions : null);
@@ -5361,11 +5437,13 @@ public partial class GameDetailViewModel : ViewModelBase
         _currentLocalRom = null;
         Title             = game.Title;
         Platform          = "PC";
+        SetCoverIdentity();
         Genre             = "";
         CoverGradient     = "#0d2137,#163d5e";
         RatingStars       = "—";
         Price             = null;
         CoverUrl          = null;
+        RestoreLocalCover();
         IsRom             = false;
         _databaseDescription = null;
         _databaseTitleId     = null;
@@ -5443,11 +5521,13 @@ public partial class GameDetailViewModel : ViewModelBase
         IsLudusaviRestoring = false;
         Title             = repack.Title;
         Platform          = "PC";
+        SetCoverIdentity();
         Genre             = "";
         CoverGradient     = "#2d1b00,#5c3800";
         RatingStars       = "—";
         Price             = null;
         CoverUrl          = null;
+        RestoreLocalCover();
         IsRom             = false;
         _databaseDescription = null;
         _databaseTitleId     = null;
@@ -5510,11 +5590,13 @@ public partial class GameDetailViewModel : ViewModelBase
         IsLudusaviRestoring = false;
         Title             = rom.Title;
         Platform          = rom.Platform;
+        SetCoverIdentity();
         Genre             = "";
         CoverGradient     = "#0d1f3c,#1a3264";
         RatingStars       = "—";
         Price             = null;
         CoverUrl          = null;
+        RestoreLocalCover();
         IsRom             = true;
         _databaseDescription = null;
         _databaseTitleId     = null;
@@ -5674,6 +5756,7 @@ public partial class GameDetailViewModel : ViewModelBase
 
         if (!string.IsNullOrEmpty(dbGame.CoverUrl))
             CoverUrl = dbGame.CoverUrl;
+        RestoreLocalCover();
 
         if (!string.IsNullOrEmpty(dbGame.Description))
         {

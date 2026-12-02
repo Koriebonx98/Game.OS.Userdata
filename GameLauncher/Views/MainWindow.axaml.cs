@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -48,6 +49,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         KeyDown += OnKeyDown;
+        AddHandler(KeyDownEvent, OnFolderBrowserTunnel, RoutingStrategies.Tunnel);
         // A focused dashboard Button would otherwise swallow Enter/A and click itself instead of the highlighted tile.
         AddHandler(KeyDownEvent, OnDashboardEnterTunnel, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnSettingsTunnel, RoutingStrategies.Tunnel);
@@ -59,8 +61,15 @@ public partial class MainWindow : Window
         WireXInputCallbacks();
     }
 
+    private void OnFolderBrowserTunnel(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && HandleFolderBrowserKey(vm, e.Key))
+            e.Handled = true;
+    }
+
     private void OnMainWindowClosed(object? sender, EventArgs e)
     {
+        NotificationBanner.Shutdown();
         _globalHotkeyPoller.Stop();
         _xinputPoller.Stop();
         _quickMenuWindow?.Close();
@@ -298,8 +307,22 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnSettingsTunnel(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not MainViewModel { IsSettings: true } vm || !_settingsInContent) return;
+        if (DataContext is not MainViewModel { IsSettings: true } vm || vm.FolderBrowserVm.IsOpen) return;
+        if (HandleSettingsKeyboard(vm.SettingsVm, e.Key)) { e.Handled = true; return; }
         var focused = FocusManager?.GetFocusedElement() as Control;
+        if (vm.SettingsVm.IsXboxSettingsTheme && !vm.SettingsVm.IsXboxSettingsDetailOpen)
+        {
+            if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.Enter or Key.Escape or Key.BrowserBack or Key.PageUp or Key.PageDown &&
+                HandleSettingsKey(vm, e.Key, false)) e.Handled = true;
+            return;
+        }
+        if (!_settingsInContent)
+        {
+            if (focused?.Classes.Contains("settings-nav-item") == true &&
+                e.Key is Key.Up or Key.Down or Key.Right or Key.Enter or Key.Escape or Key.BrowserBack &&
+                HandleSettingsKey(vm, e.Key, false)) e.Handled = true;
+            return;
+        }
         var combo = focused as ComboBox ?? focused?.GetVisualAncestors().OfType<ComboBox>().FirstOrDefault();
         if (combo is { IsDropDownOpen: true }) return;
 
@@ -330,6 +353,8 @@ public partial class MainWindow : Window
         if (DataContext is not MainViewModel vm) return;
 
         if (HandleFolderBrowserKey(vm, e.Key)) { e.Handled = true; return; }
+
+        if (vm.IsSettings && HandleSettingsKeyboard(vm.SettingsVm, e.Key)) { e.Handled = true; return; }
 
         if (HandleOpenComboBoxKey(e.Key)) { e.Handled = true; return; }
 
@@ -826,7 +851,7 @@ public partial class MainWindow : Window
 
     // ── Settings page navigation ──────────────────────────────────────────
     private static readonly string[] _settingsSections =
-        ["app", "account", "notifications", "emulator", "playtime", "downloads", "sync", "saves",
+        ["app", "account", "notifications", "emulator", "playtime", "downloads", "saves", "sync",
          "design", "customise", "media", "network", "controller", "browser",
          "system", "developer", "about"];
 
@@ -838,8 +863,9 @@ public partial class MainWindow : Window
 
     private static bool IsSettingsContentControl(Control c) =>
         c.Focusable && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.IsTabStop &&
-        !c.Classes.Contains("settings-nav-item") &&
-        (c is Button or ToggleButton or ComboBox or TextBox or Slider or NumericUpDown);
+        !c.Classes.Contains("settings-nav-item") && !c.Classes.Contains("settings-chrome") &&
+        !c.Classes.Contains("xbox-group") && !c.Classes.Contains("xbox-tile") &&
+        (c is Button or ToggleButton or ToggleSwitch or ComboBox or TextBox or Slider or NumericUpDown);
 
     private bool EnterSettingsContent()
     {
@@ -851,13 +877,39 @@ public partial class MainWindow : Window
         return true;
     }
 
+    private void FocusSettingsCategory()
+    {
+        var active = FindSettingsView()?.GetVisualDescendants().OfType<Button>()
+            .FirstOrDefault(b => b.Classes.Contains("settings-nav-item") && b.Classes.Contains("active"));
+        active?.Focus(NavigationMethod.Directional);
+        active?.BringIntoView();
+    }
+
+    private static bool HandleSettingsKeyboard(SettingsViewModel settings, Key key)
+    {
+        if (!settings.SettingsKeyboard.IsOpen) return false;
+        var name = key switch
+        {
+            Key.Up => "Up", Key.Down => "Down", Key.Left => "Left", Key.Right => "Right",
+            Key.Enter => "A", Key.Escape or Key.BrowserBack => "B", Key.X => "X", Key.Y => "Y",
+            _ => ""
+        };
+        if (name.Length > 0) settings.SettingsKeyboard.HandleKey(name);
+        return true;
+    }
+
     private void ActivateSettingsFocused()
     {
         switch (FocusManager?.GetFocusedElement())
         {
-            case ToggleButton t: t.IsChecked = !(t.IsChecked ?? false); break;
+            case ToggleSwitch t: t.SetCurrentValue(ToggleSwitch.IsCheckedProperty, !(t.IsChecked ?? false)); break;
+            case RadioButton t: t.SetCurrentValue(ToggleButton.IsCheckedProperty, true); break;
+            case ToggleButton t: t.SetCurrentValue(ToggleButton.IsCheckedProperty, !(t.IsChecked ?? false)); break;
             case Button b:
-                if (b.Command?.CanExecute(b.CommandParameter) == true) b.Command.Execute(b.CommandParameter);
+                if (b.Command is { } command)
+                {
+                    if (command.CanExecute(b.CommandParameter)) command.Execute(b.CommandParameter);
+                }
                 else b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 break;
             case ComboBox c: c.IsDropDownOpen = !c.IsDropDownOpen; break;
@@ -868,9 +920,31 @@ public partial class MainWindow : Window
     /// Settings: Up/Down pick a category on the left; A enters the category's options;
     /// B goes back to the left menu; B on the left menu closes Settings.
     /// </summary>
-    private bool HandleSettingsKey(MainViewModel vm, Key key, bool inTextInput)
+    private bool HandleSettingsKey(MainViewModel vm, Key key, bool inTextInput, bool controller = false)
     {
         var sv = vm.SettingsVm;
+        if (key == Key.Y && (controller || !inTextInput))
+        {
+            sv.SaveCommand.Execute(null);
+            return true;
+        }
+        if (sv.IsXboxSettingsTheme && !sv.IsXboxSettingsDetailOpen)
+        {
+            _settingsInContent = false;
+            return HandleXboxSettingsOverview(vm, key);
+        }
+        if (sv.IsXboxSettingsTheme && sv.IsXboxSettingsDetailOpen && !_settingsInContent)
+        {
+            _settingsInContent = EnterSettingsContent();
+            if (!_settingsInContent && key is Key.Escape or Key.BrowserBack or Key.Left)
+            {
+                sv.CloseXboxSettingsSectionCommand.Execute(null);
+                Dispatcher.UIThread.Post(() => FocusXboxSettingsControl("xbox-tile"), DispatcherPriority.Background);
+                return true;
+            }
+        }
+        if (!_settingsInContent && FocusManager?.GetFocusedElement() is Control clicked && IsSettingsContentControl(clicked))
+            _settingsInContent = true;
         if (!_settingsInContent)
         {
             switch (key)
@@ -881,6 +955,7 @@ public partial class MainWindow : Window
                     int idx = Array.IndexOf(_settingsSections, sv.SelectedSection);
                     idx = Math.Clamp((idx < 0 ? 0 : idx) + (key == Key.Up ? -1 : 1), 0, _settingsSections.Length - 1);
                     sv.SelectSectionCommand.Execute(_settingsSections[idx]);
+                    FocusSettingsCategory();
                     return true;
                 }
                 case Key.Enter:
@@ -897,6 +972,14 @@ public partial class MainWindow : Window
 
         if (inTextInput && key != Key.Escape && key != Key.BrowserBack) return false;
 
+        if (controller && key == Key.Enter && FocusManager?.GetFocusedElement() is TextBox textBox && !textBox.IsReadOnly)
+        {
+            sv.SettingsKeyboard.IsMasked = textBox.PasswordChar != '\0';
+            sv.SettingsKeyboard.Open(textBox.Text ?? "", "Edit setting",
+                text => textBox.SetCurrentValue(TextBox.TextProperty, text));
+            return true;
+        }
+
         // A ComboBox with an open drop-down handles its own keys.
         if (FocusManager?.GetFocusedElement() is ComboBox { IsDropDownOpen: true } && key != Key.Escape)
             return false;
@@ -906,9 +989,14 @@ public partial class MainWindow : Window
         if (key is Key.Left or Key.Right)
         {
             bool right = key == Key.Right;
+            if (focused is ToggleSwitch toggle)
+            {
+                toggle.SetCurrentValue(ToggleSwitch.IsCheckedProperty, right);
+                return true;
+            }
             if (focused is ToggleButton tb && tb is not RadioButton)
             {
-                if ((tb.IsChecked ?? false) != right) { tb.IsChecked = right; return true; }
+                if ((tb.IsChecked ?? false) != right) { tb.SetCurrentValue(ToggleButton.IsCheckedProperty, right); return true; }
                 if (right) return true;
             }
             else if (focused is ComboBox cb && !cb.IsDropDownOpen && cb.ItemCount > 0)
@@ -916,6 +1004,12 @@ public partial class MainWindow : Window
                 int next = cb.SelectedIndex + (right ? 1 : -1);
                 if (next >= 0 && next < cb.ItemCount) { cb.SelectedIndex = next; return true; }
                 if (right) return true;
+            }
+            else if (controller && focused is Slider slider)
+            {
+                slider.SetCurrentValue(Slider.ValueProperty, Math.Clamp(slider.Value + (right ? slider.SmallChange : -slider.SmallChange),
+                    slider.Minimum, slider.Maximum));
+                return true;
             }
         }
         if (key is Key.PageUp or Key.PageDown)
@@ -936,6 +1030,12 @@ public partial class MainWindow : Window
                                 .Where(IsSettingsContentControl).ToList();
                 if (items == null || items.Count == 0) return true;
                 int cur = items.IndexOf(FocusManager?.GetFocusedElement() as Control ?? items[0]);
+                if (cur < 0)
+                {
+                    items[0].Focus(NavigationMethod.Directional);
+                    items[0].BringIntoView();
+                    return true;
+                }
                 int nxt = Math.Clamp((cur < 0 ? 0 : cur) + (key == Key.Up ? -1 : 1), 0, items.Count - 1);
                 items[nxt].Focus(NavigationMethod.Directional);
                 items[nxt].BringIntoView();
@@ -948,10 +1048,86 @@ public partial class MainWindow : Window
             case Key.Escape:
             case Key.BrowserBack:
                 _settingsInContent = false;
-                FocusManager?.ClearFocus();
+                if (sv.IsXboxSettingsTheme)
+                {
+                    sv.CloseXboxSettingsSectionCommand.Execute(null);
+                    Dispatcher.UIThread.Post(() => FocusXboxSettingsControl("xbox-tile"), DispatcherPriority.Background);
+                }
+                else FocusSettingsCategory();
                 return true;
         }
         return false;
+    }
+
+    private void FocusXboxSettingsControl(string cssClass)
+    {
+        var buttons = FindSettingsView()?.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Classes.Contains(cssClass) && b.IsEffectivelyVisible && b.IsEffectivelyEnabled).ToList();
+        var target = cssClass == "xbox-group" ? buttons?.FirstOrDefault(b => b.Classes.Contains("active")) : buttons?.FirstOrDefault();
+        target?.Focus(NavigationMethod.Directional);
+        target?.BringIntoView();
+    }
+
+    private bool HandleXboxSettingsOverview(MainViewModel vm, Key key)
+    {
+        var settings = vm.SettingsVm;
+        var focused = FocusManager?.GetFocusedElement() as Button;
+        bool onTile = focused?.Classes.Contains("xbox-tile") == true && focused.IsEffectivelyVisible;
+        if (key is Key.Escape or Key.BrowserBack)
+        {
+            if (onTile) FocusXboxSettingsControl("xbox-group");
+            else vm.NavigateCommand.Execute("dashboard");
+            return true;
+        }
+        if (!onTile)
+        {
+            if (key is Key.Up or Key.Down or Key.PageUp or Key.PageDown)
+            {
+                var groups = settings.XboxSettingsGroups;
+                int index = groups.ToList().IndexOf(settings.XboxSettingsGroup);
+                index = Math.Clamp(index + (key is Key.Up or Key.PageUp ? -1 : 1), 0, groups.Count - 1);
+                settings.SelectXboxSettingsGroupCommand.Execute(groups[index]);
+                FocusXboxSettingsControl("xbox-group");
+                return true;
+            }
+            if (key is Key.Enter or Key.Right)
+            {
+                FocusXboxSettingsControl("xbox-tile");
+                return true;
+            }
+            return false;
+        }
+
+        if (key == Key.Enter)
+        {
+            ActivateSettingsFocused();
+            Dispatcher.UIThread.Post(() => _settingsInContent = EnterSettingsContent(), DispatcherPriority.Background);
+            return true;
+        }
+        if (key is not (Key.Up or Key.Down or Key.Left or Key.Right)) return false;
+        var view = FindSettingsView();
+        if (view == null || focused == null) return true;
+        var transform = focused.TransformToVisual(view);
+        if (transform == null) return true;
+        var origin = new Avalonia.Rect(focused.Bounds.Size).TransformToAABB(transform.Value).Center;
+        Button? best = null;
+        double score = double.MaxValue;
+        foreach (var button in view.GetVisualDescendants().OfType<Button>()
+                     .Where(b => b != focused && b.Classes.Contains("xbox-tile") && b.IsEffectivelyVisible && b.IsEffectivelyEnabled))
+        {
+            var matrix = button.TransformToVisual(view);
+            if (matrix == null) continue;
+            var center = new Avalonia.Rect(button.Bounds.Size).TransformToAABB(matrix.Value).Center;
+            double dx = center.X - origin.X, dy = center.Y - origin.Y;
+            double primary = key switch { Key.Left => -dx, Key.Right => dx, Key.Up => -dy, _ => dy };
+            double cross = key is Key.Left or Key.Right ? Math.Abs(dy) : Math.Abs(dx);
+            if (primary <= 1) continue;
+            double candidate = primary + cross * 3;
+            if (candidate < score) { score = candidate; best = button; }
+        }
+        if (best != null) { best.Focus(NavigationMethod.Directional); best.BringIntoView(); }
+        else if (key == Key.Left) FocusXboxSettingsControl("xbox-group");
+        return true;
     }
 
     /// <summary>
@@ -1647,7 +1823,7 @@ public partial class MainWindow : Window
         string name = key switch
         {
             Key.Up => "Up", Key.Down => "Down", Key.PageUp => "PageUp", Key.PageDown => "PageDown",
-            Key.Enter => "A", Key.Escape or Key.BrowserBack or Key.Left => "B", Key.Y => "Y",
+            Key.Enter => "A", Key.Escape or Key.BrowserBack or Key.Left => "B", Key.Y => "Y", Key.X => "X",
             _ => "",
         };
         return name.Length == 0 || fb.HandleKey(name);
@@ -1677,6 +1853,8 @@ public partial class MainWindow : Window
         var vm = _boundVm;
 
         if (HandleFolderBrowserKey(vm, key)) return;
+
+        if (vm.IsSettings && HandleSettingsKeyboard(vm.SettingsVm, key)) return;
 
         if (HandleOpenComboBoxKey(key)) return;
 
@@ -1998,7 +2176,7 @@ public partial class MainWindow : Window
         // Settings controller navigation (left menu ↔ right content)
         if (vm.IsSettings && !vm.ShowDetail && !vm.ShowFriendProfile && !vm.IsNavExpanded)
         {
-            if (HandleSettingsKey(vm, key, false))
+            if (HandleSettingsKey(vm, key, false, controller: true))
                 return;
         }
 

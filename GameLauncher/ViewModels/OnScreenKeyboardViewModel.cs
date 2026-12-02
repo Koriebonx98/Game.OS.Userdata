@@ -32,7 +32,9 @@ public sealed partial class OnScreenKeyboardViewModel : ObservableObject
         new[] { "a","s","d","f","g","h","j","k","l","'" },
         new[] { "z","x","c","v","b","n","m",":","-","." },
         new[] { "/","_","@","?","=","&","%","#","+","~" },
-        new[] { "Shift","Space","Backspace","Clear","Go","Done" },
+        new[] { "!","$","^","*","(",")","[","]","{","}" },
+        new[] { "\\",";","\"","<",">","|","`",",","£","€" },
+        new[] { "Shift","Space","Newline","Backspace","Clear","Go","Done" },
     };
 
     private Action<string>? _onChanged;
@@ -111,6 +113,7 @@ public sealed partial class OnScreenKeyboardViewModel : ObservableObject
         {
             case "Shift": _upper = !_upper; Refresh(); return;
             case "Space": _typeSink?.Invoke(" "); Set(Text + " "); return;
+            case "Newline": _typeSink?.Invoke("{ENTER}"); Set(Text + "\n"); return;
             case "Backspace": Backspace(); return;
             case "Clear": Set(""); return;
             case "Done": Close(); return;

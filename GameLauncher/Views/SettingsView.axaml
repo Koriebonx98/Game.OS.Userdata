@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GameLauncher.ViewModels"
              xmlns:set="using:GameLauncher.Views.SettingsLib"
+             xmlns:views="using:GameLauncher.Views"
              x:Class="GameLauncher.Views.SettingsView"
              x:DataType="vm:SettingsViewModel"
              Background="#0d1117">
@@ -11,5 +12,9 @@
           Views/SettingsLib/Default.Settings.axaml   ("Default")
         Add further themed layouts next to it and show them here.
     -->
-    <set:DefaultSettings Name="DefaultSettingsView"/>
+    <Grid>
+        <set:DefaultSettings Name="DefaultSettingsView" IsVisible="{Binding IsDefaultSettingsTheme}"/>
+        <set:XboxOneSettings IsVisible="{Binding IsXboxSettingsTheme}"/>
+        <views:OnScreenKeyboardView DataContext="{Binding SettingsKeyboard}"/>
+    </Grid>
 </UserControl>

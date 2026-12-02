@@ -30,6 +30,12 @@ public partial class FolderBrowserViewModel : ViewModelBase
     [ObservableProperty] private string _currentPath = "";
     [ObservableProperty] private int _selectedIndex;
     [ObservableProperty] private string _hint = "";
+    [ObservableProperty] private bool _canToggleFilter;
+    [ObservableProperty] private bool _isFolderMode;
+    [ObservableProperty] private bool _showAllFiles;
+    public string FilterLabel => ShowAllFiles ? "Show supported files" : "Show all files";
+
+    partial void OnShowAllFilesChanged(bool value) => OnPropertyChanged(nameof(FilterLabel));
 
     public ObservableCollection<BrowserEntryVm> Entries { get; } = new();
 
@@ -38,13 +44,17 @@ public partial class FolderBrowserViewModel : ViewModelBase
     private Action<string>? _onPicked;
 
     /// <summary>Opens the explorer. <paramref name="extensions"/> (".exe") filters files in file mode.</summary>
-    public void Open(string title, bool folderMode, string[]? extensions, Action<string> onPicked)
+    public void Open(string title, bool folderMode, string[]? extensions, Action<string> onPicked, bool allowAllFiles = false)
     {
         Title = title;
         _folderMode = folderMode;
+        IsFolderMode = folderMode;
         _extensions = extensions ?? Array.Empty<string>();
+        CanToggleFilter = allowAllFiles && !folderMode && _extensions.Length > 0;
+        ShowAllFiles = false;
         _onPicked = onPicked;
-        Hint = folderMode ? "A Open   Y Use this folder   B Up / Close" : "A Open / Select   B Up / Close";
+        Hint = folderMode ? "A Open   Y Use this folder   B Up / Close" :
+            CanToggleFilter ? "A Select   X File filter   B Up / Close" : "A Open / Select   B Up / Close";
         Navigate("");
         IsOpen = true;
     }
@@ -89,7 +99,7 @@ public partial class FolderBrowserViewModel : ViewModelBase
                 {
                     foreach (var f in Directory.EnumerateFiles(path).OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
                     {
-                        if (_extensions.Length > 0 && !_extensions.Any(e => f.EndsWith(e, StringComparison.OrdinalIgnoreCase))) continue;
+                        if (!ShowAllFiles && _extensions.Length > 0 && !_extensions.Any(e => f.EndsWith(e, StringComparison.OrdinalIgnoreCase))) continue;
                         Entries.Add(new BrowserEntryVm { Glyph = "📄", Name = Path.GetFileName(f), Path = f, Kind = BrowserEntryKind.File });
                     }
                 }
@@ -133,6 +143,14 @@ public partial class FolderBrowserViewModel : ViewModelBase
         Pick(CurrentPath);
     }
 
+    [RelayCommand]
+    private void ToggleFilter()
+    {
+        if (!CanToggleFilter) return;
+        ShowAllFiles = !ShowAllFiles;
+        Navigate(CurrentPath);
+    }
+
     private void Pick(string path)
     {
         var cb = _onPicked;
@@ -166,6 +184,7 @@ public partial class FolderBrowserViewModel : ViewModelBase
             case "PageDown": if (n > 0) SelectedIndex = Math.Min(n - 1, SelectedIndex + 8); break;
             case "A": Activate(); break;
             case "Y": UseCurrentFolder(); break;
+            case "X": ToggleFilter(); break;
             case "B": GoUp(); break;
         }
         return true;

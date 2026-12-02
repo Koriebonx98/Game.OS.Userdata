@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Linq;
@@ -253,35 +252,17 @@ public partial class MediaView : UserControl
 
     // ── VLC local file player ────────────────────────────────────────────────
 
-    private async void OnPlayLocalVideoRequested()
+    private void OnPlayLocalVideoRequested()
     {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel == null) return;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(
-            new FilePickerOpenOptions
-            {
-                Title         = "Select a media file to play",
-                AllowMultiple = false,
-                FileTypeFilter = new[]
-                {
-                    new FilePickerFileType("Video / Audio files")
-                    {
-                        Patterns = new[]
-                        {
-                            "*.mp4", "*.mkv", "*.avi", "*.mov", "*.wmv",
-                            "*.flv", "*.webm", "*.m4v", "*.ts", "*.m2ts",
-                            "*.mp3", "*.flac", "*.aac", "*.ogg", "*.wav", "*.m4a",
-                        },
-                    },
-                    FilePickerFileTypes.All,
-                },
-            });
-
-        if (files.Count == 0) return;
-        string path = files[0].Path.LocalPath;
-        if (!File.Exists(path)) return;
-        StartPlayback(path);
+        if (TopLevel.GetTopLevel(this) is not MainWindow { DataContext: MainViewModel main })
+        {
+            DevLogService.Log("[MediaView] Cannot open the media browser without the main window.");
+            return;
+        }
+        main.FolderBrowserVm.Open("Select a media file to play", false,
+            new[] { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".ts", ".m2ts",
+                    ".mp3", ".flac", ".aac", ".ogg", ".wav", ".m4a" },
+            path => { if (File.Exists(path)) StartPlayback(path); }, allowAllFiles: true);
     }
 
     private void OnPlayMediaItemRequested(string path)
