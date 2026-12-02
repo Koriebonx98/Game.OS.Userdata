@@ -77,6 +77,7 @@ class Program
         if (args.Contains("--virtual-lan-tests")) return (await TestVirtualLanRequiredAsync() & TestEmulatorLan() & TestPeerPartyArguments() & TestHelperHeadless()) ? 0 : 1;
         if (args.Contains("--local-account-tests")) return TestLocalAccounts() ? 0 : 1;
         if (args.Contains("--room-tests")) return TestRoomConnections() ? 0 : 1;
+        if (args.Contains("--title-match-tests")) return TestTitleMatching() ? 0 : 1;
         Banner();
         bool allPassed = true;
 
@@ -316,6 +317,27 @@ class Program
             return true;
         }
         finally { Environment.SetEnvironmentVariable("LOCALAPPDATA", old); Directory.Delete(root, true); }
+    }
+
+    static bool TestTitleMatching()
+    {
+        Section("Game OS database title matching");
+        bool passed = true;
+        void Check(bool ok, string description) { Pass(ok, description); passed &= ok; }
+        bool Same(string a, string b) => GameLauncher.Services.GameTitleMatcher.Score(a, b) >= 0.85;
+
+        Check(Same("Disney Pixar Cars", "Cars"), "publisher prefix ignored (Disney Pixar)");
+        Check(Same("Nickelodeon SpongeBob SquarePants", "SpongeBob SquarePants"), "publisher prefix ignored (Nickelodeon)");
+        Check(Same("Simpsons, The", "The Simpsons"), "\"Game, The\" matches \"The Game\"");
+        Check(Same("Legend of Zelda, The: Breath of the Wild", "The Legend of Zelda: Breath of the Wild"), "\"Game, The: Sub\" reordered");
+        Check(Same("Lego Star Wars: TCS", "Lego Star Wars: The Complete Saga"), "acronym subtitle (TCS)");
+        Check(Same("GTA V", "Grand Theft Auto V"), "whole-title acronym");
+        Check(Same("Resident Evil II", "Resident Evil 2"), "roman numerals");
+        Check(Same("Witcher 3: Wild Hunt - Game of the Year Edition", "The Witcher 3: Wild Hunt"), "edition words ignored");
+        Check(!Same("Lego Star Wars: The Complete Saga", "Lego Star Wars: The Force Awakens"), "different Lego Star Wars games stay apart");
+        Check(!Same("Resident Evil 2", "Resident Evil 3"), "different sequel numbers stay apart");
+        Check(!Same("Cars", "Cars 2"), "sequel is not the original");
+        return passed;
     }
 
     static bool TestRoomConnections()

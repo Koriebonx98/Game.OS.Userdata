@@ -765,6 +765,76 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Steam-style controller diagram of the active profile -->
+                        <Border Background="{Binding ControllerDiagram.PanelBrush}" BorderBrush="{Binding ControllerDiagram.LineBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="14">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="CONTROLLER LAYOUT" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{Binding ControllerDiagram.AccentBrush}"/>
+                                        <TextBlock Text="{Binding ControllerDiagram.ProfileName}" FontSize="15" FontWeight="SemiBold"
+                                                   Foreground="{Binding ControllerDiagram.TextBrush}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="Look" VerticalAlignment="Center" Foreground="{Binding ControllerDiagram.MutedBrush}" FontSize="12"/>
+                                        <ComboBox ItemsSource="{x:Static vm:ControllerDiagramVm.Themes}"
+                                                  SelectedItem="{Binding ControllerDiagram.Theme}" Width="120"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Viewbox Stretch="Uniform" MaxHeight="300">
+                                    <Panel Width="600" Height="400">
+                                        <Border Width="130" Height="200" Margin="50,190,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                CornerRadius="70" Background="{Binding ControllerDiagram.BodyBrush}" BorderBrush="{Binding ControllerDiagram.LineBrush}"
+                                                BorderThickness="2" RenderTransform="rotate(12deg)"/>
+                                        <Border Width="130" Height="200" Margin="0,190,50,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                CornerRadius="70" Background="{Binding ControllerDiagram.BodyBrush}" BorderBrush="{Binding ControllerDiagram.LineBrush}"
+                                                BorderThickness="2" RenderTransform="rotate(-12deg)"/>
+                                        <Border Width="520" Height="260" Margin="0,50,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                CornerRadius="130" Background="{Binding ControllerDiagram.BodyBrush}" BorderBrush="{Binding ControllerDiagram.LineBrush}"
+                                                BorderThickness="2"/>
+                                        <ItemsControl ItemsSource="{Binding ControllerDiagram.Buttons}" Width="600" Height="400">
+                                            <ItemsControl.Styles>
+                                                <Style Selector="ItemsControl > ContentPresenter" x:DataType="vm:ControllerButtonMappingVm">
+                                                    <Setter Property="(Canvas.Left)" Value="{Binding X}"/>
+                                                    <Setter Property="(Canvas.Top)" Value="{Binding Y}"/>
+                                                </Style>
+                                            </ItemsControl.Styles>
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ControllerButtonMappingVm">
+                                                    <Border Width="{Binding Width}" Height="{Binding Height}" CornerRadius="{Binding Corner}"
+                                                            Background="#0d1117" BorderThickness="2"
+                                                            BorderBrush="#58a6ff">
+                                                        <TextBlock Text="{Binding Glyph}" Foreground="{Binding GlyphBrush}" FontSize="15" FontWeight="Bold"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Panel>
+                                </Viewbox>
+                                <TextBlock Text="{Binding ControllerDiagram.Summary}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{Binding ControllerDiagram.MutedBrush}"/>
+                                <ItemsControl ItemsSource="{Binding ControllerDiagram.Legend}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ControllerButtonMappingVm">
+                                            <Grid ColumnDefinitions="150,*" Margin="0,2">
+                                                <TextBlock Text="{Binding ButtonLabel}" FontSize="12" Foreground="#8b949e" TextTrimming="CharacterEllipsis"/>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                                                    <TextBlock Text="{Binding PressLabel}" FontSize="12" FontWeight="SemiBold" Foreground="#e6edf3"/>
+                                                    <TextBlock Text="{Binding HoldLabel, StringFormat='hold: {0}'}" FontSize="11" Foreground="#8b949e"
+                                                               IsVisible="{Binding IsHoldSet}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Saved profiles list -->
                         <ItemsControl ItemsSource="{Binding ControllerProfiles}"
                                       IsVisible="{Binding HasControllerProfiles}">
@@ -930,6 +1000,39 @@
                                 <TextBlock Text="☁ Sync to Cloud" FontSize="12" FontWeight="SemiBold"/>
                             </Button>
                         </StackPanel>
+
+                        <!-- Steam controller config import / download (converted to a profile for this game) -->
+                        <Border Background="#0d1117" CornerRadius="8" Padding="14,10">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="STEAM CONTROLLER CONFIGS" FontSize="12" FontWeight="SemiBold" Foreground="#66c0f4" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1" Classes="btn-secondary" Padding="10,5" Command="{Binding ScanSteamConfigsCommand}">
+                                        <TextBlock Text="↻ Scan Steam" FontSize="11"/>
+                                    </Button>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding SteamConfigs}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SteamConfigVm">
+                                            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" Foreground="#e6edf3"/>
+                                                    <TextBlock Text="{Binding Origin}" FontSize="10" Foreground="#8b949e"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="btn-secondary" Padding="10,5" Content="Import"
+                                                        Command="{Binding $parent[ItemsControl].((vm:GameDetailViewModel)DataContext).ImportSteamConfigCommand}"
+                                                        CommandParameter="{Binding}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox Text="{Binding SteamConfigUrl}" Watermark="Direct link to a Steam controller config (.vdf)"
+                                             Background="#161b22" Foreground="White" BorderBrush="#30363d" FontSize="12"/>
+                                    <Button Grid.Column="1" Classes="btn-secondary" Padding="12,6" Content="Download"
+                                            Command="{Binding DownloadSteamConfigCommand}" IsEnabled="{Binding !IsControllerSyncing}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
 
                         <!-- Status message -->
                         <TextBlock Text="{Binding ControllerStatus}"

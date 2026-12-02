@@ -285,6 +285,9 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _settingsTheme = "Default";
     /// <summary>Selected navigation sound pack; packs are discovered from the Sounds folders.</summary>
     [ObservableProperty] private string _soundTheme = "Default";
+    /// <summary>Look of the controller profile screens and the game info controller diagram ("Default" or "Steam").</summary>
+    [ObservableProperty] private string _controllerProfileTheme = "Default";
+    public IReadOnlyList<string> ControllerProfileThemes { get; } = ControllerProfilesViewModel.Themes;
     public IReadOnlyList<string> AvailableSoundThemes { get; } = NavSoundService.AvailablePacks();
     partial void OnSoundThemeChanged(string value) { NavSoundService.SetPack(value); NavSoundService.Play("select"); }
     public IReadOnlyList<string> AvailableSettingsThemes { get; } = new[] { "Default", "Xbox One" };
@@ -1271,6 +1274,7 @@ public partial class SettingsViewModel : ViewModelBase
         SettingsTheme              = appSettings.SettingsTheme == "Xbox One" ? "Xbox One" : "Default";
         SoundTheme                 = NavSoundService.Normalise(appSettings.SoundTheme);
         NavSoundService.SetPack(SoundTheme);
+        ControllerProfileTheme     = ControllerProfilesViewModel.Themes.Contains(appSettings.ControllerProfileTheme) ? appSettings.ControllerProfileTheme : "Default";
         KeyboardTheme              = NormaliseKeyboardTheme(appSettings.KeyboardTheme);
         LoginTheme                 = NormaliseLoginTheme(appSettings.LoginTheme);
         StoreTheme                 = NormaliseStoreTheme(appSettings.StoreTheme);
@@ -1476,8 +1480,12 @@ public partial class SettingsViewModel : ViewModelBase
 
         // Favourites are edited from the browser itself, so always keep the stored list.
         Browser.Favourites = AppSettingsService.Load().Browser?.Favourites ?? Browser.Favourites;
+        var storedPad = AppSettingsService.Load();
         AppSettingsService.Save(new Models.AppSettings
         {
+            // Edited in the Controller Profiles window / game info page, so keep what is stored.
+            ControllerAssignments = storedPad.ControllerAssignments,
+            ControllerProfileTheme = ControllerProfileTheme,
             Browser               = Browser,
             Downloads             = Downloads,
             AutoUpdate            = AutoUpdate,

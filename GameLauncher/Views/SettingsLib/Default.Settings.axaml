@@ -1728,8 +1728,12 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Controller Profiles" FontSize="15" Foreground="#e6edf3"/>
-                                <Button Classes="btn-secondary" Padding="12,6" HorizontalAlignment="Left"
-                                        Content="Open Controller Profiles…" Click="OnOpenControllerProfilesClicked"/>
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <ComboBox ItemsSource="{Binding ControllerProfileThemes}" SelectedItem="{Binding ControllerProfileTheme}"
+                                              Width="140" VerticalAlignment="Center" ToolTip.Tip="Controller theme"/>
+                                    <Button Classes="btn-secondary" Padding="12,6" HorizontalAlignment="Left"
+                                            Content="Open Controller Profiles…" Click="OnOpenControllerProfilesClicked"/>
+                                </StackPanel>
                                 <TextBlock Text="Assign a profile to each controller, edit button layouts, import Steam controller configs, and pick the Default or Steam look."
                                            FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                             </StackPanel>

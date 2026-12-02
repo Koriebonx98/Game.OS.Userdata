@@ -398,7 +398,11 @@ public partial class GameDetailViewModel : ViewModelBase
     {
         ActiveControllerProfile = profile;
         ActiveControllerProfileName = profile?.ProfileName ?? "Default";
+        ControllerDiagram.Load(profile);
     }
+
+    /// <summary>Steam-style diagram of the active controller profile, shown in the controller panel.</summary>
+    public ControllerDiagramVm ControllerDiagram { get; } = new();
 
     // ── Title / App ID display ────────────────────────────────────────────────
     /// <summary>
@@ -873,7 +877,53 @@ public partial class GameDetailViewModel : ViewModelBase
     private void ToggleControllerPanel()
     {
         ShowControllerPanel = !ShowControllerPanel;
-        if (ShowControllerPanel) LoadControllerProfiles();
+        if (ShowControllerPanel) { LoadControllerProfiles(); ScanSteamConfigs(); }
+    }
+
+    // ── Steam controller configs → profiles for this game ───────────────────
+    public System.Collections.ObjectModel.ObservableCollection<SteamConfigVm> SteamConfigs { get; } = new();
+    [ObservableProperty] private string _steamConfigUrl = "";
+
+    [RelayCommand]
+    private void ScanSteamConfigs()
+    {
+        SteamConfigs.Clear();
+        try
+        {
+            foreach (var c in Services.SteamControllerConfigService.FindLocalConfigs().OrderBy(c => c.Title))
+                SteamConfigs.Add(new SteamConfigVm(c));
+            ControllerStatus = SteamConfigs.Count == 0
+                ? "No Steam controller configs found on this PC. Paste a direct .vdf link to download one."
+                : $"Found {SteamConfigs.Count} Steam controller config(s).";
+        }
+        catch (Exception ex) { ControllerStatus = "Steam scan failed: " + ex.Message; }
+    }
+
+    [RelayCommand]
+    private void ImportSteamConfig(SteamConfigVm? item)
+    {
+        if (item == null) return;
+        try { SaveSteamProfile(Services.SteamControllerConfigService.ImportFile(item.Config.Path)); }
+        catch (Exception ex) { ControllerStatus = "Import failed: " + ex.Message; }
+    }
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task DownloadSteamConfig()
+    {
+        if (IsControllerSyncing) return;
+        IsControllerSyncing = true;
+        try { SaveSteamProfile(await Services.SteamControllerConfigService.DownloadAsync(SteamConfigUrl)); SteamConfigUrl = ""; }
+        catch (Exception ex) { ControllerStatus = "Download failed: " + ex.Message; }
+        finally { IsControllerSyncing = false; }
+    }
+
+    private void SaveSteamProfile(Models.ControllerProfile profile)
+    {
+        profile.Author = string.IsNullOrEmpty(profile.Author) ? _currentUsername : profile.Author;
+        Services.ControllerProfileService.AddOrUpdateProfile(Platform, Title, profile);
+        LoadControllerProfiles();
+        SetActiveControllerProfile(profile);
+        ControllerStatus = $"✓ Imported \"{profile.ProfileName}\" from Steam and made it active.";
     }
 
     /// <summary>
@@ -1058,6 +1108,7 @@ public partial class GameDetailViewModel : ViewModelBase
                 ?? all[0];
             SetActiveControllerProfile(defaultProfile);
         }
+        else if (ActiveControllerProfile == null) ControllerDiagram.Load(null);
     }
 
     // ── Button mapping editor ────────────────────────────────────────────────
@@ -4879,6 +4930,7 @@ public partial class GameDetailViewModel : ViewModelBase
     private Services.AchievementSourceMatch? _selectedAchMatch;
     private System.Threading.CancellationTokenSource? _achSearchCts;
 
+    private const string GameOsDbSource = "Game OS database";
     public string[] IdSources => Services.StoreSearchService.Sources;
     [ObservableProperty] private string _idSource = Services.StoreSearchService.All;
     partial void OnIdSourceChanged(string value) { if (IsReportAppId) _ = SearchAchievementSourceAsync(); }
@@ -4919,6 +4971,16 @@ public partial class GameDetailViewModel : ViewModelBase
                     }, ChooseAchMatch) { IsSelected = true });
                     hits.Add(new Services.StoreHit());
                 }
+                // Same game already in the Game OS database under another spelling (Disney/Pixar prefix, "Game, The", TCS …).
+                var dbMatches = Services.GitHubDataService.FindSimilarGames(string.IsNullOrWhiteSpace(Platform) ? "PC" : Platform, query);
+                if (dbMatches.Count == 0 && Platform != "PC") dbMatches = Services.GitHubDataService.FindSimilarGames("PC", query);
+                for (int i = 0; i < dbMatches.Count; i++)
+                {
+                    var g = dbMatches[i].Game;
+                    AchMatches.Insert(i, new AchMatchVm(new Services.AchievementSourceMatch { Source = GameOsDbSource, Name = g.Title ?? "", Key = g.Title ?? "", ThumbUrl = g.CoverUrl ?? "", Url = g.StorePageUrl ?? "" }, ChooseAchMatch)
+                        { IsSelected = i == 0 && dbMatches[i].Score >= 0.9 });
+                }
+                if (dbMatches.Count > 0) hits.Add(new Services.StoreHit());
                 AchSearchHint = hits.Count == 0 ? "Nothing found. Change the name and search again."
                     : all ? "Best match per store is ticked. Untick any that are wrong (tap to toggle), then Send report."
                     : "Tap every listing that is this game, then Send report.";
@@ -5116,6 +5178,33 @@ public partial class GameDetailViewModel : ViewModelBase
         catch (Exception ex) { Services.DevLogService.Log($"[Report] Could not load local report fixes: {ex.Message}"); }
     }
 
+    /// <summary>
+    /// A game that came from a store/API keeps its own identity; a Steam App ID and store links the user added in a report
+    /// (e.g. an Epic game that is also on Steam) are layered on top, only filling what the game does not already have.
+    /// </summary>
+    private void ApplyLocalLinks()
+    {
+        try
+        {
+            var o = Services.LocalReportOverrideService.Get(_currentUsername ?? "", _coverIdentityPlatform, _coverIdentityTitle);
+            if (o == null) return;
+            if (_steamAppId <= 0 && o.SteamAppId > 0)
+            {
+                _steamAppId = (int)o.SteamAppId;
+                IsSteamInstallable   = !IsInstalled;
+                SteamInstallUrl      = $"steam://install/{_steamAppId}";
+                HasSteamLaunchOption = true;
+                if (IsSteamInstallable) IsCloudOnly = false;
+            }
+            if (!HasStoreUrl && o.Stores.Count > 0)
+            {
+                var link = o.Stores.Values.OrderBy(x => x.Store == Services.StoreSearchService.Steam ? 0 : 1).FirstOrDefault(x => !string.IsNullOrEmpty(x.Url));
+                if (link != null) PopulateStoreUrl(link.Url, Platform, null);
+            }
+        }
+        catch (Exception ex) { Services.DevLogService.Log($"[Report] Could not apply local links: {ex.Message}"); }
+    }
+
     private void RestoreLocalCover()
     {
         RestoreLocalOverrides();
@@ -5207,12 +5296,13 @@ public partial class GameDetailViewModel : ViewModelBase
             "Wrong name" => "name", "Wrong picture" => "picture", "Wrong description" => "description",
             "Wrong or missing trailer" => "trailer", "Missing achievements" => "achievements", "Game IDs / store links" => "appid", _ => "connection",
         };
+        string matchTitle = kind == "appid" ? AchMatches.FirstOrDefault(m => m.IsSelected && m.Match.Source == GameOsDbSource)?.Match.Key ?? "" : "";
         var pickedStores = kind == "appid"
-            ? AchMatches.Where(m => m.IsSelected).Select(m => new Services.StoreRef { Store = m.Match.Source, Id = m.Match.Key, Url = m.Match.PageUrl }).ToList()
+            ? AchMatches.Where(m => m.IsSelected && m.Match.Source != GameOsDbSource).Select(m => new Services.StoreRef { Store = m.Match.Source, Id = m.Match.Key, Url = m.Match.PageUrl }).ToList()
             : new List<Services.StoreRef>();
-        if (kind == "appid" && pickedStores.Count == 0)
+        if (kind == "appid" && pickedStores.Count == 0 && matchTitle == "")
         {
-            ReportStatus = "Search for the game and tick the right store listing(s) first.";
+            ReportStatus = "Search for the game and tick the right store listing(s) or Game OS database entry first.";
             return;
         }
         if (kind == "picture" && !string.IsNullOrWhiteSpace(ReportSuggestion))
@@ -5232,7 +5322,7 @@ public partial class GameDetailViewModel : ViewModelBase
             await Services.GameFixService.SubmitAsync(new Services.GameFixReport
             {
                 Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = pickedStores.FirstOrDefault(s => s.Store == Services.StoreSearchService.Steam) is { } st && int.TryParse(st.Id, out var stId) ? stId : _steamAppId,
-                Stores = pickedStores,
+                Stores = pickedStores, MatchTitle = matchTitle,
                 Suggestion = ReportSuggestion.Trim(), Exe = ReportExe.Trim(), ClientType = "mod client",
                 Template = ReportTemplate.Trim(), Port = int.TryParse(ReportPort.Trim(), out var p) && p is > 0 and <= 65535 ? p : 0,
             });
@@ -5242,6 +5332,18 @@ public partial class GameDetailViewModel : ViewModelBase
                 : achResult != null ? achResult + " Thanks, your report was added to the fix queue."
                 : "✓ Thanks! Your report was added to the fix queue.";
             SaveLocalReport(kind, ReportSuggestion.Trim(), pickedStores);
+            if (kind == "appid" && !HasAchievements && pickedStores.FirstOrDefault(x => x.Store == Services.StoreSearchService.Steam) is { } steamRef)
+            {
+                // Same game on Steam: pull its achievements too (the game keeps its own identity and store).
+                try
+                {
+                    var list = await Services.AchievementSourceService.FetchAsync(
+                        new Services.AchievementSourceMatch { Source = Services.AchievementSourceService.Steam, Name = Title, Key = steamRef.Id },
+                        Services.AppSettingsService.Load().SteamApiKey);
+                    if (list.Count > 0) ReportStatus += " " + await SaveAchievementListAsync(list, "Steam", _steamAppId);
+                }
+                catch (Exception ex) { Services.DevLogService.Log($"[Report] Steam achievements for linked game failed: {ex.Message}"); }
+            }
             string sug = ReportSuggestion.Trim();
             if (kind == "trailer") PopulateTrailer(sug);
             else if (kind == "description" && sug != "")
@@ -5550,6 +5652,7 @@ public partial class GameDetailViewModel : ViewModelBase
         HasSteamLaunchOption = _steamAppId > 0;
         // Recalculate IsCloudOnly after Steam check (Steam-installable games are not "cloud only")
         if (IsSteamInstallable) IsCloudOnly = false;
+        ApplyLocalLinks();
         ResolveStoreInstallSources(game.Title);
         RefreshDisplayTitleId();
         LoadReviews();
@@ -5709,6 +5812,7 @@ public partial class GameDetailViewModel : ViewModelBase
         // For locally-installed Steam games, show the Steam store page link
         if (game.SteamAppId > 0)
             PopulateStoreUrl($"https://store.steampowered.com/app/{game.SteamAppId}", "PC", null);
+        ApplyLocalLinks();
 
         // A locally-installed Steam game can also be launched via Steam (overlay, cloud saves)
         IsSteamInstallable   = false; // already installed

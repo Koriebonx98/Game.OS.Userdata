@@ -31,12 +31,13 @@ public partial class ControllerButtonMappingVm : ObservableObject
     public ICommand? SelectCommand { get; set; }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(PressLabel), nameof(IsMapped))] private string _pressAction = "Empty";
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HoldLabel), nameof(IsMapped))]  private string _holdAction  = "Empty";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HoldLabel), nameof(IsMapped), nameof(IsHoldSet))]  private string _holdAction  = "Empty";
     [ObservableProperty] private bool _isSelected;
 
     public string PressLabel => ControllerConfigViewModel.ActionLabel(PressAction);
     public string HoldLabel  => ControllerConfigViewModel.ActionLabel(HoldAction);
     public bool IsMapped => IsSet(PressAction) || IsSet(HoldAction);
+    public bool IsHoldSet => IsSet(HoldAction);
 
     private static bool IsSet(string a) => !string.IsNullOrWhiteSpace(a) && !string.Equals(a, "Empty", StringComparison.OrdinalIgnoreCase);
 }
@@ -185,7 +186,7 @@ public partial class ControllerConfigViewModel : ViewModelBase
     public Action? OnClose { get; set; }
 
     // ── Buttons and their place on the 600x400 on-screen controller ───────────
-    private static ControllerButtonMappingVm[] BuildButtons() => new[]
+    internal static ControllerButtonMappingVm[] BuildButtons() => new[]
     {
         Btn("LeftTrigger",   "Left Trigger (LT / L2)",     "LT", 70, 4, 110, 34, 12),
         Btn("LeftShoulder",  "Left Bumper (LB / L1)",      "LB", 70, 44, 110, 30, 12),

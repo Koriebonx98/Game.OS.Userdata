@@ -77,8 +77,17 @@ public sealed partial class ControllerProfilesViewModel : ObservableObject
     public void RefreshProfiles()
     {
         var keep = SelectedProfile;
-        ProfileNames.Clear();
-        foreach (var p in ControllerProfileService.LoadGlobalProfiles()) ProfileNames.Add(p.ProfileName);
+        // Clearing the shared list makes every slot combo box write null back; remember and restore the choices.
+        var assigned = Slots.Select(s => s.Assigned).ToList();
+        try
+        {
+            ProfileNames.Clear();
+            foreach (var p in ControllerProfileService.LoadGlobalProfiles()) ProfileNames.Add(p.ProfileName);
+        }
+        catch (Exception ex) { Status = "Could not load controller profiles: " + ex.Message; }
+        if (ProfileNames.Count == 0) ProfileNames.Add(ControllerProfileService.DefaultName);
+        for (int i = 0; i < Slots.Count; i++)
+            Slots[i].Assigned = ProfileNames.Contains(assigned[i]) ? assigned[i] : ControllerProfileService.DefaultName;
         SelectedProfile = keep != null && ProfileNames.Contains(keep) ? keep : ProfileNames.FirstOrDefault();
     }
 
@@ -86,8 +95,12 @@ public sealed partial class ControllerProfilesViewModel : ObservableObject
     private void ScanSteam()
     {
         SteamConfigs.Clear();
-        foreach (var c in SteamControllerConfigService.FindLocalConfigs().OrderBy(c => c.Title))
-            SteamConfigs.Add(new SteamConfigVm(c));
+        try
+        {
+            foreach (var c in SteamControllerConfigService.FindLocalConfigs().OrderBy(c => c.Title))
+                SteamConfigs.Add(new SteamConfigVm(c));
+        }
+        catch (Exception ex) { DevLogService.Log("[Controller] Steam config scan failed: " + ex.Message); }
         Status = SteamConfigs.Count == 0
             ? "No Steam controller configs found on this PC. Paste a direct .vdf link below to download one."
             : $"Found {SteamConfigs.Count} Steam controller config(s).";

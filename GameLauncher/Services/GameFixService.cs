@@ -22,6 +22,8 @@ namespace GameLauncher.Services
         public long AppId { get; set; }
         /// <summary>Store listings confirmed in the "game IDs" report (Steam / GOG / Epic).</summary>
         public List<StoreRef> Stores { get; set; } = new();
+        /// <summary>Title of the Game OS database entry the user confirmed is this same game (the reported name becomes an alternate name).</summary>
+        public string MatchTitle { get; set; } = "";
         public string Exe { get; set; } = "";
         public string ClientType { get; set; } = "";
         public string Template { get; set; } = "";
@@ -67,7 +69,7 @@ namespace GameLauncher.Services
             report.At = DateTime.UtcNow.ToString("o");
             if (report.Kind == "connection" && (!IsSafeTemplate(report.Template) || string.IsNullOrWhiteSpace(ExeKey(report.Exe))))
                 throw new InvalidOperationException("Enter the client exe and a connection like \"-connect $IP\".");
-            if (report.Kind == "appid" && report.Stores.Count == 0)
+            if (report.Kind == "appid" && report.Stores.Count == 0 && string.IsNullOrWhiteSpace(report.MatchTitle))
                 throw new InvalidOperationException("Pick at least one store listing (Steam, GOG or Epic) first.");
             if (report.Kind == "name" && string.IsNullOrWhiteSpace(report.Suggestion))
                 throw new InvalidOperationException("Enter the correct name.");
@@ -84,7 +86,7 @@ namespace GameLauncher.Services
 
             using var svc = new GitHubDataService();
             await EnqueueForGamesDbAsync(svc, report);
-            if (report.Kind == "appid") await QueueStoreGamesAsync(svc, report);
+            if (report.Kind == "appid" && report.Stores.Count > 0) await QueueStoreGamesAsync(svc, report);
             for (int attempt = 0; ; attempt++)
             {
                 try
@@ -138,7 +140,7 @@ namespace GameLauncher.Services
             try
             {
                 await svc.SubmitGamesToQueueAsync(report.Stores.Select(s =>
-                    new GitHubDataService.QueuedGame($"{s.Store}:{s.Id}", "PC", report.Game, null, null, s.Url, s.Store, s.Id,
+                    new GitHubDataService.QueuedGame($"{s.Store}:{s.Id}", "PC", string.IsNullOrWhiteSpace(report.MatchTitle) ? report.Game : report.MatchTitle, null, null, s.Url, s.Store, s.Id,
                         s.Store == StoreSearchService.Steam && long.TryParse(s.Id, out var a) ? a : 0)).ToList());
             }
             catch (Exception ex) { DevLogService.Log("[GameFix] store queue: " + ex.Message); }

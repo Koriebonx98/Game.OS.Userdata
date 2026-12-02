@@ -2343,6 +2343,13 @@ namespace GameLauncher.Services
             return null;
         }
 
+        /// <summary>Cached database entries that are the same game as <paramref name="title"/> (brands, "Game, The", editions and acronyms ignored), best first.</summary>
+        public static List<(DatabaseGame Game, double Score)> FindSimilarGames(string platform, string title, int max = 5)
+        {
+            var games = TryLoadCachedGames(NormalizePlatform(platform));
+            return games == null ? new() : GameTitleMatcher.FindMatches(games, title, max);
+        }
+
         private static IEnumerable<DatabaseGame> FindGamesByTitle(IEnumerable<DatabaseGame> games, string title)
         {
             string normalized = System.Text.RegularExpressions.Regex.Replace(
@@ -2759,7 +2766,8 @@ namespace GameLauncher.Services
                 if (!_dbMemoryCache.TryGetValue("PC", out var cached) || cached.Count == 0) return DbPresence.Unknown;
                 var hit = cached.FirstOrDefault(g =>
                     DatabaseContributionQueue.NormalizeTitle(g.Title) == norm ||
-                    (g.AlternateNames?.Any(a => DatabaseContributionQueue.NormalizeTitle(a) == norm) ?? false));
+                    (g.AlternateNames?.Any(a => DatabaseContributionQueue.NormalizeTitle(a) == norm) ?? false))
+                    ?? cached.FirstOrDefault(g => GameTitleMatcher.Score(title, g) >= 0.9);
                 if (hit == null) return DbPresence.Missing;
                 bool hasStore = !string.IsNullOrEmpty(storeUrlHost) &&
                     (hit.StorePageUrl ?? "").Contains(storeUrlHost, StringComparison.OrdinalIgnoreCase);
