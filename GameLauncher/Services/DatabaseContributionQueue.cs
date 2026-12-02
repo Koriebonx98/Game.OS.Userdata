@@ -97,15 +97,21 @@ namespace GameLauncher.Services
         }
 
         /// <summary>Queues a Steam game (AppId + name) for the PC games list.</summary>
-        public static bool EnqueueSteamGame(long appId, string name)
+        public static bool EnqueueSteamGame(long appId, string name, Dictionary<string, object?>? meta = null)
         {
             if (appId <= 0) return false;
             string key = "steamgame:" + appId;
             lock (_lock)
             {
                 var items = Items();
-                if (items.Count >= MaxQueueSize || items.Any(i => i.Key == key)) return false;
-                items.Add(new Item { Kind = "steamgame", Key = key, AppId = appId, Name = name });
+                if (items.Count >= MaxQueueSize) return false;
+                var existing = items.FirstOrDefault(i => i.Key == key);
+                if (existing != null)
+                {
+                    if (existing.Meta == null && meta != null) { existing.Meta = meta; Save(); return true; }
+                    return false;
+                }
+                items.Add(new Item { Kind = "steamgame", Key = key, AppId = appId, Name = name, Meta = meta });
                 Save();
                 return true;
             }
@@ -231,7 +237,7 @@ namespace GameLauncher.Services
                     var fresh = steam.Where(g => known.Contains(g.AppId)).ToList();
                     var handled = await svc.SubmitGamesToQueueAsync(fresh.Select(g => new GitHubDataService.QueuedGame(
                         g.Key, "PC", g.Name, g.AppId.ToString(), null,
-                        $"https://store.steampowered.com/app/{g.AppId}/", "Steam", g.AppId.ToString(), g.AppId)).ToList(), ct)
+                        $"https://store.steampowered.com/app/{g.AppId}/", "Steam", g.AppId.ToString(), g.AppId, g.Meta)).ToList(), ct)
                         .ConfigureAwait(false);
                     done.AddRange(fresh.Where(g => handled.Contains(g.Key)));
                 }

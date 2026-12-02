@@ -15,7 +15,7 @@ namespace GameLauncher.ViewModels;
 public sealed record XboxSettingsTile(string Group, string Section, string Title, string Glyph);
 
 public sealed record ThemeSet(string Name, string Glyph, string Dashboard, string Games, string Store, string QuickMenu,
-                              string GameInfo, string Keyboard, string Login);
+                              string GameInfo, string Keyboard, string Login, string Settings = "Default");
 
 /// <summary>
 /// View-model for the Settings page.
@@ -266,7 +266,7 @@ public partial class SettingsViewModel : ViewModelBase
         new ThemeSet("PlayStation 5", "🟦", "PS5", "PS5", "Sony", "PS5", "PS5", "PS5", "Default"),
         new ThemeSet("PlayStation 6", "🟪", DashboardCatalog.Ps6, "PS6", "Sony", "PS6", "PS6", "PS5", "Default"),
         new ThemeSet("Xbox 360", "🟩", DashboardCatalog.Xb360Og, "Default", "Xbox", "XB360", "Default", "Default", "Xbox"),
-        new ThemeSet("Xbox One", "⬛", DashboardCatalog.XbOne, "XBOne", "Xbox", "XBOne", "XBOne", "XBOne", "Xbox"),
+        new ThemeSet("Xbox One", "⬛", DashboardCatalog.XbOne, "XBOne", "Xbox", "XBOne", "XBOne", "XBOne", "Xbox", "Xbox One"),
         new ThemeSet("Nintendo Switch", "🟥", "Switch", "Switch", "Nintendo", "Switch", "Switch", "Default", "Default"),
         new ThemeSet("Wii", "⬜", "Wii", "Wii", "Nintendo", "Wii", "Wii", "Default", "Default"),
         new ThemeSet("Steam Big Picture", "🖥", "SteamBPM", "SteamBPM", "Default", "SteamBPM", "SteamBPM", "Default", "Default"),
@@ -276,7 +276,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (t == null) return;
         DesignTheme = t.Dashboard; GamesTheme = t.Games; StoreTheme = t.Store; QuickMenuTheme = t.QuickMenu;
-        GameInfoTheme = t.GameInfo; KeyboardTheme = t.Keyboard; LoginTheme = t.Login;
+        GameInfoTheme = t.GameInfo; KeyboardTheme = t.Keyboard; LoginTheme = t.Login; SettingsTheme = t.Settings;
     }
 
     /// <summary>Selected Games (library) page layout.</summary>

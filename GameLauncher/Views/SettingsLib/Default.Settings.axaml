@@ -1616,7 +1616,7 @@
                             </StackPanel>
 
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Settings" FontSize="15" Foreground="#e6edf3"/>
+                                <TextBlock Text="Settings page" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" Width="220" HorizontalAlignment="Left"
                                           ItemsSource="{Binding AvailableSettingsThemes}"
                                           SelectedItem="{Binding SettingsTheme}"/>
