@@ -19,6 +19,29 @@
         <Style Selector="CheckBox:focus-visible, Slider:focus-visible">
             <Setter Property="Background" Value="#2258a6ff"/>
         </Style>
+        <!-- Console-style rows: big, evenly spaced tiles that light up while any control inside has focus -->
+        <Style Selector="Grid.settings-row">
+            <Setter Property="MinHeight" Value="64"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Grid.settings-row:focus-within">
+            <Setter Property="Background" Value="#26388bfd"/>
+        </Style>
+        <Style Selector="Grid.settings-row > StackPanel">
+            <Setter Property="Margin" Value="8,6,0,6"/>
+        </Style>
+        <Style Selector="Grid.settings-row ToggleSwitch">
+            <Setter Property="RenderTransform" Value="scale(1.2)"/>
+            <Setter Property="Margin" Value="16,0,12,0"/>
+        </Style>
+        <Style Selector="Grid.settings-row ComboBox">
+            <Setter Property="MinWidth" Value="200"/>
+            <Setter Property="MinHeight" Value="40"/>
+            <Setter Property="Margin" Value="16,0,8,0"/>
+        </Style>
+        <Style Selector="TextBlock.page-title">
+            <Setter Property="FontSize" Value="30"/>
+        </Style>
     </UserControl.Styles>
 
     <Grid ColumnDefinitions="250,*">
@@ -215,14 +238,14 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
 
                             <!-- Auto-update toggle -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Auto-update Games Database on startup"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Checks for updated game metadata (covers, achievements) each time the launcher starts."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -236,11 +259,11 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- App Auto Update toggle -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Text="Auto Update Game.OS"
-                                                   FontSize="13" Foreground="#e6edf3"/>
+                                                   FontSize="15" Foreground="#e6edf3"/>
                                         <TextBlock Text="{Binding AppVersionLabel}"
                                                    FontSize="11" Foreground="#8b949e"
                                                    VerticalAlignment="Center"/>
@@ -258,11 +281,11 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Update on Start toggle -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center"
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center"
                                   IsVisible="{Binding AppAutoUpdate}">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Update when start"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"
                                                Text="Automatically check and apply available updates when Game.OS starts (at login)."/>
                                 </StackPanel>
@@ -274,11 +297,11 @@
                             </Grid>
 
                             <!-- Update on Exit toggle -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center"
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center"
                                   IsVisible="{Binding AppAutoUpdate}">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Update on exit"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"
                                                Text="Automatically apply any downloaded update when Game.OS exits."/>
                                 </StackPanel>
@@ -290,11 +313,11 @@
                             </Grid>
 
                             <!-- Accept to update (prompt) toggle -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center"
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center"
                                   IsVisible="{Binding AppAutoUpdate}">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Accept to update (prompt)"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"
                                                Text="When enabled, shows an 'Update available' dialog so you choose when to update. When disabled, updates are applied silently based on the start/exit settings above."/>
                                 </StackPanel>
@@ -418,10 +441,10 @@
                             </Border>
 
                             <!-- Intro video toggle -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Show intro video on startup"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock TextWrapping="Wrap"
                                                FontSize="11" Foreground="#8b949e">
                                         Plays a full-screen intro video each time the launcher opens.
@@ -437,7 +460,7 @@
                             </Grid>
 
                             <StackPanel Spacing="2">
-                                <TextBlock Text="Media location (screenshots &amp; recordings)" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Media location (screenshots &amp; recordings)" FontSize="15" Foreground="#e6edf3"/>
                                 <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="#8b949e">
                                     Captures are saved to  Media\Games\Platform\Game  inside this folder. Leave blank for  Data\Media.
                                 </TextBlock>
@@ -449,7 +472,7 @@
                             </StackPanel>
 
                             <StackPanel Spacing="2">
-                                <TextBlock Text="Game Saves locations" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Game Saves locations" FontSize="15" Foreground="#e6edf3"/>
                                 <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="#8b949e">
                                     Pick drives or folders (e.g. a USB stick) to back game saves up to - one per line, all are written on Back Up.
                                     Saves go to  GameOS\GameSaves\User\Platform  so you can restore them on another PC. Leave empty for the default Data folder.
@@ -464,7 +487,7 @@
                                   IsVisible="{Binding ShowIntroVideo}">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Custom intro video (optional override)"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock TextWrapping="Wrap"
                                                FontSize="11" Foreground="#8b949e">
                                         Leave blank to use the default  Data\Intro\Intro.mp4  location.
@@ -497,20 +520,20 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- App Store install behaviour -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Build App Store apps from source"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="On: clone the GitHub repo, build it and place the files in Apps/ or Emulators/ (needs git plus dotnet, cargo, npm or cmake). Off: download the latest release. Installed apps are updated the same way."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding AppInstallFromSource}"
                                               OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Keep source files after building"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Keeps the cloned source so you can rebuild the app even if the repository is taken down."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -521,10 +544,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Switch log reading toggle -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Read Switch game log after session"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="After a Nintendo Switch (Ryujinx) game exits, Game.OS reads the emulator log and shows relevant output in the launcher."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -538,10 +561,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Minimize on game launch -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Minimize on Game Launch"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Game.OS minimizes to the background when you launch a game and automatically restores to full-screen when the game exits."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -555,10 +578,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Track folder processes (mod clients) -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Track Mod-Client Processes"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Watches the game folder for child processes so mod clients (Plutonium, iw4x, Project BO4, etc.) are tracked correctly — even when they launch a separate executable."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -575,7 +598,7 @@
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Local Transfer"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Coming soon — peer-to-peer game file sharing between devices on the same network. This feature is under development."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -610,7 +633,7 @@
                     <TextBlock Text="Set the emulator executable for each platform."
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
 
                             <TextBlock Text="Use {rom} in Arguments as the ROM path placeholder. You can add multiple emulators per platform."
@@ -825,7 +848,7 @@
                     <TextBlock Text="View how Game.OS records your play sessions."
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14">
                         <StackPanel Spacing="8">
                             <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#8b949e">
                                 Game.OS automatically tracks how long you play each game.
@@ -847,7 +870,7 @@
                     <TextBlock Text="Manually synchronise your library and achievements with the server."
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,16">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,16">
                         <StackPanel Spacing="16">
 
                             <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#8b949e">
@@ -883,7 +906,7 @@
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
                     <!-- Account info card -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20">
                         <StackPanel Spacing="18">
 
                             <!-- Avatar + username -->
@@ -917,7 +940,7 @@
                                            FontSize="13" Foreground="#8b949e"
                                            VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding AccountEmail}"
-                                           FontSize="13" Foreground="#e6edf3"
+                                           FontSize="15" Foreground="#e6edf3"
                                            VerticalAlignment="Center"/>
                             </Grid>
 
@@ -929,7 +952,7 @@
                                            FontSize="13" Foreground="#8b949e"
                                            VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding AccountMemberSince}"
-                                           FontSize="13" Foreground="#e6edf3"
+                                           FontSize="15" Foreground="#e6edf3"
                                            VerticalAlignment="Center"/>
                             </Grid>
 
@@ -941,7 +964,7 @@
                                            FontSize="13" Foreground="#8b949e"
                                            VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding AccountGamesCount}"
-                                           FontSize="13" Foreground="#e6edf3"
+                                           FontSize="15" Foreground="#e6edf3"
                                            VerticalAlignment="Center"/>
                             </Grid>
 
@@ -949,7 +972,7 @@
                     </Border>
 
                     <!-- Offline account activation -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20"
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20"
                             IsVisible="{Binding IsLocalAccount}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="Activate your account" FontSize="14" FontWeight="Bold" Foreground="White"/>
@@ -966,7 +989,7 @@
                     </Border>
 
                     <!-- Placeholder actions card -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20">
                         <StackPanel Spacing="16">
                             <TextBlock Text="Account Actions"
                                        FontSize="14" FontWeight="Bold"
@@ -988,7 +1011,7 @@
                     </Border>
 
                     <!-- Steam API key -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20">
                         <StackPanel Spacing="14">
                             <TextBlock Text="🎮  Steam Integration"
                                        FontSize="14" FontWeight="Bold" Foreground="White"/>
@@ -1057,7 +1080,7 @@
                     </Border>
 
                     <!-- Other store accounts (per Game.OS account) -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20">
                         <StackPanel Spacing="14">
                             <TextBlock Text="🧾  Store Accounts"
                                        FontSize="14" FontWeight="Bold" Foreground="White"/>
@@ -1110,7 +1133,7 @@
                     </Border>
 
                     <!-- Metadata providers -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20">
                         <StackPanel Spacing="14">
                             <TextBlock Text="🗂  Metadata Providers"
                                        FontSize="14" FontWeight="Bold" Foreground="White"/>
@@ -1140,7 +1163,7 @@
                     </Border>
 
                     <!-- Exophase integration -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20">
                         <StackPanel Spacing="14">
                             <TextBlock Text="🏆  Exophase Integration"
                                        FontSize="14" FontWeight="Bold" Foreground="White"/>
@@ -1169,7 +1192,7 @@
                     </Border>
 
                     <!-- Ludusavi save-sync integration -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20">
                         <StackPanel Spacing="14">
                             <TextBlock Text="☁  Ludusavi Save Sync"
                                        FontSize="14" FontWeight="Bold" Foreground="White"/>
@@ -1209,13 +1232,13 @@
                     <TextBlock Text="Adjust launcher interaction and compatibility behaviour."
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Enable global quick menu hotkey"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Windows only. Polls Left Ctrl + Left Shift globally so the quick menu can be opened while a game window is focused."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -1228,10 +1251,10 @@
 
                             <Rectangle Height="1" Fill="#21262d"/>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Compatibility overlay mode (legacy)"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Uses the older focus-stealing quick-menu overlay. Leave this off for fullscreen games; turn it on only if the passive overlay does not appear on your system."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -1244,10 +1267,10 @@
 
                             <Rectangle Height="1" Fill="#21262d"/>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Prefer cached metadata for local games"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Uses cached covers, game info, and achievements first for installed games so pages stay responsive and continue to work offline."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -1259,21 +1282,21 @@
                             </Grid>
 
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Game metadata provider" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Game metadata provider" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableMetadataProviders}"
                                           SelectedItem="{Binding GameMetadataProvider}" Width="220"/>
                                 <TextBlock Text="Where covers, info and achievements for PC games come from. 'Cache only' never goes online."
                                            FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="ROM metadata provider" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="ROM metadata provider" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableMetadataProviders}"
                                           SelectedItem="{Binding RomMetadataProvider}" Width="220"/>
                                 <TextBlock Text="Where covers and info for ROMs come from. 'Cache only' keeps filename-based titles."
                                            FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Game scanner: rescan drives every (minutes)" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Game scanner: rescan drives every (minutes)" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableScanIntervals}"
                                           SelectedItem="{Binding GameScanIntervalMinutes}" Width="220"/>
                                 <TextBlock Text="0 scans only at startup. Applies after restarting Game.OS."
@@ -1303,37 +1326,37 @@
                     <TextBlock Text="Music, movies and TV show playback."
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="18">
                             <TextBlock Text="Player" FontSize="15" FontWeight="SemiBold"/>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Skip length (seconds)" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Skip length (seconds)" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableSkipSeconds}"
                                           SelectedItem="{Binding MediaSkipSeconds}" Width="220"/>
                                 <TextBlock Text="How far ◀ / ▶ and the skip buttons jump in the video and music players."
                                            FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Picture-in-picture position" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Picture-in-picture position" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailablePipPositions}"
                                           SelectedItem="{Binding PipPosition}" Width="220"/>
                             </StackPanel>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Picture-in-picture size" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Picture-in-picture size" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailablePipSizes}"
                                           SelectedItem="{Binding PipSize}" Width="220"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="14">
                             <TextBlock Text="Movies" FontSize="15" FontWeight="SemiBold"/>
                             <CheckBox IsChecked="{Binding ShowMovieDetails}" Content="Show the info page before playing a movie"/>
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="14">
                             <TextBlock Text="TV Shows" FontSize="15" FontWeight="SemiBold"/>
                             <CheckBox IsChecked="{Binding ShowTvDetails}" Content="Show the info page before playing an episode"/>
@@ -1342,19 +1365,19 @@
                             <CheckBox IsChecked="{Binding ResumePlayback}" Content="Resume where you left off"/>
                             <CheckBox IsChecked="{Binding SubtitlesEnabled}" Content="Show subtitles when available"/>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Preferred subtitle language" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Preferred subtitle language" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableSubtitleLanguages}"
                                           SelectedItem="{Binding SubtitleLanguage}" Width="220"/>
                             </StackPanel>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Mark as watched at (%)" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Mark as watched at (%)" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableWatchedPercents}"
                                           SelectedItem="{Binding MarkWatchedPercent}" Width="220"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="14">
                             <TextBlock Text="Music" FontSize="15" FontWeight="SemiBold"/>
                             <CheckBox IsChecked="{Binding MusicShuffle}" Content="Shuffle"/>
@@ -1362,34 +1385,34 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="14">
                             <TextBlock Text="Info &amp; history" FontSize="15" FontWeight="SemiBold"/>
                             <CheckBox IsChecked="{Binding OnlineMediaInfo}" Content="Look up posters, summaries and ratings online (kept for offline use)"/>
                             <TextBlock Text="{Binding MediaStatsSummary}" Opacity="0.7" TextWrapping="Wrap"/>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Movie scraper" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Movie scraper" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableMovieInfoSources}"
                                           SelectedItem="{Binding MovieInfoSource}" Width="220"/>
                             </StackPanel>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="TV show scraper" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="TV show scraper" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableTvInfoSources}"
                                           SelectedItem="{Binding TvInfoSource}" Width="220"/>
                             </StackPanel>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Music scraper" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Music scraper" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" ItemsSource="{Binding AvailableMusicInfoSources}"
                                           SelectedItem="{Binding MusicInfoSource}" Width="220"/>
                             </StackPanel>
                             <TextBlock Text="Tried first; the others are used as fallbacks. TMDB and OMDb need a free API key. TVmaze, Cinemeta (movies and TV), iTunes, Deezer and MusicBrainz need none."
                                        FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="TMDB API key / read token" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="TMDB API key / read token" FontSize="15" Foreground="#e6edf3"/>
                                 <TextBox Classes="form-input" Text="{Binding TmdbApiKey}" PasswordChar="•" Width="360" HorizontalAlignment="Left"/>
                             </StackPanel>
                             <StackPanel Spacing="6">
-                                <TextBlock Text="OMDb API key" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="OMDb API key" FontSize="15" Foreground="#e6edf3"/>
                                 <TextBox Classes="form-input" Text="{Binding OmdbApiKey}" PasswordChar="•" Width="360" HorizontalAlignment="Left"/>
                             </StackPanel>
                         </StackPanel>
@@ -1416,12 +1439,12 @@
                     <TextBlock Text="Choose the launcher theme."
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Theme"
-                                           FontSize="13" Foreground="#e6edf3"/>
+                                           FontSize="15" Foreground="#e6edf3"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                 <ComboBox Classes="form-input"
                                           ItemsSource="{Binding AvailableDesignThemes}"
@@ -1525,7 +1548,7 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Library"
-                                           FontSize="13" Foreground="#e6edf3"/>
+                                           FontSize="15" Foreground="#e6edf3"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                 <ComboBox Classes="form-input"
                                           ItemsSource="{Binding AvailableGamesThemes}"
@@ -1541,7 +1564,7 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Movies &amp; TV"
-                                           FontSize="13" Foreground="#e6edf3"/>
+                                           FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input"
                                           ItemsSource="{Binding AvailableMoviesTvThemes}"
                                           SelectedItem="{Binding MoviesTvTheme}"
@@ -1552,7 +1575,7 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Music"
-                                           FontSize="13" Foreground="#e6edf3"/>
+                                           FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input"
                                           ItemsSource="{Binding AvailableMusicThemes}"
                                           SelectedItem="{Binding MusicTheme}"
@@ -1563,7 +1586,7 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Store"
-                                           FontSize="13" Foreground="#e6edf3"/>
+                                           FontSize="15" Foreground="#e6edf3"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                 <ComboBox Classes="form-input"
                                           ItemsSource="{Binding AvailableStoreThemes}"
@@ -1579,7 +1602,7 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Game Info"
-                                           FontSize="13" Foreground="#e6edf3"/>
+                                           FontSize="15" Foreground="#e6edf3"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                 <ComboBox Classes="form-input"
                                           ItemsSource="{Binding AvailableGameInfoThemes}"
@@ -1594,7 +1617,7 @@
                             </StackPanel>
 
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Login Screen" FontSize="13" Foreground="#e6edf3"/>
+                                <TextBlock Text="Login Screen" FontSize="15" Foreground="#e6edf3"/>
                                 <ComboBox Classes="form-input" Width="220"
                                           ItemsSource="{Binding AvailableLoginThemes}"
                                           SelectedItem="{Binding LoginTheme}"/>
@@ -1604,7 +1627,7 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="On-Screen Keyboard"
-                                           FontSize="13" Foreground="#e6edf3"/>
+                                           FontSize="15" Foreground="#e6edf3"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                 <ComboBox Classes="form-input"
                                           ItemsSource="{Binding AvailableKeyboardThemes}"
@@ -1620,7 +1643,7 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock                                 Text="Quick Guide / Menu Style"
-                                           FontSize="13" Foreground="#e6edf3"/>
+                                           FontSize="15" Foreground="#e6edf3"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                 <ComboBox Classes="form-input"
                                           ItemsSource="{Binding AvailableQuickMenuThemes}"
@@ -1659,7 +1682,7 @@
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
                     <!-- Startup apps list -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,16">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,16">
                         <StackPanel Spacing="16">
 
                             <TextBlock Text="🚀  Startup Apps"
@@ -1758,7 +1781,7 @@
                     </Border>
 
                     <!-- Add custom startup app -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="12">
                             <TextBlock Text="+ Add Custom App"
                                        FontSize="14" FontWeight="Bold" Foreground="White"/>
@@ -1825,36 +1848,36 @@
                     <TextBlock Text="Browser" Classes="page-title" Margin="0,0,0,4"/>
                     <TextBlock Text="Built-in controller-friendly web browser." Classes="page-subtitle" Margin="0,0,0,24"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="🌐  General" FontSize="14" FontWeight="Bold" Foreground="White"/>
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Home page" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Home page" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Opened in new tabs." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="300" Text="{Binding Browser.HomePage, Mode=TwoWay}" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Search engine" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Search engine" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="DuckDuckGo, Google, Bing, Brave, Startpage or Ecosia." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Browser.SearchEngine, Mode=TwoWay}" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Intercept downloads" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Intercept downloads" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Send downloads and magnet links to the Game.OS Downloader." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Browser.InterceptDownloads}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="On-screen keyboard" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="On-screen keyboard" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Open the Windows keyboard when a text field is selected." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Browser.ShowOnScreenKeyboard}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
@@ -1862,12 +1885,12 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="🖱  Virtual mouse" FontSize="14" FontWeight="Bold" Foreground="White"/>
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Cursor speed" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Cursor speed" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Left stick speed (1–20)." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Browser.CursorSpeed, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -1875,7 +1898,7 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Scroll speed" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Scroll speed" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Right stick speed (1–20)." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Browser.ScrollSpeed, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -1883,28 +1906,28 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="🛡  Ad blocker" FontSize="14" FontWeight="Bold" Foreground="White"/>
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Enable ad blocker" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Enable ad blocker" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Blocks ad and tracker domains, in-page requests and popups." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Browser.AdBlockEnabled}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Hide ad elements" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Hide ad elements" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Cosmetic filtering of ad containers." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Browser.AdBlockCosmetic}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Block popups" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Block popups" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Stop pages opening unwanted tabs." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Browser.BlockPopups}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
@@ -1912,7 +1935,7 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Allow list" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Allow list" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Sites where blocking is disabled (comma or newline separated)." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="300" Text="{Binding Browser.AllowList, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -1920,7 +1943,7 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Custom filters" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Custom filters" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Extra hosts / EasyList rules (e.g. ||ads.example.com^)." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="300" Text="{Binding Browser.CustomFilters, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -1981,12 +2004,12 @@
                     <TextBlock Text="Downloads" Classes="page-title" Margin="0,0,0,4"/>
                     <TextBlock Text="Downloader settings (direct links and torrents). The list is stored in Downloads.json." Classes="page-subtitle" Margin="0,0,0,24"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="⬇  General" FontSize="14" FontWeight="Bold" Foreground="White"/>
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Root folder" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Root folder" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Roms go to &lt;Root&gt;/Roms/&lt;Platform&gt;/, PC games to &lt;Root&gt;/Repacks. Blank = auto-detect." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="300" Text="{Binding Downloads.RootFolder, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -1994,7 +2017,7 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Simultaneous downloads" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Simultaneous downloads" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Max running at once." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Downloads.MaxConcurrent, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -2002,7 +2025,7 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Connections per download" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Connections per download" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Segments per direct download." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Downloads.ConnectionsPerDownload, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -2010,7 +2033,7 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Speed limit (KB/s)" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Speed limit (KB/s)" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="0 = unlimited." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Downloads.SpeedLimitKBps, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -2018,12 +2041,12 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="🔄  Auto update" FontSize="14" FontWeight="Bold" Foreground="White"/>
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Download updates automatically" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Download updates automatically" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="On: new versions of auto-update games / mods are downloaded right away. Off: you only get a notification. Checked at start-up and every 4 hours." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.AutoUpdateDownload}" OffContent="Notify" OnContent="Download" VerticalAlignment="Center" Margin="16,0,0,0"/>
@@ -2031,20 +2054,20 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="📦  Extraction" FontSize="14" FontWeight="Bold" Foreground="White"/>
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Auto extract" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Auto extract" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Extract zip / rar / 7z / tar when a download finishes." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.AutoExtract}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Delete archive after extracting" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Delete archive after extracting" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Remove the archive once extraction succeeds." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.DeleteArchiveAfterExtract}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
@@ -2052,36 +2075,36 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="🧲  Torrents" FontSize="14" FontWeight="Bold" Foreground="White"/>
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Enable torrents" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Enable torrents" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Magnet links and .torrent files." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.EnableTorrents}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Listen port" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Listen port" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Incoming connection port." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Downloads.TorrentPort, Mode=TwoWay}" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="DHT" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="DHT" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Find peers without a tracker." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.TorrentDht}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Port forwarding (UPnP/NAT-PMP)" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Port forwarding (UPnP/NAT-PMP)" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Try to open the port automatically." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.TorrentPortForwarding}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
@@ -2089,7 +2112,7 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Max connections" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Max connections" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Total peer connections." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Downloads.TorrentMaxConnections, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -2097,23 +2120,23 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Max download (KB/s)" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Max download (KB/s)" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="0 = unlimited." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Downloads.TorrentMaxDownloadKBps, Mode=TwoWay}" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Max upload (KB/s)" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Max upload (KB/s)" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="0 = unlimited." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Downloads.TorrentMaxUploadKBps, Mode=TwoWay}" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Seed after completion" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Seed after completion" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Keep sharing finished torrents." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.TorrentSeedAfterComplete}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
@@ -2121,7 +2144,7 @@
 
                             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Seed ratio limit" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Seed ratio limit" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Stop seeding at this ratio." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <TextBox Grid.Column="1" Classes="form-input" Width="220" Text="{Binding Downloads.TorrentSeedRatioLimit, Mode=TwoWay}" Margin="16,0,0,0"/>
@@ -2129,36 +2152,36 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="🔔  Download notifications" FontSize="14" FontWeight="Bold" Foreground="White"/>
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Download started" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Download started" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Notify when a download begins." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.NotifyOnStart}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Download finished" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Download finished" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Notify when a download completes." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.NotifyOnComplete}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Download failed" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Download failed" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Notify when a download fails." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.NotifyOnFail}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="Download paused" FontSize="13" Foreground="#e6edf3"/>
+                                    <TextBlock Text="Download paused" FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Notify when a download is paused." FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Downloads.NotifyOnPause}" OffContent="" OnContent="" VerticalAlignment="Center" Margin="16,0,0,0"/>
@@ -2188,16 +2211,16 @@
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
                     <!-- Friend notifications -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="👥  Friend Activity"
                                        FontSize="14" FontWeight="Bold" Foreground="White"/>
 
                             <!-- Notify when friend comes online -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Notify when a friend comes online"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Shows a toast notification when one of your friends logs in to Game.OS."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2211,10 +2234,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Notify when friend starts a game -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Notify when a friend starts playing a game"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Shows a toast notification when a friend launches a game on Game.OS."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2227,10 +2250,10 @@
 
                             <Rectangle Height="1" Fill="#21262d"/>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Steam Emu"
-                                              FontSize="13" Foreground="#e6edf3"/>
+                                              FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="When a PC game starts, checks known Steam emu achievement/stat locations and shows Found or Not Found."
                                               FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2243,10 +2266,10 @@
 
                             <Rectangle Height="1" Fill="#21262d"/>
 
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Exophase"
-                                              FontSize="13" Foreground="#e6edf3"/>
+                                              FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="On game launch, shows URL Found/Not Found and a background scrape status toast when Exophase syncing is available."
                                               FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2261,16 +2284,16 @@
                     </Border>
 
                     <!-- Broadcast settings -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <TextBlock Text="📡  Broadcast to Friends"
                                        FontSize="14" FontWeight="Bold" Foreground="White"/>
 
                             <!-- Broadcast when user comes online -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Broadcast when I come online"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Updates your presence immediately when you log in so friends see you as Online straight away."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2284,10 +2307,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Broadcast when user starts a game -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Broadcast when I start playing a game"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Sends a presence update with the game title when you launch a game so friends can see what you're playing."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2324,7 +2347,7 @@
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
                     <!-- Test Toast Notifications card -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="🔔" FontSize="18" VerticalAlignment="Center"/>
@@ -2343,7 +2366,7 @@
                     </Border>
 
                     <!-- Test Update card -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="🔄" FontSize="18" VerticalAlignment="Center"/>
@@ -2369,7 +2392,7 @@
                     </Border>
 
                     <!-- Shell replacement card -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24"
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24"
                             IsVisible="{Binding ShellReplaceSupported}">
                         <StackPanel Spacing="16">
                             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -2378,10 +2401,10 @@
                                            FontSize="15" FontWeight="Bold"
                                            Foreground="White" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Use Game OS as the Windows shell"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Replaces Explorer for your user account so Windows boots straight into Game OS. Turn off to restore Explorer. A restart is required either way."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2408,7 +2431,7 @@
                     </Border>
 
                     <!-- Dev.log toggle card -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="📋" FontSize="18" VerticalAlignment="Center"/>
@@ -2416,10 +2439,10 @@
                                            FontSize="15" FontWeight="Bold"
                                            Foreground="White" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Write debug output to Dev.log"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Logs debug messages and unhandled exceptions to a Dev.log file next to the executable."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2433,7 +2456,7 @@
                     </Border>
 
                     <!-- Scanner Logging card -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
 
                             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -2451,7 +2474,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Games Scanner"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Logs per-drive Games folder summary: total folders, archives, and combined count."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2479,7 +2502,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="ROMs Scanner"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Logs per-drive, per-platform ROM summary and grand total."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2503,7 +2526,7 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Repacks Scanner"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Logs per-drive Repacks folder summary: total folders and archive files found."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2524,10 +2547,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Local Steam Scanner -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Local Steam Scanner"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Logs each Steam library path scanned (ACF manifests + common folder)."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2541,10 +2564,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Steam API Scanner -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Steam API Scanner"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Logs Steam Web API import requests and results."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2559,7 +2582,7 @@
                     </Border>
 
                     <!-- Feature Flags card -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,24">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
                         <StackPanel Spacing="16">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="🚩" FontSize="18" VerticalAlignment="Center"/>
@@ -2571,10 +2594,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Steam Sync -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Steam playtime sync"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="After each Steam library import, merge Steam playtime into Game.OS (takes the maximum of local and Steam values)."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2588,10 +2611,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Achievement Auto-Sync -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Achievement auto-sync"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Automatically record and sync achievement unlocks detected from Xenia / Ryujinx log files."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2605,10 +2628,10 @@
                             <Rectangle Height="1" Fill="#21262d"/>
 
                             <!-- Ryujinx log status toasts -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                            <Grid Classes="settings-row" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock Text="Ryujinx log status toasts"
-                                               FontSize="13" Foreground="#e6edf3"/>
+                                               FontSize="15" Foreground="#e6edf3"/>
                                     <TextBlock Text="Show developer notifications such as 'Ryujinx log found' and 'Reading log' during Switch achievement polling."
                                                FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2699,7 +2722,7 @@
                     </Border>
 
                     <!-- Visual gamepad layout -->
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,20">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,20">
                         <StackPanel Spacing="20">
 
                             <!-- Top row: LT / LB  ───  RB / RT -->
@@ -3033,7 +3056,7 @@
                     <TextBlock Text="About" Classes="page-title" Margin="0,0,0,4"/>
                     <TextBlock Text="Information about this Game.OS installation." Classes="page-subtitle" Margin="0,0,0,16"/>
 
-                    <Border Background="#161b22" CornerRadius="10" Padding="24,20" Margin="0,0,0,16">
+                    <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,16">
                         <StackPanel Orientation="Horizontal" Spacing="16">
                             <Border Width="64" Height="64" CornerRadius="14" Background="#1d4ed8">
                                 <TextBlock Text="G" FontSize="34" FontWeight="Black" Foreground="White"
