@@ -666,6 +666,9 @@ namespace GameLauncher.Models
         /// <summary>Layout of the Games (library) page: "Default" or "PS5".</summary>
         [JsonPropertyName("gamesTheme")] public string GamesTheme { get; set; } = "Default";
 
+        /// <summary>Navigation sound pack folder name ("Off" disables sounds).</summary>
+        [JsonPropertyName("soundTheme")] public string SoundTheme { get; set; } = "Default";
+
         /// <summary>Settings page layout: Default or Xbox One.</summary>
         [JsonPropertyName("settingsTheme")] public string SettingsTheme { get; set; } = "Default";
 

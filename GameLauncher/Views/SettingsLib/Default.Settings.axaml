@@ -1623,6 +1623,15 @@
                             </StackPanel>
 
                             <StackPanel Spacing="6">
+                                <TextBlock Text="Sounds" FontSize="15" Foreground="#e6edf3"/>
+                                <ComboBox Classes="form-input" Width="220" HorizontalAlignment="Left"
+                                          ItemsSource="{Binding AvailableSoundThemes}"
+                                          SelectedItem="{Binding SoundTheme}"/>
+                                <TextBlock Text="Packs are read from the Sounds folder (move / select / back .wav). Add a folder to add a pack."
+                                           FontSize="12" Foreground="#8b949e" TextWrapping="Wrap"/>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
                                 <TextBlock Text="Library"
                                            FontSize="15" Foreground="#e6edf3"/>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
