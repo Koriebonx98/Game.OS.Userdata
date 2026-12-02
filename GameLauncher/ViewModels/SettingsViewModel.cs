@@ -250,6 +250,28 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Available launcher design themes for Settings → Design.</summary>
     public IReadOnlyList<string> AvailableDesignThemes { get; } = DashboardCatalog.Designs;
 
+    /// <summary>One-click full theme sets: every page (dashboard, library, store, quick menu, game info, keyboard, login) in one style.</summary>
+    public sealed record ThemeSet(string Name, string Glyph, string Dashboard, string Games, string Store, string QuickMenu,
+                                  string GameInfo, string Keyboard, string Login);
+    public IReadOnlyList<ThemeSet> ThemeSets { get; } = new[]
+    {
+        new ThemeSet("Game OS", "🎮", "Default", "Default", "Default", "GameOS", "Default", "Default", "Default"),
+        new ThemeSet("PlayStation 5", "🟦", "PS5", "PS5", "Sony", "PS5", "PS5", "PS5", "Default"),
+        new ThemeSet("PlayStation 6", "🟪", DashboardCatalog.Ps6, "PS6", "Sony", "PS6", "PS6", "PS5", "Default"),
+        new ThemeSet("Xbox 360", "🟩", DashboardCatalog.Xb360Og, "Default", "Xbox", "XB360", "Default", "Default", "Xbox"),
+        new ThemeSet("Xbox One", "⬛", DashboardCatalog.XbOne, "XBOne", "Xbox", "XBOne", "XBOne", "XBOne", "Xbox"),
+        new ThemeSet("Nintendo Switch", "🟥", "Switch", "Switch", "Nintendo", "Switch", "Switch", "Default", "Default"),
+        new ThemeSet("Wii", "⬜", "Wii", "Wii", "Nintendo", "Wii", "Wii", "Default", "Default"),
+        new ThemeSet("Steam Big Picture", "🖥", "SteamBPM", "SteamBPM", "Default", "SteamBPM", "SteamBPM", "Default", "Default"),
+    };
+    [RelayCommand]
+    private void ApplyThemeSet(ThemeSet? t)
+    {
+        if (t == null) return;
+        DesignTheme = t.Dashboard; GamesTheme = t.Games; StoreTheme = t.Store; QuickMenuTheme = t.QuickMenu;
+        GameInfoTheme = t.GameInfo; KeyboardTheme = t.Keyboard; LoginTheme = t.Login;
+    }
+
     /// <summary>Selected Games (library) page layout.</summary>
     [ObservableProperty] private string _gamesTheme = "Default";
     /// <summary>Available Games page layouts (see Views/GamesLib).</summary>

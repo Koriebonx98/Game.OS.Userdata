@@ -1440,7 +1440,27 @@
                                Classes="page-subtitle" Margin="0,0,0,24"/>
 
                     <Border Background="#161b22" CornerRadius="14" Padding="20,14" Margin="0,0,0,24">
-                        <StackPanel Spacing="16">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Theme sets" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="Pick one style for the whole launcher. Want to mix? Change individual pages below."
+                                       FontSize="11" Foreground="#8b949e" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding ThemeSets}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SettingsViewModel+ThemeSet">
+                                        <Button Classes="btn-secondary" Width="150" Height="76" Margin="0,0,10,10"
+                                                Command="{Binding $parent[ItemsControl].((vm:SettingsViewModel)DataContext).ApplyThemeSetCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel HorizontalAlignment="Center" Spacing="4">
+                                                <TextBlock Text="{Binding Glyph}" FontSize="22" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="12" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Rectangle Height="1" Fill="#21262d" Margin="0,6"/>
+                            <TextBlock Text="Pick &amp; mix" FontSize="15" FontWeight="Bold" Foreground="White"/>
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="Theme"
