@@ -37,7 +37,16 @@ namespace GameLauncher.Services
                 {
                     Directory.CreateDirectory(FfmpegDir);
                     DevLogService.Log("[Stream] Downloading ffmpeg for H.264 streaming…");
-                    await Xabe.FFmpeg.Downloader.FFmpegDownloader.GetLatestVersion(Xabe.FFmpeg.Downloader.FFmpegVersion.Official, FfmpegDir);
+                    try
+                    {
+                        await Xabe.FFmpeg.Downloader.FFmpegDownloader.GetLatestVersion(Xabe.FFmpeg.Downloader.FFmpegVersion.Official, FfmpegDir);
+                    }
+                    catch (Exception xe)
+                    {
+                        DevLogService.Log("[Stream] Xabe ffmpeg download failed (" + xe.Message + "); trying direct download…");
+                    }
+                    _ffmpegPath = null;
+                    if (FindFfmpeg() == null) await DownloadFfmpegZipAsync();
                     _ffmpegPath = null;
                     DevLogService.Log(FindFfmpeg() != null ? "[Stream] ffmpeg ready." : "[Stream] ffmpeg download finished but ffmpeg.exe not found.");
                 }
@@ -47,6 +56,41 @@ namespace GameLauncher.Services
                     Interlocked.Exchange(ref _ffmpegDownloadStarted, 0);
                 }
             });
+        }
+
+        private static readonly string[] FfmpegZipUrls =
+        {
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+            "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+        };
+
+        /// <summary>Fallback: downloads a static ffmpeg build zip and extracts ffmpeg.exe into <see cref="FfmpegDir"/>.</summary>
+        private static async Task DownloadFfmpegZipAsync()
+        {
+            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("GameOS-Launcher");
+            foreach (var url in FfmpegZipUrls)
+            {
+                string zip = Path.Combine(Path.GetTempPath(), "gameos-ffmpeg.zip");
+                try
+                {
+                    DevLogService.Log("[Stream] Downloading ffmpeg from " + url);
+                    using (var resp = await http.GetAsync(url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead))
+                    {
+                        resp.EnsureSuccessStatusCode();
+                        await using var fs = File.Create(zip);
+                        await resp.Content.CopyToAsync(fs);
+                    }
+                    using var arc = System.IO.Compression.ZipFile.OpenRead(zip);
+                    var entry = arc.Entries.FirstOrDefault(e => e.Name.Equals("ffmpeg.exe", StringComparison.OrdinalIgnoreCase));
+                    if (entry == null) continue;
+                    Directory.CreateDirectory(FfmpegDir);
+                    System.IO.Compression.ZipFileExtensions.ExtractToFile(entry, Path.Combine(FfmpegDir, "ffmpeg.exe"), true);
+                    return;
+                }
+                catch (Exception ex) { DevLogService.Log("[Stream] ffmpeg zip download failed: " + ex.Message); }
+                finally { try { File.Delete(zip); } catch { } }
+            }
         }
 
         internal static string? FindFfmpeg()
