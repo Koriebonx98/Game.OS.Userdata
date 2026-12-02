@@ -449,11 +449,71 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     /// <summary>Opens a game tile: Switch (and Wii with the Wii Game Info) show the centred mini card, others open the full detail page.</summary>
     private void OpenTileFromDashboard(LocalGameCardVm card) => OpenTile(card, IsCardTheme(SettingsVm.DesignTheme));
-    /// <summary>Start button on a highlighted game: opens its Game Info with the options menu showing.</summary>
+    // ── Start-button game menu: a small overlay, separate from Game Info ──────
+    public sealed partial class GameMenuItemVm : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+    {
+        public string Glyph { get; init; } = "";
+        public string Label { get; init; } = "";
+        public Action Run { get; init; } = () => { };
+        [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _isHighlighted;
+    }
+
+    public System.Collections.ObjectModel.ObservableCollection<GameMenuItemVm> GameMenuItems { get; } = new();
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _isGameMenuOpen;
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private string _gameMenuTitle = "";
+    private int _gameMenuIndex;
+
     private void OpenGameMenu(LocalGameCardVm card)
     {
-        OpenDetailFromMyGameCard(card);
-        if (ShowDetail) DetailVm.ToggleMoreMenuCommand.Execute(null);
+        // Settings / mods / groups / report live in Game Info, so those entries open it first.
+        void ViaDetail(Action<GameDetailViewModel> act)
+        {
+            OpenDetailFromMyGameCard(card);
+            if (ShowDetail) act(DetailVm);
+        }
+
+        GameMenuItems.Clear();
+        void Add(string glyph, string label, Action run) =>
+            GameMenuItems.Add(new GameMenuItemVm { Glyph = glyph, Label = label, Run = run });
+        Add("▶", "Play", () => LaunchFromCard(card));
+        Add("ℹ", "Game info", () => OpenTileFromLibrary(card));
+        Add("⚙", "Game settings", () => ViaDetail(d => d.MenuOpenSettingsCommand.Execute(null)));
+        Add("🧩", "Mods", () => ViaDetail(d => d.MenuOpenModsCommand.Execute(null)));
+        Add("👥", "Groups & LFG", () => ViaDetail(d => d.MenuOpenLfgCommand.Execute(null)));
+        Add("🚩", "Report a problem", () => ViaDetail(d => d.MenuOpenReportCommand.Execute(null)));
+        GameMenuTitle = card.Title;
+        _gameMenuIndex = 0;
+        RefreshGameMenu();
+        IsGameMenuOpen = true;
+    }
+
+    private void RefreshGameMenu()
+    {
+        for (int i = 0; i < GameMenuItems.Count; i++) GameMenuItems[i].IsHighlighted = i == _gameMenuIndex;
+    }
+
+    public void MoveGameMenu(int delta)
+    {
+        if (GameMenuItems.Count == 0) return;
+        _gameMenuIndex = (_gameMenuIndex + delta + GameMenuItems.Count) % GameMenuItems.Count;
+        RefreshGameMenu();
+    }
+
+    public void ActivateGameMenu()
+    {
+        if (_gameMenuIndex < 0 || _gameMenuIndex >= GameMenuItems.Count) return;
+        var run = GameMenuItems[_gameMenuIndex].Run;
+        IsGameMenuOpen = false;
+        run();
+    }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand] public void CloseGameMenu() => IsGameMenuOpen = false;
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void ChooseGameMenuItem(GameMenuItemVm? item)
+    {
+        if (item == null) return;
+        _gameMenuIndex = Math.Max(0, GameMenuItems.IndexOf(item));
+        ActivateGameMenu();
     }
 
     private void OpenTileFromLibrary(LocalGameCardVm card)   => OpenTile(card, IsCardTheme(SettingsVm.GamesTheme));

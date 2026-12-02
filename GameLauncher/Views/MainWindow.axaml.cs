@@ -337,6 +337,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!vm.ShowLogin && HandleGameMenuKey(vm, e.Key)) { e.Handled = true; return; }
+
         if (vm.ShowLogin)
         {
             if (!IsTextInputFocused() && HandleLoginKey(vm, e.Key)) e.Handled = true;
@@ -1608,6 +1610,23 @@ public partial class MainWindow : Window
     /// profile (virtual injection) — Game OS navigation is suppressed so that
     /// the game remains fully playable through the mapped profile.
     /// </summary>
+    /// <summary>While the Start game menu is open it takes every key; returns true when it handled one.</summary>
+    private static bool HandleGameMenuKey(MainViewModel vm, Key key)
+    {
+        if (!vm.IsGameMenuOpen) return false;
+        switch (key)
+        {
+            case Key.Up:    vm.MoveGameMenu(-1); break;
+            case Key.Down:  vm.MoveGameMenu(1);  break;
+            case Key.Enter: vm.ActivateGameMenu(); break;
+            case Key.Escape:
+            case Key.BrowserBack:
+            case Key.Y:
+            case Key.Apps:  vm.CloseGameMenu(); break;
+        }
+        return true;
+    }
+
     private void HandleControllerKey(Key key)
     {
         ScheduleScrollHighlightedIntoView();
@@ -1619,6 +1638,8 @@ public partial class MainWindow : Window
         if (vm.ShowFirstRun) { HandleFirstRunKey(vm, key); return; }
 
         if (vm.ShowLogin) { HandleLoginKey(vm, key); return; }
+
+        if (HandleGameMenuKey(vm, key)) return;
 
         // If the overlay quick menu window is visible, forward all input to its VM.
         if (_quickMenuWindow?.IsVisible == true)
