@@ -656,6 +656,10 @@ public partial class MainWindow : Window
                     vm.DashboardVm.LaunchFocusedTile();
                     e.Handled = true;
                     return;
+                case Key.Apps:
+                    vm.DashboardVm.MenuFocusedTile();
+                    e.Handled = true;
+                    return;
             }
         }
 
@@ -1063,6 +1067,8 @@ public partial class MainWindow : Window
         {
             case Key.Y:        lib.OpenKeyboard();           return true;
             case Key.F6:       lib.OpenFilterMenu();         return true;
+            case Key.X:        lib.PlayFocusedGame();        return true;
+            case Key.Apps:     lib.MenuFocusedGame();        return true;
             case Key.Left:
                 // Wii Games page: Left off the first column slides back to the Wii dashboard
                 if (lib.IsWiiGamesLib && (lib.FocusedGameIndex < 0 ||
@@ -1518,7 +1524,7 @@ public partial class MainWindow : Window
         // Start opens the media options menu (rate / playlist / queue) while on a media page.
         _xinput.OnStart = () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (_boundVm is { IsMediaOrMusic: true, ShowQuickMenu: false }) HandleControllerKey(Key.Apps);
+            if (_boundVm is { ShowQuickMenu: false }) HandleControllerKey(Key.Apps);
         });
 
         // While another app is on top, Game OS ignores the controller entirely except Start + Select,

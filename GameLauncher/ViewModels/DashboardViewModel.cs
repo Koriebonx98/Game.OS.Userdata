@@ -925,6 +925,7 @@ public partial class DashboardViewModel : ViewModelBase
     public Action<LocalGameCardVm>? OnPlayFocusedCard { get; set; }
     /// <summary>Invoked by MainWindow when "..." is pressed for the focused card (open detail page).</summary>
     public Action<LocalGameCardVm>? OnOpenFocusedCardDetail { get; set; }
+    public Action<LocalGameCardVm>? OnMenuFocusedCard { get; set; }
     /// <summary>Invoked when the user navigates to the All Games / Library page.</summary>
     public Action? OnNavigateToLibrary { get; set; }
     /// <summary>Invoked when the user navigates to a specific page (e.g. friends/inbox).</summary>
@@ -1154,6 +1155,13 @@ public partial class DashboardViewModel : ViewModelBase
         if (IsAllGamesFocused) NavigateToAllGames();
         else if (IsStoreFocused) OpenFeaturedDetail();
         else OpenFocusedCardDetail();
+    }
+
+    /// <summary>Start button: opens the game's options menu (settings, mods, groups, report…).</summary>
+    public void MenuFocusedTile()
+    {
+        if (IsAllGamesFocused || IsStoreFocused) return;
+        if (FocusedCard != null) OnMenuFocusedCard?.Invoke(FocusedCard);
     }
 
     /// <summary>X button: launches the highlighted game; Store / All Games tiles just open.</summary>
