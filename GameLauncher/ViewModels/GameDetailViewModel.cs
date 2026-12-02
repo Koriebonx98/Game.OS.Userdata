@@ -297,6 +297,7 @@ public partial class GameDetailViewModel : ViewModelBase
 
     partial void OnIsGameRunningChanged(bool value)
     {
+        Services.NavSoundService.GameHasInput = value;
         if (value) { RunningTitle = Title; RunningPlatform = Platform; }
         else { RunningTitle = ""; RunningPlatform = ""; }
     }
@@ -4832,7 +4833,7 @@ public partial class GameDetailViewModel : ViewModelBase
     }
     // ── Report a problem (wrong name / picture / multiplayer connection) ───────
     public string[] ReportKinds { get; } = { "Multiplayer connection fix", "Wrong name", "Wrong picture", "Wrong description", "Wrong or missing trailer", "Missing achievements" };
-    [NotifyPropertyChangedFor(nameof(IsReportConnection), nameof(IsReportNeedsSuggestion), nameof(ReportSuggestionHint), nameof(IsReportPicture), nameof(IsReportTrailer), nameof(IsReportChoosable), nameof(IsReportDescription), nameof(IsReportSuggestionText))]
+    [NotifyPropertyChangedFor(nameof(IsReportConnection), nameof(IsReportNeedsSuggestion), nameof(ReportSuggestionHint), nameof(IsReportPicture), nameof(IsReportTrailer), nameof(IsReportChoosable), nameof(IsReportDescription), nameof(IsReportSuggestionText), nameof(IsReportAchievements), nameof(IsReportShowSuggestionBox))]
     [ObservableProperty] private string _reportKind = "Multiplayer connection fix";
     [ObservableProperty] private bool   _isReportOpen;
     [ObservableProperty] private bool   _isReportBusy;
@@ -4853,6 +4854,8 @@ public partial class GameDetailViewModel : ViewModelBase
     public bool IsReportPicture => ReportKind == "Wrong picture";
     public bool IsReportTrailer => ReportKind == "Wrong or missing trailer";
     public bool IsReportDescription => ReportKind == "Wrong description";
+    public bool IsReportAchievements => ReportKind == "Missing achievements";
+    public bool IsReportShowSuggestionBox => IsReportNeedsSuggestion && !IsReportAchievements;
     /// <summary>Kinds answered by tapping a tile (picture / trailer) instead of typing.</summary>
     public bool IsReportChoosable => IsReportPicture || IsReportTrailer;
     public bool IsReportSuggestionText => IsReportNeedsSuggestion && !IsReportChoosable;
@@ -4864,8 +4867,97 @@ public partial class GameDetailViewModel : ViewModelBase
     [ObservableProperty] private string _picturesHint = "";
     private System.Threading.CancellationTokenSource? _picturesCts;
 
+    // ── Missing achievements: find the game on Steam / Exophase, build achievements.json, save locally and queue the upload ──
+    public string[] AchSources => Services.AchievementSourceService.Sources;
+    [ObservableProperty] private string _achSource = Services.AchievementSourceService.Steam;
+    [ObservableProperty] private string _achSearchText = "";
+    [ObservableProperty] private bool   _isAchSearching;
+    [ObservableProperty] private string _achSearchHint = "";
+    public ObservableCollection<AchMatchVm> AchMatches { get; } = new();
+    private Services.AchievementSourceMatch? _selectedAchMatch;
+    private System.Threading.CancellationTokenSource? _achSearchCts;
+
+    partial void OnAchSourceChanged(string value) { if (IsReportAchievements) _ = SearchAchievementSourceAsync(); }
+
+    [RelayCommand]
+    private async System.Threading.Tasks.Task SearchAchievementSourceAsync()
+    {
+        _achSearchCts?.Cancel();
+        var cts = _achSearchCts = new System.Threading.CancellationTokenSource();
+        AchMatches.Clear();
+        _selectedAchMatch = null;
+        AchSearchHint = "";
+        string query = AchSearchText.Trim();
+        if (query.Length == 0) return;
+        IsAchSearching = true;
+        try
+        {
+            List<Services.AchievementSourceMatch> found;
+            // A pasted Exophase link skips the search.
+            if (AchSource == Services.AchievementSourceService.Exophase && Uri.TryCreate(query, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps)
+                found = new() { new Services.AchievementSourceMatch { Source = AchSource, Name = u.AbsolutePath.Trim('/'), Key = query } };
+            else
+                found = await Services.AchievementSourceService.SearchAsync(AchSource, query, cts.Token);
+            if (cts.IsCancellationRequested) return;
+            foreach (var m in found) AchMatches.Add(new AchMatchVm(m, ChooseAchMatch));
+            AchSearchHint = found.Count == 0
+                ? $"Nothing found on {AchSource}. Change the name and search again" + (AchSource == Services.AchievementSourceService.Exophase ? ", or paste an Exophase game link." : ".")
+                : "Pick the right game, then Send report.";
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { AchSearchHint = $"Could not search {AchSource}: {ex.Message}"; }
+        finally { if (ReferenceEquals(_achSearchCts, cts)) IsAchSearching = false; }
+    }
+
+    private void ChooseAchMatch(AchMatchVm choice)
+    {
+        foreach (var c in AchMatches) c.IsSelected = ReferenceEquals(c, choice);
+        _selectedAchMatch = choice.Match;
+        ReportSuggestion = choice.Match.PageUrl;
+        ReportStatus = "";
+    }
+
+    /// <summary>Builds achievements.json from the chosen match, keeps a local copy, queues the Games.Database upload and shows it now.</summary>
+    private async System.Threading.Tasks.Task<string> SaveReportedAchievementsAsync(Services.AchievementSourceMatch match)
+    {
+        var list = await Services.AchievementSourceService.FetchAsync(match, Services.AppSettingsService.Load().SteamApiKey);
+        var opts = new System.Text.Json.JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
+
+        string? localPath = CacheService?.GetAchievementsCachePath(Platform, CurrentTitleId, Title);
+        if (!string.IsNullOrEmpty(localPath))
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(localPath)!);
+            await System.IO.File.WriteAllTextAsync(localPath, System.Text.Json.JsonSerializer.Serialize(list, opts));
+        }
+
+        string? folder = Services.GitHubDataService.PlatformToDbFolder(Platform);
+        bool isPc = string.Equals(Platform, "PC", StringComparison.OrdinalIgnoreCase);
+        string? id = isPc && match.SteamAppId > 0 ? match.SteamAppId.ToString()
+                   : isPc && _steamAppId > 0 ? _steamAppId.ToString()
+                   : CurrentTitleId;
+        bool queued = false;
+        if (folder != null && !string.IsNullOrEmpty(id) && System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z0-9_-]+$"))
+            queued = Services.DatabaseContributionQueue.EnqueueFile($"Data/{folder}/Games/{id}/achievements.json", list,
+                $"Add achievements for {Title} ({Platform}) from {match.Source}");
+
+        PopulateAchievements(list.Select(a => new Achievement
+        {
+            Platform = Platform, GameTitle = Title, AchievementId = a.achievementId, Name = a.name,
+            Description = a.description, IconUrl = a.iconUrl,
+        }).ToList());
+
+        string saved = string.IsNullOrEmpty(localPath) ? "" : "saved on this device";
+        string up = queued ? "queued for upload" : "not queued (no database id for this game, or already queued)";
+        return $"✓ {list.Count} achievements from {match.Source}: {string.Join(", ", new[] { saved, up }.Where(x => x != ""))}.";
+    }
+
     partial void OnReportKindChanged(string value)
     {
+        if (value == "Missing achievements")
+        {
+            if (string.IsNullOrWhiteSpace(AchSearchText)) AchSearchText = Title;
+            _ = SearchAchievementSourceAsync();
+        }
         if (value is "Wrong picture" or "Wrong or missing trailer") _ = LoadPictureChoicesAsync();
         else
         {
@@ -4974,8 +5066,12 @@ public partial class GameDetailViewModel : ViewModelBase
         ReportPort = "";
         ReportSuggestion = "";
         ReportStatus = "";
+        AchSearchText = Title;
+        AchMatches.Clear();
+        _selectedAchMatch = null;
         PictureChoices.Clear();
         if (IsReportChoosable) _ = LoadPictureChoicesAsync();
+        if (IsReportAchievements) _ = SearchAchievementSourceAsync();
         OnPropertyChanged(nameof(CanUseSteamDescription));
         IsReportOpen = true;
     }
@@ -5016,6 +5112,12 @@ public partial class GameDetailViewModel : ViewModelBase
         try
         {
             IsReportBusy = true;
+            string? achResult = null;
+            if (kind == "achievements" && _selectedAchMatch != null)
+            {
+                achResult = await SaveReportedAchievementsAsync(_selectedAchMatch);
+                ReportSuggestion = _selectedAchMatch.PageUrl;
+            }
             await Services.GameFixService.SubmitAsync(new Services.GameFixReport
             {
                 Kind = kind, Game = Title, Platform = Platform, Reporter = _currentUsername ?? "", AppId = _steamAppId,
@@ -5024,6 +5126,7 @@ public partial class GameDetailViewModel : ViewModelBase
             });
             ReportStatus = kind == "connection"
                 ? "✓ Thanks! Everyone with this game and client now gets this connection."
+                : achResult != null ? achResult + " Thanks, your report was added to the fix queue."
                 : "✓ Thanks! Your report was added to the fix queue.";
             string sug = ReportSuggestion.Trim();
             if (kind == "trailer") PopulateTrailer(sug);
@@ -7134,6 +7237,22 @@ public sealed class StoreChipVm
 }
 
 /// <summary>A picture choice in the "Wrong picture" report.</summary>
+public sealed partial class AchMatchVm : ObservableObject
+{
+    public Services.AchievementSourceMatch Match { get; }
+    public string Name => Match.Name;
+    public string Caption => Match.Source;
+    public string ThumbUrl => Match.ThumbUrl;
+    public System.Windows.Input.ICommand ChooseCommand { get; }
+    [ObservableProperty] private bool _isSelected;
+
+    public AchMatchVm(Services.AchievementSourceMatch m, Action<AchMatchVm> onChosen)
+    {
+        Match = m;
+        ChooseCommand = new RelayCommand(() => onChosen(this));
+    }
+}
+
 public sealed partial class PictureChoiceVm : ObservableObject
 {
     public string Url { get; }

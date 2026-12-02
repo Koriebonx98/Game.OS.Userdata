@@ -217,7 +217,10 @@ public partial class App : Application
         else if (string.Equals(trimmed, SteamBpmDesignTheme, StringComparison.OrdinalIgnoreCase))
             normalised = SteamBpmDesignTheme;
         else
-            normalised = DefaultDesignTheme;
+        {
+            var extra = ViewModels.DashboardCatalog.Normalise(trimmed);
+            normalised = ViewModels.DashboardCatalog.ExtraThemeSource(extra) != null ? extra : DefaultDesignTheme;
+        }
 
         if (_designThemeStyle != null)
         {
@@ -234,7 +237,7 @@ public partial class App : Application
             WiiDesignTheme   => WiiThemeSource,
             SwitchDesignTheme => SwitchThemeSource,
             SteamBpmDesignTheme => SteamBpmThemeSource,
-            _                => null,
+            _                => ViewModels.DashboardCatalog.ExtraThemeSource(normalised),
         };
 
         if (themeSource != null)

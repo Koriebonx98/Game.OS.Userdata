@@ -879,6 +879,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             if (e.PropertyName == nameof(ShowQuickMenu) && (ShowQuickMenu || DetailVm.IsGameRunning || _guideBlocking))
             {
                 _guideBlocking = ShowQuickMenu && DetailVm.IsGameRunning;
+                // The guide overlay takes input back from the game, so its navigation sounds are allowed.
+                Services.NavSoundService.GameHasInput = DetailVm.IsGameRunning && !ShowQuickMenu;
                 Services.SplitScreenControlService.GuideOpen(_guideBlocking);
             }
         };

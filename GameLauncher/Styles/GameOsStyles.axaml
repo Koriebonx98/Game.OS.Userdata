@@ -6,6 +6,14 @@
          All class selectors must be prefixed with control type.
          ══════════════════════════════════════════════════ -->
 
+    <!-- Mouse cursor hidden after 5s idle (class toggled by MainWindow) -->
+    <Style Selector="Window.cursor-hidden">
+        <Setter Property="Cursor" Value="None"/>
+    </Style>
+    <Style Selector="Window.cursor-hidden :is(Control)">
+        <Setter Property="Cursor" Value="None"/>
+    </Style>
+
     <!-- ─── Navigation Sidebar ─── -->
     <Style Selector="Border.nav-sidebar">
         <Setter Property="Background" Value="#161b22"/>
