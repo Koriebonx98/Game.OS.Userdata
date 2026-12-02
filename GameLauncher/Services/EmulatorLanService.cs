@@ -20,13 +20,68 @@ namespace GameLauncher.Services
             return null;
         }
 
+        /// <summary>Emulator's config folder (portable folder first, then AppData), or null when unknown.</summary>
+        public static string? ConfigFolder(string emulatorPath)
+        {
+            string dir = Path.GetDirectoryName(emulatorPath) ?? "";
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            switch (Kind(emulatorPath))
+            {
+                case "ryujinx":
+                    string portable = Path.Combine(dir, "portable");
+                    return Directory.Exists(portable) ? portable : Path.Combine(appData, "Ryujinx");
+                case "yuzu":
+                    string user = Path.Combine(dir, "user");
+                    return Directory.Exists(user) ? user : Path.Combine(appData, Path.GetFileNameWithoutExtension(emulatorPath));
+                default: return Directory.Exists(dir) ? dir : null;
+            }
+        }
+
+        /// <summary>True when Ryujinx's multiplayer mode is set to LAN (LdnMitm). Other emulators have no separate mode.</summary>
+        public static bool IsLanModeOn(string emulatorPath)
+        {
+            if (Kind(emulatorPath) != "ryujinx") return true;
+            try
+            {
+                string file = Path.Combine(ConfigFolder(emulatorPath) ?? "", "Config.json");
+                if (!File.Exists(file) || JsonNode.Parse(File.ReadAllText(file)) is not JsonObject cfg) return false;
+                var m = cfg["multiplayer_mode"];
+                if (m == null) return false;
+                if (m.GetValueKind() == JsonValueKind.Number) return m.GetValue<int>() != 0;
+                return !string.Equals(m.ToString(), "Disabled", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Turns Ryujinx's LAN multiplayer mode on or off, keeping the value's existing number/string form.</summary>
+        public static bool TrySetLanMode(string emulatorPath, bool on, out string error)
+        {
+            error = "";
+            if (Kind(emulatorPath) != "ryujinx") return true;
+            try
+            {
+                string file = Path.Combine(ConfigFolder(emulatorPath) ?? "", "Config.json");
+                if (!File.Exists(file)) { error = "Ryujinx Config.json not found. Open Ryujinx once, then try again."; return false; }
+                if (JsonNode.Parse(File.ReadAllText(file)) is not JsonObject cfg)
+                { error = "Ryujinx Config.json is not a JSON object."; return false; }
+                var cur = cfg["multiplayer_mode"];
+                bool asString = cur != null && cur.GetValueKind() == JsonValueKind.String;
+                cfg["multiplayer_mode"] = asString ? (on ? "LdnMitm" : "Disabled") : (on ? 1 : 0);
+                File.WriteAllText(file, cfg.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+                return true;
+            }
+            catch (Exception ex) { error = "Could not update Ryujinx: " + ex.Message; return false; }
+        }
+
         /// <summary>Points the emulator at the virtual LAN adapter. Returns true (with no error) when the emulator has no LAN setting to change.</summary>
         public static bool TryApplyVirtualLan(string emulatorPath, string interfaceId, out string error)
         {
             error = "";
             switch (Kind(emulatorPath))
             {
-                case "ryujinx": return TrySetRyujinxLanInterface(emulatorPath, interfaceId, out error);
+                case "ryujinx":
+                    return TrySetRyujinxLanInterface(emulatorPath, interfaceId, out error)
+                        && TrySetLanMode(emulatorPath, true, out error);
                 case "yuzu": return TrySetYuzuNetworkInterface(emulatorPath, interfaceId, out error);
                 default: return true;
             }
