@@ -399,6 +399,33 @@
 
         </Panel>
 
+        <!-- ══════════ GAME MENU (Start on a highlighted game) ══════════ -->
+        <Border IsVisible="{Binding IsGameMenuOpen}" ZIndex="250" Background="#99000000">
+            <Border Width="340" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="#161b22" BorderBrush="#30363d" BorderThickness="1" CornerRadius="14" Padding="12">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding GameMenuTitle}" FontSize="15" FontWeight="Bold" Foreground="White"
+                               TextTrimming="CharacterEllipsis" Margin="8,2,8,8"/>
+                    <ItemsControl ItemsSource="{Binding GameMenuItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MainViewModel+GameMenuItemVm">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                        Classes="btn-secondary" Classes.btn-primary="{Binding IsHighlighted}"
+                                        Margin="0,2" Padding="12,10" FontSize="14"
+                                        Command="{Binding $parent[Window].DataContext.ChooseGameMenuItemCommand}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock>
+                                        <Run Text="{Binding Glyph}"/><Run Text="   "/><Run Text="{Binding Label}"/>
+                                    </TextBlock>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="A Select    B Close" FontSize="11" Foreground="#8b949e" Margin="8,8,0,0"/>
+                </StackPanel>
+            </Border>
+        </Border>
+
         <!-- ══════════ QUICK MENU OVERLAY (Left Shift + Left Ctrl) ══════════ -->
         <Border IsVisible="{Binding ShowQuickMenu}"
                 ZIndex="300"
