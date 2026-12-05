@@ -13,8 +13,8 @@ public sealed record DashboardAssetDef(string Key, string Label);
 /// <summary>Which assets each dashboard design offers in Settings → Design → ⚙, plus default accents.</summary>
 public static class DashboardCatalog
 {
-    private static readonly string[] BuiltInDesigns = { "Default", Xb360Og, Xb360Kinetic, "PS5", Ps6, "Wii", "Switch", "SteamBPM", XbOne };
-    private static readonly string[] BuiltInThemeStems = { "Xb360", "XbOne", "Ps5", "Ps6", "Wii", "Switch", "SteamBpm" };
+    private static readonly string[] BuiltInDesigns = { "Default", Xb360Og, Xb360Kinetic, "Ps3", "PS5", Ps6, "Wii", "Switch", "SteamBPM", XbOne };
+    private static readonly string[] BuiltInThemeStems = { "Xb360", "XbOne", "Ps3", "Ps5", "Ps6", "Wii", "Switch", "SteamBpm" };
     private static readonly string[] BuiltInDashboardClasses =
         { "Default", "Xb360", "Xb360Kinetic", "XbOne", "Ps3", "Ps5", "Ps6", "Switch", "Wii", "SteamBpm" };
     private static IReadOnlyList<string>? _designs;
