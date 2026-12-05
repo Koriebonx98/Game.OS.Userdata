@@ -67,7 +67,7 @@ namespace GameLauncher.Services
                         ct.ThrowIfCancellationRequested();
                         string rel = Path.GetRelativePath(baseDir, f).Replace('\\', '/');
                         if (rel == TitleEntry) continue;
-                        var entry = zip.CreateEntry(rel, CompressionLevel.Fastest);
+                        var entry = zip.CreateEntry(rel, CompressionLevel.Optimal);
                         using var src = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, buffer.Length);
                         using var dst = entry.Open();
                         int read;
