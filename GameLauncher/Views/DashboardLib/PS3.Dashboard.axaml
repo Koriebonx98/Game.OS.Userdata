@@ -1,0 +1,292 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GameLauncher.ViewModels"
+             xmlns:views="using:GameLauncher.Views"
+             x:Class="GameLauncher.Views.DashboardLib.Ps3Dashboard"
+             x:DataType="vm:DashboardViewModel">
+
+    <UserControl.Styles>
+        <!-- PS3 XMB-inspired navigation and focus treatment -->
+        <Style Selector="Button.ps3-category">
+            <Setter Property="Background" Value="#160D2B59"/>
+            <Setter Property="Foreground" Value="#DCEBFF"/>
+            <Setter Property="BorderBrush" Value="#557EB5E8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Margin" Value="3,0"/>
+            <Setter Property="MinWidth" Value="104"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.ps3-category:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#5578BCEB"/>
+        </Style>
+        <Style Selector="Button.ps3-category:focus /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="#EAF7FF"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Button.ps3-action">
+            <Setter Property="Background" Value="#220A1B3A"/>
+            <Setter Property="Foreground" Value="#DCEBFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16,11"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.ps3-action:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#557BBDEB"/>
+        </Style>
+        <Style Selector="Button.ps3-action.focused /template/ ContentPresenter">
+            <Setter Property="Background" Value="#CCB9E5FF"/>
+            <Setter Property="BorderBrush" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="4"/>
+        </Style>
+        <Style Selector="Button.ps3-game">
+            <Setter Property="Background" Value="#33101F43"/>
+            <Setter Property="BorderBrush" Value="#557BAED8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="7,4"/>
+            <Setter Property="Width" Value="142"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.ps3-game.focused /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="3"/>
+            <Setter Property="Background" Value="#665DADEB"/>
+        </Style>
+        <Style Selector="Button.ps3-game:pointerover /template/ ContentPresenter">
+            <Setter Property="BorderBrush" Value="#DDF4FF"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Border Height="{Binding $parent[ScrollViewer].Bounds.Height}" MinHeight="360"
+            ClipToBounds="True" Classes="dashboard-ps3-layout">
+        <Grid>
+            <!-- Deep blue, softly layered XMB-style background -->
+            <Border>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Color="#07152F" Offset="0"/>
+                        <GradientStop Color="#0A3970" Offset="0.48"/>
+                        <GradientStop Color="#071B43" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border Width="1050" Height="360" CornerRadius="180"
+                    Background="#123B8DCA" Opacity="0.22"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    RenderTransform="rotate(-16)"/>
+            <Border Width="940" Height="250" CornerRadius="125"
+                    BorderBrush="#5597D6F3" BorderThickness="2"
+                    Opacity="0.18" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" RenderTransform="rotate(12)"/>
+
+            <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="34,22,34,18">
+                <!-- System bar -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,22">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="PLAYSTATION 3" Foreground="#DCEBFF"
+                                   FontSize="13" FontWeight="Bold" LetterSpacing="3"/>
+                        <TextBlock Text="GAME.OS" Foreground="#8EBCEB"
+                                   FontSize="11" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SteamClockTime}" Foreground="White"
+                                   FontSize="17" IsVisible="{Binding Options.ShowClock}"/>
+                        <Border Width="34" Height="34" CornerRadius="17"
+                                Background="#668BC9F2" BorderBrush="#B8DFFF"
+                                BorderThickness="1" IsVisible="{Binding Options.ShowProfile}">
+                            <TextBlock Text="{Binding SteamProfileInitial}" Foreground="White"
+                                       FontSize="16" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- XMB category ribbon -->
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Classes="ps3-category" Command="{Binding NavigateToAllGamesCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🎮" FontSize="22"/>
+                                <TextBlock Text="Game" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-category" Command="{Binding OpenMoviesFolderCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🎬" FontSize="22"/>
+                                <TextBlock Text="Video" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-category" Command="{Binding OpenMusicFolderCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="♫" FontSize="25"/>
+                                <TextBlock Text="Music" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-category" Command="{Binding NavigateToFriendsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="♙" FontSize="23"/>
+                                <TextBlock Text="Friends" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-category" Command="{Binding NavigateToInboxCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="✉" FontSize="22"/>
+                                <TextBlock Text="Messages" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-category" Command="{Binding NavigateToAchievementsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🏆" FontSize="21"/>
+                                <TextBlock Text="Trophies" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-category" Command="{Binding NavigateToSettingsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="⚙" FontSize="23"/>
+                                <TextBlock Text="Settings" FontSize="14" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Selected category content -->
+                <Grid Grid.Row="2" ColumnDefinitions="270,*" Margin="0,22,0,8">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="5">
+                        <TextBlock Text="GAME" Foreground="#9CCDF4" FontSize="11"
+                                   FontWeight="Bold" LetterSpacing="2" Margin="14,0,0,8"/>
+                        <Button Classes="ps3-action" Command="{Binding NavigateToAllGamesCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="▣" FontSize="20"/>
+                                <TextBlock Text="Game Library" FontSize="16"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-action" Command="{Binding OpenFeaturedDetailCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="▤" FontSize="20"/>
+                                <TextBlock Text="PlayStation Store" FontSize="16"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-action" Command="{Binding ContinuePlayingCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="▶" FontSize="20"/>
+                                <TextBlock Text="Continue Playing" FontSize="16"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="ps3-action" Command="{Binding NavigateToAchievementsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="★" FontSize="20"/>
+                                <TextBlock Text="Trophy Collection" FontSize="16"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="RECENTLY PLAYED" Foreground="#9CCDF4"
+                                   FontSize="10" FontWeight="Bold" LetterSpacing="2"
+                                   Margin="14,22,0,0"/>
+                        <TextBlock Text="{Binding TotalPlaytimeLabel}" Foreground="#D5E9FA"
+                                   FontSize="13" Margin="14,4,0,0"/>
+                    </StackPanel>
+
+                    <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="22,0,0,0">
+                        <StackPanel Grid.Row="0" Spacing="5">
+                            <TextBlock Text="Recently Played" Foreground="White"
+                                       FontSize="23" FontWeight="Light"/>
+                            <TextBlock Text="Select a title to view its details"
+                                       Foreground="#B8D5F0" FontSize="12"/>
+                        </StackPanel>
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Disabled" Margin="0,14,0,8">
+                            <ItemsControl ItemsSource="{Binding Ps5RecentGames}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LocalGameCardVm">
+                                        <Button Classes="ps3-game"
+                                                Classes.focused="{Binding IsFocused}"
+                                                Command="{Binding $parent[UserControl].DataContext.OpenLocalGameDetailCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel>
+                                                <Border Height="150" CornerRadius="6,6,0,0"
+                                                        ClipToBounds="True">
+                                                    <views:CoverImage ImageUrl="{Binding CoverUrl}"
+                                                                      FallbackText="{Binding EffectiveTitle}"
+                                                                      FallbackGradient="{Binding CoverGradient}"
+                                                                      SubText="{Binding Platform}"
+                                                                      LetterFontSize="42"
+                                                                      ImageCornerRadius="6,6,0,0"
+                                                                      Height="150"/>
+                                                </Border>
+                                                <Border Padding="10,8">
+                                                    <StackPanel Spacing="3">
+                                                        <TextBlock Text="{Binding EffectiveTitle}"
+                                                                   Foreground="White" FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Platform}"
+                                                                   Foreground="#A9C9E8" FontSize="10"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding FocusedCardTitle}" Foreground="White"
+                                           FontSize="20" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Spacing="14">
+                                    <TextBlock Text="{Binding FocusedCardPlatform}"
+                                               Foreground="#B9D8F4" FontSize="12"/>
+                                    <TextBlock Text="{Binding FocusedCardPlaytime}"
+                                               Foreground="#B9D8F4" FontSize="12"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding FocusedCardTrophyHeader}"
+                                           Foreground="#8EBCEB" FontSize="11"
+                                           IsVisible="{Binding Options.ShowAchievements}"/>
+                            </StackPanel>
+                            <Border Grid.Column="1" Background="#332D6BA4"
+                                    BorderBrush="#558CC4F0" BorderThickness="1"
+                                    CornerRadius="6" Padding="14,9"
+                                    VerticalAlignment="Center">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding AchievementsCount}" Foreground="White"
+                                               FontSize="18" FontWeight="Bold"
+                                               HorizontalAlignment="Center"/>
+                                    <TextBlock Text="TROPHIES" Foreground="#B9D8F4"
+                                               FontSize="9" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- Controller hints / status -->
+                <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="22"
+                                IsVisible="{Binding Options.ShowHints}">
+                        <TextBlock Text="✕ Select" Foreground="#D8E9F8" FontSize="12"/>
+                        <TextBlock Text="○ Back" Foreground="#D8E9F8" FontSize="12"/>
+                        <TextBlock Text="L1 / R1 Categories" Foreground="#D8E9F8" FontSize="12"/>
+                        <TextBlock Text="D-Pad Navigate" Foreground="#D8E9F8" FontSize="12"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding OnlineFriendsCount, StringFormat='Friends online: {0}'}"
+                               Foreground="#A9C9E8" FontSize="11"/>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>
