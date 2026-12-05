@@ -1,4 +1,4 @@
-
+using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -25,9 +25,11 @@ public partial class Ps3Dashboard : UserControl
             handledEventsToo: true);
 
         DataContextChanged += OnDataContextChanged;
+
+        SetActiveCategory("Game");
     }
 
-    private void OnDataContextChanged(object? sender, System.EventArgs e)
+    private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (_viewModel != null)
             _viewModel.Ps5ShelfFocusChanged -= ScrollFocusedGameIntoView;
@@ -36,6 +38,50 @@ public partial class Ps3Dashboard : UserControl
 
         if (_viewModel != null)
             _viewModel.Ps5ShelfFocusChanged += ScrollFocusedGameIntoView;
+    }
+
+    private void OnCategoryClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string category)
+            return;
+
+        SetActiveCategory(category);
+    }
+
+    private void SetActiveCategory(string category)
+    {
+        string[] categories =
+        {
+            "Users",
+            "Settings",
+            "Photo",
+            "Music",
+            "Video",
+            "Game",
+            "Network",
+            "Friends"
+        };
+
+        foreach (string name in categories)
+        {
+            var button = this.FindControl<Button>($"Category{name}");
+
+            if (button != null)
+            {
+                button.Classes.Remove("selected");
+
+                if (string.Equals(name, category, StringComparison.Ordinal))
+                    button.Classes.Add("selected");
+            }
+
+            var panel = this.FindControl<Control>($"{name}Panel");
+
+            if (panel != null)
+            {
+                panel.IsVisible =
+                    string.Equals(name, category, StringComparison.Ordinal);
+            }
+        }
     }
 
     private void ScrollFocusedGameIntoView()
@@ -67,7 +113,7 @@ public partial class Ps3Dashboard : UserControl
         if (button?.DataContext is not LocalGameCardVm card)
             return;
 
-        var index = viewModel.Ps5RecentGames.IndexOf(card);
+        int index = viewModel.Ps5RecentGames.IndexOf(card);
 
         if (index >= 0)
             viewModel.HoverCard(index);
@@ -85,4 +131,3 @@ public partial class Ps3Dashboard : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 }
-
