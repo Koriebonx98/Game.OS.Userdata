@@ -1,49 +1,28 @@
 {
- "week": "2026-W50",
- "generated": "2026-12-07T03:14:11.269Z",
+ "week": "2026-W51",
+ "generated": "2026-12-14T18:39:37.736Z",
  "subjects": {
   "nature": [
+   [
+    "What is the standard SI unit for mass?",
+    "Kilogram",
+    "Tonne",
+    "Pound",
+    "Gram"
+   ],
+   [
+    "What does LASER stand for?",
+    "Light amplification by stimulated emission of radiation",
+    "Lite analysing by stereo ecorazer",
+    "Light amplifier by standby energy of radio",
+    "Life antimatter by standing entry of range"
+   ],
    [
     "What is the average lifespan of a domestic rabbit?",
     "8-12 years",
     "1-2 years",
     "4-7 years",
     "14-20 years"
-   ],
-   [
-    "What is the standard SI unit for luminous intensity?",
-    "Candela",
-    "Lumen",
-    "Faraday",
-    "Coulomb"
-   ],
-   [
-    "Which of the following is NOT a venomous snake?",
-    "Reticulated python",
-    "Malayan Krait",
-    "Yellow bellied sea snake",
-    "Black mamba"
-   ],
-   [
-    "Which of these stars is the largest?",
-    "UY Scuti",
-    "VY Canis Majoris",
-    "Betelgeuse",
-    "RW Cephei"
-   ],
-   [
-    "What is the fastest animal?",
-    "Peregrine Falcon",
-    "Golden Eagle",
-    "Cheetah",
-    "Horsefly"
-   ],
-   [
-    "The Kākāpō is a large, flightless, nocturnal parrot native to which country?",
-    "New Zealand",
-    "South Africa",
-    "Australia",
-    "Madagascar"
    ],
    [
     "What type of creature is a Bonobo?",
@@ -53,1019 +32,67 @@
     "Wildcat"
    ],
    [
-    "How many moons does Pluto have?",
-    "Five",
-    "Two",
-    "Three",
-    "One"
+    "What is the name of the family that the domestic cat is a member of?",
+    "Felidae",
+    "Felinae",
+    "Felis",
+    "Cat"
    ],
    [
-    "Which is the most abundant element in the universe?",
-    "Hydrogen",
-    "Helium",
-    "Lithium",
-    "Oxygen"
+    "Which animal was part of an Russian domestication experiment in 1959?",
+    "Foxes",
+    "Pigeons",
+    "Bears",
+    "Alligators"
    ],
    [
-    "What is the name of the Supermassive Black Hole in the centre of the Milky Way?",
-    "Sagittarius A*",
-    "Messier 87",
-    "Alpha Centauri",
-    "Andromeda"
+    "Which of the following is another name for the \"Poecilotheria Metallica Tarantula\"?",
+    "Gooty",
+    "Hopper",
+    "Silver Stripe",
+    "Woebegone"
    ],
    [
-    "What colour is the female blackbird?",
-    "Brown",
-    "Black",
-    "White",
-    "Yellow"
+    "What is the molecular formula of Ozone?",
+    "O3",
+    "C6H2O6",
+    "N2O",
+    "SO4"
    ],
    [
-    "What physics principle relates the net electric flux out of a closed surface to the charge enclosed by that surface?",
-    "Gauss's Law",
-    "Faraday's Law",
-    "Ampere's Law",
-    "Biot-Savart Law"
+    "What is the same in Celsius and Fahrenheit?",
+    "-40",
+    "32",
+    "-39",
+    "-42"
    ],
    [
-    "What is the name for a male bee that comes from an unfertilized egg?",
-    "Drone",
-    "Soldier",
-    "Worker",
-    "Male"
+    "Which of these is a colony of polyps and not a jellyfish?",
+    "Portuguese Man-of-War",
+    "Sea Wasp",
+    "Irukandji",
+    "Sea Nettle"
    ],
    [
-    "The now extinct species \"Thylacine\" was native to where?",
-    "Tasmania, Australia",
-    "Baluchistan, Pakistan",
-    "Wallachia, Romania",
-    "Oregon, United States"
-   ],
-   [
-    "What is the fastest  land animal?",
-    "Cheetah",
-    "Lion",
-    "Thomson’s Gazelle",
-    "Pronghorn Antelope"
-   ],
-   [
-    "The core of the Sun can reach which temperature?",
-    "27° Million F (15° Million C)",
-    "938,000° F (521093.3° C)",
-    "8° Billion F (°4.4 Billion C)",
-    "Absolute Zero (Both F and C)"
-   ],
-   [
-    "On the Beaufort Scale of wind force, what wind name is given to number 8?",
-    "Gale",
-    "Storm",
-    "Hurricane",
-    "Breeze"
-   ],
-   [
-    "What part of the body produces insulin?",
-    "Pancreas",
-    "Kidney",
-    "Liver",
-    "Stomach"
-   ],
-   [
-    "Which of these is a semiconductor amplifying device?",
-    "transistor",
-    "tube",
-    "diode",
-    "P-N junction"
-   ],
-   [
-    "Burning which of these metals will produce a bright white flame?",
-    "Magnesium",
-    "Copper",
-    "Lithium",
-    "Lead"
-   ]
-  ],
-  "music": [
-   [
-    "Who sang backup vocals on Rockwell's hit 1984 single 'Somebody's Watching Me'?",
-    "Michael Jackson",
-    "Paul McCartney",
-    "Elton John",
-    "Prince"
-   ],
-   [
-    "The key of sharps does the key of G# minor contain?",
-    "5",
-    "3",
-    "7",
-    "0"
-   ],
-   [
-    "Of which 90s boy band was Justin Timberlake a member?",
-    "*NSYNC",
-    "Backstreet Boys",
-    "Westlife",
-    "Boyzone"
-   ],
-   [
-    "Which song in rapper Kanye West's album \"The Life of Pablo\" features Rihanna?",
-    "Famous",
-    "Wolves",
-    "Ultralight Beam",
-    "Highlights"
-   ],
-   [
-    "Which of these bands was a featuring artist in Compton rapper Kendrick Lamar's 2017 album, \"DAMN.\"?",
-    "U2",
-    "Radiohead",
-    "Coldplay",
-    "Bon Jovi"
-   ],
-   [
-    "What was the name of the rock band that Nobuo Uematsu formed that played songs from various Final Fantasy games?",
-    "The Black Mages",
-    "The Final Fantasies",
-    "The Espers",
-    "The Rock Summoners"
-   ],
-   [
-    "Who is the lead singer of The Lumineers?",
-    "Wesley Schultz",
-    "Jeremiah Fraites",
-    "Jay Van Dyke",
-    "Neyla Pekarek"
-   ],
-   [
-    "Who was the guitarist in the band \"The Doors\"?",
-    "Robby Krieger",
-    "Eric Clapton",
-    "John Densmore",
-    "Jimi Hendrix"
-   ],
-   [
-    "Which Manchester nightclub was considered central to the 'Madchester' music scene in the late 80's?",
-    "The Haçienda",
-    "The Warehouse Project",
-    "LIV",
-    "The Liar's Club"
-   ],
-   [
-    "La Fenice opera house is in which Italian city?",
-    "Venice",
-    "Milan",
-    "Rome",
-    "Pompeii"
-   ],
-   [
-    "Cryoshell, known for \"Creeping in My Soul\" did the advertising music for what Lego Theme?",
-    "Bionicle",
-    "Hero Factory",
-    "Ben 10 Alien Force",
-    "Star Wars"
-   ],
-   [
-    "What was Daft Punk's first studio album?",
-    "Homework",
-    "Discovery",
-    "Random Access Memories",
-    "Human After All"
-   ],
-   [
-    "Electronic artists Boys Noize and Skrillex have collaborated and released tracks under what name?",
-    "Dog Blood",
-    "Jack Ü",
-    "What So Not",
-    "Noisia"
-   ],
-   [
-    "What album did Gorillaz release in 2017?",
-    "Humanz",
-    "Plastic Beach",
-    "The Fall",
-    "Demon Days"
-   ],
-   [
-    "The Red Hot Chili Pepper song \"Give It Away\" is from what album?",
-    "Blood Sugar Sex Magik",
-    "One Hot Minute",
-    "By the Way",
-    "Stadium Arcadium"
-   ],
-   [
-    "What collaborative album was released by Kanye West and Jay-Z in 2011?",
-    "Watch the Throne",
-    "Distant Relatives",
-    "What a Time to be Alive",
-    "Unfinished Business"
-   ],
-   [
-    "What year was Weezer's album \"Pinkerton\" released?",
-    "1996",
-    "1990",
-    "2001",
-    "1994"
-   ],
-   [
-    "The 'In the Flesh' tour was used in support of what Pink Floyd album?",
-    "Animals",
-    "The Wall",
-    "Wish You Were Here",
-    "The Final Cut"
-   ],
-   [
-    "What is the frontman's name of the metal band Megadeth?",
-    "Dave Mustaine",
-    "Rob Halford",
-    "Vince Neil",
-    "James Hetfield"
-   ],
-   [
-    "Who is the primary lyricist for Canadian progressive rock band Rush?",
-    "Neil Peart",
-    "Geddy Lee",
-    "Alex Lifeson",
-    "John Rutsey"
-   ]
-  ],
-  "entertainment": [
-   [
-    "In Marvel Comics, Taurus is the founder and leader of which criminal organization?",
-    "Zodiac",
-    "Scorpio",
-    "Tiger Mafia",
-    "The Union"
-   ],
-   [
-    "Better known by his nickname Logan, what is Wolverine's birth name?",
-    "James Howlett",
-    "Logan Wolf",
-    "Thomas Wilde",
-    "John Savage"
-   ],
-   [
-    "In the novel \"Lord of the Rings\", how many rings of power were given to the race of man?",
-    "9",
-    "5",
-    "11",
-    "13"
-   ],
-   [
-    "In Rudyard Kipling's \"The Jungle Book\", what type of snake was Kaa?",
-    "Python",
-    "Cobra",
-    "Anaconda",
-    "Viper"
-   ],
-   [
-    "What is the make and model of the tour vehicles in \"Jurassic Park\" (1990)?",
-    "1989 Toyota Land Cruiser",
-    "1989 Jeep Wrangler YJ Sahar",
-    "1989 Ford Explorer XLT",
-    "Mercedes M-Class"
-   ],
-   [
-    "In the Harry Potter universe, what is Cornelius Fudge's middle name?",
-    "Oswald",
-    "James",
-    "Harold",
-    "Christopher"
-   ],
-   [
-    "In the Batman comics, by what other name is the villain Dr. Jonathan Crane known?",
-    "Scarecrow",
-    "Bane",
-    "Calendar Man",
-    "Clayface"
-   ],
-   [
-    "The novel \"Of Mice And Men\" was written by what author?",
-    "John Steinbeck",
-    "George Orwell",
-    "Mark Twain",
-    "Harper Lee"
-   ],
-   [
-    "In the Magic: The Gathering universe, which plane does the Homelands expansion take place in?",
-    "Ulgrotha",
-    "Bant",
-    "Llanowar",
-    "Tazeem"
-   ],
-   [
-    "Which Doom Patrol member was a later addition, first appearing in 1989?",
-    "Crazy Jane",
-    "Elast-Girl",
-    "Robotman",
-    "Negative Man"
-   ],
-   [
-    "What was the name of the Mysterious Island, in Jules Verne's \"The Mysterious Island\"?",
-    "Lincoln Island",
-    "Vulcania Island",
-    "Prometheus Island",
-    "Neptune Island"
-   ],
-   [
-    "In the year 1818, novelist Mary Shelly is credited with writing a fiction novel and creating this infamous character.",
-    "Frankenstein's monster",
-    "Dracula",
-    "The Thing",
-    "The Invisible Man"
-   ],
-   [
-    "What is the name of the author of book series 'Percy Jackson'?",
-    "Rick Riordan",
-    "J.K. Rowling",
-    "Sandra Bullock",
-    "Roald Dahl"
-   ],
-   [
-    "In \"Homestuck\" what is Dave Strider's guardian?",
-    "Bro",
-    "Becquerel",
-    "Doc Scratch",
-    "Halley"
-   ],
-   [
-    "What is the fourth book of the Old Testament?",
-    "Numbers",
-    "Genesis",
-    "Exodus",
-    "Leviticus"
-   ],
-   [
-    "In the \"The Hobbit\", who kills Smaug?",
-    "Bard",
-    "Bilbo Baggins",
-    "Gandalf the Grey",
-    "Frodo"
-   ],
-   [
-    "According to Bram Stoker's novel, in which British coastal town did Dracula come ashore?",
-    "Whitby",
-    "Scarborough",
-    "Brighton",
-    "Portsmouth"
-   ],
-   [
-    "Which of the following is NOT a work done by Shakespeare?",
-    "Trial of Temperance",
-    "Measure For Measure",
-    "Titus Andronicus",
-    "Cymbeline"
-   ],
-   [
-    "Mary Shelley is the author of what classic horror story?",
-    "Frankenstein",
-    "Dracula",
-    "Strange Case of Dr Jekyll and Mr Hyde",
-    "The Legend of Sleepy Hollow"
-   ],
-   [
-    "Which Russian author wrote the epic novel War and Peace?",
-    "Leo Tolstoy",
-    "Fyodor Dostoyevsky",
-    "Alexander Pushkin",
-    "Vladimir Nabokov"
-   ]
-  ],
-  "culture": [
-   [
-    "Which painting was not made by Vincent Van Gogh?",
-    "The Ninth Wave",
-    "Café Terrace at Night",
-    "Bedroom In Arles",
-    "Starry Night"
-   ],
-   [
-    "Who painted \"American Gothic\"?",
-    "Grant Wood",
-    "Anita Malfatti",
-    "Pablo Picasso",
-    "Marc Chagall"
-   ],
-   [
-    "Which one of these paintings is not by Caspar David Friedrich?",
-    "The Black Sea",
-    "The Sea of Ice",
-    "Wanderer above the Sea of Fog",
-    "The Monk by the Sea"
-   ],
-   [
-    "What nationality was the surrealist painter Salvador Dali?",
-    "Spanish",
-    "Italian",
-    "French",
-    "Portuguese"
-   ],
-   [
-    "The painting \"Guernica\" by Pablo Picasso expressed emotions of dread in response to which war?",
-    "Spanish Civil War",
-    "World War I",
-    "The Crimean War",
-    "Spanish-American War"
-   ],
-   [
-    "Who painted The Starry Night?",
-    "Vincent van Gogh",
-    "Pablo Picasso",
-    "Leonardo da Vinci",
-    "Michelangelo"
-   ],
-   [
-    "Which Greek sculptor designed the Athena Parthenos statue inside the Parthenon?",
-    "Phidias",
-    "Scopas",
-    "Hesiod",
-    "Praxiteles"
-   ],
-   [
-    "Hera is god of...",
-    "Marriage",
-    "Agriculture",
-    "Sea",
-    "War"
-   ],
-   [
-    "Who is the God Loki's son?",
-    "Fenrir",
-    "Odin",
-    "Hel",
-    "Sigyn"
-   ],
-   [
-    "What is the name of the Japanese art of folding paper into decorative shapes and figures?",
-    "Origami",
-    "Sumi-e",
-    "Ukiyo-e",
-    "Haiku"
-   ],
-   [
-    "What is the world's oldest known piece of fiction?",
-    "Epic of Gilgamesh",
-    "Papyrus of Ani",
-    "Code of Hammurabi",
-    "Rosetta Stone"
-   ],
-   [
-    "The painting \"The Starry Night\" by Vincent van Gogh was part of which art movement?",
-    "Post-Impressionism",
-    "Romanticism",
-    "Neoclassical",
-    "Impressionism"
-   ],
-   [
-    "Which of these paintings did Johannes Vermeer not paint?",
-    "Bacchus",
-    "Girl with a Pearl Earring",
-    "The Milkmaid",
-    "The Lacemaker"
-   ],
-   [
-    "Which figure from Greek mythology traveled to the underworld to return his wife Eurydice to the land of the living?",
-    "Orpheus",
-    "Hercules",
-    "Perseus",
-    "Daedalus"
-   ],
-   [
-    "Who is the father of Icarus, who flew too close to the sun?",
-    "Daedalus",
-    "Minos",
-    "Perseus",
-    "Zeus"
-   ],
-   [
-    "According to Japanese folklore, what is the favorite food of the Kappa.",
-    "Cucumbers",
-    "Kabocha",
-    "Nasu",
-    "Soba"
-   ],
-   [
-    "Which of these are the name of a famous marker brand?",
-    "Copic",
-    "Dopix",
-    "Cofix",
-    "Marx"
-   ],
-   [
-    "An Ankh is the Egyptian Hieroglyph for what?",
-    "Life",
-    "Love",
-    "Hatred",
-    "Poison"
-   ],
-   [
-    "Which artist’s studio was known as 'The Factory'?",
-    "Andy Warhol",
-    "Roy Lichtenstein",
-    "David Hockney",
-    "Peter Blake"
-   ],
-   [
-    "Which artist is famous for cutting off his ear?",
-    "Vincent van Gogh",
-    "Salvador Dali",
-    "Rembrandt",
-    "Michelangelo"
-   ]
-  ],
-  "movies": [
-   [
-    "What was the first movie to ever use a Wilhelm Scream?",
-    "Distant Drums",
-    "Treasure of the Sierra Madre",
-    "The Charge at Feather River",
-    "Indiana Jones"
-   ],
-   [
-    "What year was Netflix founded?",
-    "1997",
-    "1999",
-    "2004",
-    "2001"
-   ],
-   [
-    "Daniel Radcliffe became a global star in the film industry due to his performance in which film franchise?",
-    "Harry Potter",
-    "Ted",
-    "Spy Kids",
-    "Pirates of the Caribbean"
-   ],
-   [
-    "In which movie does Robin Williams' character have to disguise themselves into a woman?",
-    "Mrs. Doubtfire",
-    "Old Dogs",
-    "Jumanji",
-    "Awakenings"
-   ],
-   [
-    "Actress Susan Sarandon caught pneumonia during filming of which movie?",
-    "The Rocky Horror Picture Show",
-    "Thelma and Louise",
-    "Dead Man Walking",
-    "Enchanted"
-   ],
-   [
-    "Which star actor was in \"Top Gun\", \"Jerry Maguire\" and \"Born on the Fourth of July\"?",
-    "Tom Cruise",
-    "Kelly McGillis",
-    "John Travolta",
-    "George Clooney"
-   ],
-   [
-    "Which actor auditioned for the role of Luke Skywalker?",
-    "Kurt Russell",
-    "Christopher Lambert",
-    "Laurence Fishburne",
-    "James Remar"
-   ],
-   [
-    "In the 2010 Nightmare on Elm Street reboot, who played Freddy Kruger?",
-    "Jackie Earle Haley",
-    "Tyler Mane",
-    "Derek Mears",
-    "Gunnar Hansen"
-   ],
-   [
-    "Mark Wahlberg played the titular character of which 2008 video-game adaptation?",
-    "Max Payne",
-    "Alan Wake",
-    "Hitman",
-    "God Of War"
-   ],
-   [
-    "What film did James Cameron's Avatar dethrone as the highest-grossing film ever?",
-    "Titanic",
-    "Star Wars",
-    "Gone with the Wind",
-    "Jaws"
-   ],
-   [
-    "At the end of the 2001 film \"Rat Race\", whose concert do the contestants crash?",
-    "Smash Mouth",
-    "Bowling for Soup",
-    "Sum 41",
-    "Linkin Park"
-   ],
-   [
-    "In the 1995 film \"Balto\", who are Steele's accomplices?",
-    "Kaltag, Nikki, and Star",
-    "Dusty, Kirby, and Ralph",
-    "Nuk, Yak, and Sumac",
-    "Jenna, Sylvie, and Dixie"
-   ],
-   [
-    "Which retired American football quarterback played himself in 'Ace Ventura: Pet Detective' and 'Little Nicky'?",
-    "Dan Marino",
-    "John Elway",
-    "Tom Brady",
-    "Joe Montana"
-   ],
-   [
-    "Which of these actors/actresses is NOT a part of the cast for the 2016 movie \"Suicide Squad\"?",
-    "Scarlett Johansson",
-    "Jared Leto",
-    "Will Smith",
-    "Margot Robbie"
-   ],
-   [
-    "In the movie \"Cast Away\" the main protagonist's best friend while on the island is named",
-    "Wilson",
-    "Carson",
-    "Jackson",
-    "Willy"
-   ],
-   [
-    "The killer in the 1981 film 'My Bloody Valentine' wears what sort of outfit?",
-    "Mining gear",
-    "Clown costume",
-    "Santa suit",
-    "Police uniform"
-   ],
-   [
-    "In which 1973 film does Yul Brynner play a robotic cowboy who malfunctions and goes on a killing spree?",
-    "Westworld",
-    "Runaway",
-    "Android",
-    "The Terminators"
-   ],
-   [
-    "The theme for the popular science fiction series \"Doctor Who\" was composed by who?",
-    "Ron Grainer",
-    "Murray Gold",
-    "Delia Derbyshire",
-    "Peter Howell"
-   ],
-   [
-    "How many seasons did \"Stargate SG-1\" have?",
-    "10",
-    "3",
-    "7",
-    "12"
-   ],
-   [
-    "What is the birth name of Michael Caine?",
-    "Maurice Micklewhite",
-    "Morris Coleman",
-    "Carl Myers",
-    "Martin Michaels"
-   ]
-  ],
-  "places": [
-   [
-    "What is the name of rocky region that spans most of eastern Canada?",
-    "Canadian Shield",
-    "Rocky Mountains",
-    "Appalachian Mountains",
-    "Himalayas"
-   ],
-   [
-    "Which city is the capital of the United States of America?",
-    "Washington D.C",
-    "Seattle",
-    "Albany",
-    "Los Angeles"
-   ],
-   [
-    "Which of the following former Yugoslavian states is landlocked?",
-    "Serbia",
-    "Bosnia and Herzegovina",
-    "Montenegro",
-    "Croatia"
-   ],
-   [
-    "Which country inside the United Kingdom does NOT appear on its flag, the Union Jack?",
-    "Wales",
-    "Scotland",
-    "Ireland",
-    "Isle of Wight"
-   ],
-   [
-    "What is special about Lake Titicaca?",
-    "Highest navigable lake",
-    "Longest lake in the world",
-    "Deepest lake in the world",
-    "Remains frozen all year round"
-   ],
-   [
-    "What event led to Liechenstein adding a crown to its flag?",
-    "The 1936 Olympics",
-    "Coronation of Prince Johann I Joseph in 1805",
-    "Charles VI's decree in 1719",
-    "Signing of the 1862 Constitution of Liechtenstein"
-   ],
-   [
-    "What is the largest city and commercial capital of Sri Lanka?",
-    "Colombo",
-    "Moratuwa",
-    "Negombo",
-    "Kandy"
-   ],
-   [
-    "What European country is not a part of the EU?",
-    "Norway",
-    "Lithuania",
-    "Ireland",
-    "Czechia"
-   ],
-   [
-    "Lake Titicaca is located between which two nations?",
-    "Peru and Bolivia",
-    "Kenya and Uganda",
-    "Mexico and the United States",
-    "India and Bangladesh"
-   ],
-   [
-    "In what part of Wales will you find the village Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch?",
-    "Anglesey",
-    "Pembrokeshire",
-    "Wrexham",
-    "Bridgend"
-   ],
-   [
-    "What is the capital city of New Zealand?",
-    "Wellington",
-    "Auckland",
-    "Christchurch",
-    "Melbourne"
-   ],
-   [
-    "What are the four corner states of the US?",
-    "Utah, Colorado, Arizona, New Mexico",
-    "Oregon, Idaho, Nevada, Utah",
-    "Kansas, Oklahoma, Arkansas, Louisiana",
-    "South Dakota, Minnesota, Nebraska, Iowa"
-   ],
-   [
-    "What is the capital of India?",
-    "New Delhi",
-    "Beijing",
-    "Montreal",
-    "Tithi"
-   ],
-   [
-    "Which Russian oblast forms a border with Poland?",
-    "Kaliningrad",
-    "Samara",
-    "Nizhny Novgorod",
-    "Omsk"
-   ],
-   [
-    "Which country is the home of the largest Japanese population outside of Japan?",
-    "Brazil",
-    "China",
-    "Russia",
-    "The United States"
-   ],
-   [
-    "The US state of New York has about as many inhabitants as?",
-    "Romania",
-    "Poland",
-    "Germany",
-    "Hungary"
-   ],
-   [
-    "What is the name of the former country that was succeeded by countries such as Serbia, Croatia and Slovenia?",
-    "Yugoslavia",
-    "Czechoslovakia",
-    "Abkhazia",
-    "South Ossetia"
-   ],
-   [
-    "How many countries border Kyrgyzstan?",
-    "4",
-    "3",
+    "How many moons does the Earth have?",
     "1",
-    "6"
-   ],
-   [
-    "Which of these is NOT a real tectonic plate?",
-    "Atlantic Plate",
-    "North American Plate",
-    "Eurasian Plate",
-    "Nazca Plate"
-   ],
-   [
-    "How many time zones are in Russia?",
-    "11",
-    "8",
-    "5",
-    "2"
-   ]
-  ],
-  "general": [
-   [
-    "The word \"dozen\" usually refers to a group of how many objects?",
-    "12",
-    "6",
-    "20",
-    "10"
-   ],
-   [
-    "What type of dog is 'Handsome Dan', the mascot of Yale University?",
-    "Bulldog",
-    "Yorkshire Terrier",
-    "Boxer",
-    "Pug"
-   ],
-   [
-    "What do sailors call the right side of a boat?",
-    "Starboard",
-    "Port",
-    "Stern",
-    "Bow"
-   ],
-   [
-    "Which of these banks are NOT authorized to issue currency notes in Hong Kong?",
-    "OCBC",
-    "HSBC",
-    "Standard Chartered",
-    "Bank of China"
-   ],
-   [
-    "In which country was the 1992 Summer Olympics Games held?",
-    "Spain",
-    "Russia",
-    "Korea",
-    "USA"
-   ],
-   [
-    "Which of these is NOT considered to be a colour that makes up the rainbow?",
-    "Pink",
-    "Blue",
-    "Violet",
-    "Orange"
-   ],
-   [
-    "What is the official language of Brazil?",
-    "Portuguese",
-    "Brazilian",
-    "Spanish",
-    "English"
-   ],
-   [
-    "How many colors are there in a rainbow?",
-    "7",
-    "8",
-    "9",
-    "10"
-   ],
-   [
-    "In which cardinal direction does the Sun rise from?",
-    "East",
-    "West",
-    "North",
-    "South"
-   ],
-   [
-    "Which of the following carbonated soft drinks were introduced first?",
-    "Dr. Pepper",
-    "Coca-Cola",
-    "Sprite",
-    "Mountain Dew"
-   ],
-   [
-    "Which of the following  British Monarchs never appeared on a circulated pound sterling coin?",
-    "Edward VIII",
-    "Victoria",
-    "George VI",
-    "Charles II"
-   ],
-   [
-    "What is the name of the company in Lethal Company?",
-    "The Company",
-    "Planet Scrap Co.",
-    "Lethal Robotics",
-    "Gordian Shipping Co."
-   ],
-   [
-    "What is the most commonly used noun in the English language?",
-    "Time",
-    "Home",
-    "Water",
-    "Man"
-   ],
-   [
-    "Who is considered the \"Father of Modern Philosophy\"?",
-    "René Descartes",
-    "Plato",
-    "Albert Einstein",
-    "Antoine Lavoiser"
-   ],
-   [
-    "What do sailors call the left side of a boat?",
-    "Port",
-    "Starboard",
-    "Bow",
-    "Stern"
-   ],
-   [
-    "If you are traveling at a speed of 80 mph, how long will it take you to drive 80 miles?",
-    "60 minutes",
-    "90 minutes",
-    "30 minutes",
-    "50 minutes"
-   ],
-   [
-    "What is the Spanish word for \"donkey\"?",
-    "Burro",
-    "Caballo",
-    "Toro",
-    "Perro"
-   ],
-   [
-    "On a dartboard, what number is directly opposite No. 1?",
-    "19",
-    "20",
-    "12",
-    "15"
-   ],
-   [
-    "What alcoholic drink is made from molasses?",
-    "Rum",
-    "Gin",
-    "Vodka",
-    "Whisky"
-   ],
-   [
-    "What does the 'S' stand for in the abbreviation SIM, as in SIM card?",
-    "Subscriber",
-    "Single",
-    "Secure",
-    "Solid"
-   ]
-  ],
-  "science": [
-   [
-    "What does CPR, the emergency procedure to assist someone who has suffered cardiac arrest, stand for?",
-    "Cardiopulmonary resuscitation",
-    "Chronic pain relief",
-    "Cancer pain release",
-    "Contraceptive prevalence rate"
-   ],
-   [
-    "Human cells typically have how many copies of each gene?",
+    "0",
     "2",
-    "1",
-    "4",
     "3"
    ],
    [
-    "The biggest distinction between a eukaryotic cell and a prokaryotic cell is:",
-    "The presence or absence of a nucleus",
-    "The overall size",
-    "The presence or absence of certain organelles",
-    "The mode of reproduction"
+    "Naturally occuring uranium primarily consists of which isotope?",
+    "238",
+    "235",
+    "239",
+    "233"
    ],
    [
-    "What is the scientific name of the knee cap?",
-    "Patella",
-    "Femur",
-    "Foramen Magnum",
-    "Scapula"
-   ],
-   [
-    "Which of the following is NOT a real element?",
-    "Vitrainium",
-    "Praseodymium",
-    "Hassium",
-    "Lutetium"
-   ],
-   [
-    "Which planet in the Solar System is the closest to the Sun?",
-    "Mercury",
-    "Earth",
-    "Mars",
-    "Venus"
-   ],
-   [
-    "In the Scoville scale, what is the hottest chemical?",
-    "Resiniferatoxin",
-    "Capsaicin",
-    "Dihydrocapsaicin",
-    "Tinyatoxin"
-   ],
-   [
-    "What is the atomic mass of Carbon?",
-    "12",
-    "14",
-    "16",
-    "10"
-   ],
-   [
-    "What is the colour of unoxidized blood?",
-    "Red",
-    "Blue",
-    "Purple",
-    "Green"
-   ],
-   [
-    "An organic compound is considered an alcohol if it has what functional group?",
-    "Hydroxyl",
-    "Carbonyl",
-    "Alkyl",
-    "Aldehyde"
+    "The Kākāpō is a large, flightless, nocturnal parrot native to which country?",
+    "New Zealand",
+    "South Africa",
+    "Australia",
+    "Madagascar"
    ],
    [
     "How many protons are in an oxygen atom?",
@@ -1075,25 +102,963 @@
     "Six"
    ],
    [
-    "What medication was once commonly used as rat poison?",
-    "Coumadin",
-    "Aspirin",
-    "Eliquis",
-    "Tylenol"
+    "Hippocampus is the Latin name for which marine creature?",
+    "Seahorse",
+    "Dolphin",
+    "Whale",
+    "Octopus"
    ],
    [
-    "What is the primary addictive substance found in tobacco?",
-    "Nicotine",
-    "Cathinone",
-    "Ephedrine",
-    "Glaucine"
+    "Which Landsat Satellite currently has had the longest operational life?",
+    "Landsat 5",
+    "Landsat 8",
+    "Landsat 7",
+    "Landsat 6"
    ],
    [
-    "Which desert is the only desert in the world where the \"Saguaro\" cactus grows indigenously?",
-    "The Sonoran Desert",
-    "The Gobi Desert",
-    "The Yuma Desert",
-    "The Arabian Desert"
+    "In Psychology, which need appears highest in the \"Maslow's hierarchy of needs\" pyramid?",
+    "Esteem",
+    "Love",
+    "Safety",
+    "Physiological"
+   ],
+   [
+    "Approximately how long is a year on Uranus?",
+    "84 Earth years",
+    "47 Earth years",
+    "62 Earth years",
+    "109 Earth years"
+   ],
+   [
+    "How many teeth does an adult rabbit have?",
+    "28",
+    "30",
+    "26",
+    "24"
+   ],
+   [
+    "What is the average amount of chinchillas born into a single litter?",
+    "2-3",
+    "10-15",
+    "5-8",
+    "15-18"
+   ]
+  ],
+  "music": [
+   [
+    "Brian May was the guitarist for which band?",
+    "Queen",
+    "Pink Floyd",
+    "Rolling Stones",
+    "The Doors"
+   ],
+   [
+    "What is the name of the 2016 studio album by the French electronic music duo Justice?",
+    "Woman",
+    "Randy",
+    "Safe and Sound",
+    "Pleasure"
+   ],
+   [
+    "What is the opening track on Lorde's Pure Heroine?",
+    "Tennis Court",
+    "Team",
+    "Royals",
+    "400 Lux"
+   ],
+   [
+    "In the song “The Ultimate Showdown of Ultimate Destiny,” who is the only one to survive the battle?",
+    "Mr. Rogers",
+    "Batman",
+    "Chuck Norris",
+    "Godzilla"
+   ],
+   [
+    "What was Raekwon the Chefs debut solo album?",
+    "Only Built 4 Cuban Linx",
+    "Shaolin vs Wu-Tang",
+    "The Wild",
+    "The Lex Diamond Story"
+   ],
+   [
+    "Whose albums included \"Back in Black\" and \"Ballbreaker\"?",
+    "AC/DC",
+    "Iron Maiden",
+    "Black Sabbath",
+    "Metallica"
+   ],
+   [
+    "What animal is featured on the cover of English electronic music group The Prodigy's album, \"The Fat of the Land\"?",
+    "Crab",
+    "Fox",
+    "Elephant",
+    "Tiger"
+   ],
+   [
+    "Which of the following is not a studio album by the band Pink Floyd?",
+    "Moving Pictures",
+    "The Dark Side of the Moon",
+    "Wish You Were Here",
+    "Animals"
+   ],
+   [
+    "Which Twitch streamer is the vocalist for Red Vox?",
+    "Vinesauce",
+    "The8BitDrummer",
+    "LIRIK",
+    "Sodapoppin"
+   ],
+   [
+    "In the metal band Slipknot, there are 9 members, which member labelled themselves number 6?",
+    "Shawn Crahan (Clown)",
+    "Sid Wilson",
+    "Cory Taylor",
+    "Mick Thomson"
+   ],
+   [
+    "Which of these songs is not on the \"untitled\" album by Led Zeppelin?",
+    "Celebration Day",
+    "Stairway to Heaven",
+    "Black Dog",
+    "Rock and Roll"
+   ],
+   [
+    "According to their 1974 hit, what were Brownsville Station doing \"In The Boys' Room\"?",
+    "Smokin'",
+    "Hangin'",
+    "Lovin'",
+    "Peein'"
+   ],
+   [
+    "How many semitones are in an octave?",
+    "12",
+    "7",
+    "11",
+    "14"
+   ],
+   [
+    "Which of these artists did NOT remix the song \"Faded\" by Alan Walker?",
+    "Skrillex",
+    "Tiësto",
+    "Slushii",
+    "Dash Berlin"
+   ],
+   [
+    "On the cover of 'Abbey Road,' which of the Beatles is not wearing shoes?",
+    "Paul McCartney",
+    "Ringo Starr",
+    "John Lennon",
+    "George Harrison"
+   ],
+   [
+    "Which M83 album is the song \"Midnight City\" featured in?",
+    "Hurry Up, We're Dreaming",
+    "Saturdays = Youth",
+    "Before the Dawn Heals Us",
+    "Junk"
+   ],
+   [
+    "When did the rapper Eazy-E die?",
+    "March 26, 1995",
+    "July 11, 1992",
+    "February 14, 1993",
+    "October 21, 1994"
+   ],
+   [
+    "Which album by American rapper Kanye West contained songs such as \"Love Lockdown\", \"Paranoid\" and \"Heartless\"?",
+    "808s & Heartbreak",
+    "Late Registration",
+    "The Life of Pablo",
+    "Graduation"
+   ],
+   [
+    "What is the name of Metallica's debut album, released in 1983?",
+    "Kill 'Em All",
+    "...And Justice for All",
+    "Master of Puppets",
+    "Countdown to Extinction"
+   ],
+   [
+    "Which Canadian reggae musician had a 1993 hit with the song 'Informer'?",
+    "Snow",
+    "Rain",
+    "Hail",
+    "Sleet"
+   ]
+  ],
+  "entertainment": [
+   [
+    "What is the cartoon character, Andy Capp, known as in Germany?",
+    "Willi Wakker",
+    "Dick Tingeler",
+    "Helmut Schmacker",
+    "Rod Tapper"
+   ],
+   [
+    "In the Harry Potter universe, who does Draco Malfoy end up marrying?",
+    "Astoria Greengrass",
+    "Pansy Parkinson",
+    "Millicent Bulstrode",
+    "Hermione Granger"
+   ],
+   [
+    "What is the name of Sherlock Holmes's brother?",
+    "Mycroft Holmes",
+    "Mederi Holmes",
+    "Martin Holmes",
+    "Herbie Hancock Holmes"
+   ],
+   [
+    "What are the names of the two \"Canon fan trolls\" in \"Homestuck\"?",
+    "Mierfa Durgas and Nektan Whelan",
+    "The Wrycrown and Voksea Olkido",
+    "Aikter Frekik and Xagrai Ollomu",
+    "Grekei Ceknux and Riya Camacho"
+   ],
+   [
+    "Which Russian author wrote the epic novel War and Peace?",
+    "Leo Tolstoy",
+    "Fyodor Dostoyevsky",
+    "Alexander Pushkin",
+    "Vladimir Nabokov"
+   ],
+   [
+    "Who was the original author of Frankenstein?",
+    "Mary Shelley",
+    "Edgar Allan Poe",
+    "Bram Stoker",
+    "H. P. Lovecraft"
+   ],
+   [
+    "Which famous book is sub-titled 'The Modern Prometheus'?",
+    "Frankenstein",
+    "Dracula",
+    "The Strange Case of Dr. Jekyll and Mr. Hyde",
+    "The Legend of Sleepy Hollow"
+   ],
+   [
+    "Which of these books was NOT written by the Czech author Karel Čapek?",
+    "Journey to the Center of the Earth",
+    "The War with the Newts",
+    "R.U.R. (Rossum's Universal Robots)",
+    "Dashenka, or the Life of a Puppy"
+   ],
+   [
+    "J.K. Rowling completed \"Harry Potter and the Deathly Hallows\" in which hotel in Edinburgh, Scotland?",
+    "The Balmoral",
+    "The Dunstane Hotel",
+    "Hotel Novotel",
+    "Sheraton Grand Hotel & Spa"
+   ],
+   [
+    "When was the Garfield comic first published?",
+    "1978",
+    "1982",
+    "1973",
+    "1988"
+   ],
+   [
+    "Who is the creator of the comic series \"The Walking Dead\"?",
+    "Robert Kirkman",
+    "Stan Lee",
+    "Malcolm Wheeler-Nicholson",
+    "Robert Crumb"
+   ],
+   [
+    "The book \"Fahrenheit 451\" was written by whom?",
+    "Ray Bradbury",
+    "R. L. Stine",
+    "Wolfgang Amadeus Mozart",
+    "Stephen King"
+   ],
+   [
+    "In \"Avatar: The Last Airbender\", which element does Aang begin to learn after being defrosted?",
+    "Water",
+    "Air",
+    "Earth",
+    "Fire"
+   ],
+   [
+    "In 1978, Superman teamed up with what celebrity, to defeat an alien invasion?",
+    "Muhammad Ali",
+    "Mike Tyson",
+    "Sylvester Stallone",
+    "Arnold Schwarzenegger"
+   ],
+   [
+    "Who created Ultron of Earth-616?",
+    "Henry Pym",
+    "Amadeus Cho",
+    "Tony Stark",
+    "Reed Richards"
+   ],
+   [
+    "Which of these characters live in a pineapple under the sea in the cartoon \"SpongeBob SquarePants\".",
+    "SpongeBob SquarePants",
+    "Patrick Star",
+    "Squidward Tentacles",
+    "Mr. Krabs"
+   ],
+   [
+    "In the Hellboy universe, what was Abe Sapien's birth name?",
+    "Langdon Everett Caul",
+    "Lord Baltimore",
+    "Sir Edward Grey",
+    "Landis Pope"
+   ],
+   [
+    "Which of these is NOT a Disney cartoon character?",
+    "Daffy Duck",
+    "Donald Duck",
+    "Daisy Duck",
+    "Scrooge McDuck"
+   ],
+   [
+    "What otherworldly land does Thor come from?",
+    "Asgard",
+    "Midgard",
+    "Jotunheim",
+    "Sovengarde"
+   ],
+   [
+    "What is the name of the gang that Ponyboy is a part of in the book, The Outsiders?",
+    "The Greasers",
+    "The Outsiders",
+    "The Mafia",
+    "The Socs"
+   ]
+  ],
+  "culture": [
+   [
+    "Who painted The Starry Night?",
+    "Vincent van Gogh",
+    "Pablo Picasso",
+    "Leonardo da Vinci",
+    "Michelangelo"
+   ],
+   [
+    "What is the name of the Greek god of peaceful deaths?",
+    "Thanatos",
+    "Tartarus",
+    "Hades",
+    "Moros"
+   ],
+   [
+    "Who painted \"American Gothic\"?",
+    "Grant Wood",
+    "Anita Malfatti",
+    "Pablo Picasso",
+    "Marc Chagall"
+   ],
+   [
+    "In \"Last Supper\" by Leonardo Da Vinci, what two colors were the robes worn by Jesus?",
+    "Red and Blue",
+    "Red and White",
+    "Red and Yellow",
+    "Red and Black"
+   ],
+   [
+    "What nationality was the famous artist Van Gogh?",
+    "Dutch",
+    "French",
+    "Russian",
+    "Polish"
+   ],
+   [
+    "What is a fundamental element of the Gothic style of architecture?",
+    "pointed arch",
+    "coffered ceilings",
+    "façades surmounted by a pediment",
+    "internal frescoes"
+   ],
+   [
+    "Which artist’s studio was known as 'The Factory'?",
+    "Andy Warhol",
+    "Roy Lichtenstein",
+    "David Hockney",
+    "Peter Blake"
+   ],
+   [
+    "What is the world's oldest known piece of fiction?",
+    "Epic of Gilgamesh",
+    "Papyrus of Ani",
+    "Code of Hammurabi",
+    "Rosetta Stone"
+   ],
+   [
+    "What French sculptor designed the Statue of Liberty?",
+    "Frédéric Auguste Bartholdi",
+    "Jean-Léon Gérôme",
+    "Auguste Rodin",
+    "Henri Matisse"
+   ],
+   [
+    "Who painted \"The Starry Night\"?",
+    "Vincent van Gogh",
+    "Edvard Munch",
+    "Pablo Picasso",
+    "Claude Monet"
+   ],
+   [
+    "What is the name of the first human being in Norse mythology?",
+    "Ask",
+    "Asmund",
+    "Ake",
+    "Asger"
+   ],
+   [
+    "An Ankh is the Egyptian Hieroglyph for what?",
+    "Life",
+    "Love",
+    "Hatred",
+    "Poison"
+   ],
+   [
+    "When was Salvador Dali's painting, \"The Persistence of Memory,\" completed?",
+    "1931",
+    "1932",
+    "1929",
+    "1934"
+   ],
+   [
+    "In Norse Mythology, what is the name of the symbol commonly referred to as the \"Tree of Life\"?",
+    "Yggdrasil",
+    "Ymir",
+    "Tree of the Earth",
+    "Odin's Roots"
+   ],
+   [
+    "Which of these paintings did Johannes Vermeer not paint?",
+    "Bacchus",
+    "Girl with a Pearl Earring",
+    "The Milkmaid",
+    "The Lacemaker"
+   ],
+   [
+    "Which Van Gogh painting depicts the view from his asylum in Saint-Rémy-de-Provence in southern France?",
+    "The Starry Night",
+    "Wheatfields with Crows",
+    "The Sower with Setting Sun",
+    "The Church at Auvers"
+   ],
+   [
+    "In Greek mythology, Persephone must return to the underworld because she had eaten what kind of seeds?",
+    "Pomegranate",
+    "Sunflower",
+    "Orange",
+    "Fig"
+   ],
+   [
+    "Which of these is not an additional variation of the color purple?",
+    "Kobicha",
+    "Byzantium",
+    "Pomp and Power",
+    "Palatinate"
+   ],
+   [
+    "In most traditions, who was the wife of Zeus?",
+    "Hera",
+    "Aphrodite",
+    "Athena",
+    "Hestia"
+   ],
+   [
+    "Who is the God Loki's son?",
+    "Fenrir",
+    "Odin",
+    "Hel",
+    "Sigyn"
+   ]
+  ],
+  "movies": [
+   [
+    "Which country does the YouTuber \"SinowBeats\" originate from?",
+    "Scotland",
+    "England",
+    "Sweden",
+    "Germany"
+   ],
+   [
+    "What is the correct phrase for the Latin saying \"Romanes Eunt Domus\" in Monty Python's Life of Brian?",
+    "Romani Ite Domum",
+    "Romans Go Home",
+    "Roxani Ite Domum",
+    "Tomate Ite Domum"
+   ],
+   [
+    "Guy's Grocery Games is hosted by which presenter?",
+    "Guy Fieri",
+    "Guy Martin",
+    "Guy Ritchie",
+    "Ainsley Harriott"
+   ],
+   [
+    "The \"Psycho\" series of videos on YouTube was created by which of the following?",
+    "RiDGiD STUDiOS",
+    "Dan Bell",
+    "Billy Familia",
+    "VeganGainz"
+   ],
+   [
+    "What was Nickelodeon's original name?",
+    "Pinwheel",
+    "MTVKids",
+    "KidsTV",
+    "Splat!"
+   ],
+   [
+    "In the 1964 film \"Zulu\", what song does the British Army company sing before the final battle?",
+    "Men of Harlech",
+    "Scotland the Brave",
+    "Colonel Bogey March",
+    "The British Grenadiers"
+   ],
+   [
+    "In Game of Thrones, what continent lies across the Narrow Sea from Westeros?",
+    "Essos",
+    "Easteros",
+    "Westereast",
+    "Esuntos"
+   ],
+   [
+    "In 2012, which movie won every category in the 32nd \"Golden Raspberry Awards\"?",
+    "Jack and Jill",
+    "The Girl with the Dragon Tattoo",
+    "Thor",
+    "The King's Speech"
+   ],
+   [
+    "In the show Stranger Things, what is Eleven's favorite breakfast food?",
+    "Eggo Waffles",
+    "Toast",
+    "Captain Crunch",
+    "Bacon and Eggs"
+   ],
+   [
+    "Which stand-up comedian voiced the talking parrot \"Iago\" in Disney's 1992 adaptation of Aladdin?",
+    "Gilbert Gottfried",
+    "Robin Williams",
+    "Pauly Shore",
+    "Jonathan Freeman"
+   ],
+   [
+    "In which 1955 film does Frank Sinatra play Nathan Detroit?",
+    "Guys and Dolls",
+    "Anchors Aweigh",
+    "From Here to Eternity",
+    "High Society"
+   ],
+   [
+    "In what Disney movie can you spot the character \"Pac-Man\" in if you look closely enough in some scenes?",
+    "Tron",
+    "Big Hero 6",
+    "Fantasia",
+    "Monsters, Inc."
+   ],
+   [
+    "What is the birth name of Michael Caine?",
+    "Maurice Micklewhite",
+    "Morris Coleman",
+    "Carl Myers",
+    "Martin Michaels"
+   ],
+   [
+    "What is the setting of the show \"Parks and Recreation\"?",
+    "Pawnee, Indiana",
+    "Eagleton, Indiana",
+    "Pasadena, California",
+    "London, England"
+   ],
+   [
+    "What is the name of Chris's brother in \"Everybody Hates Chris\"?",
+    "Drew",
+    "Jerome",
+    "Greg",
+    "Joe"
+   ],
+   [
+    "Which movie contains the quote, \"Say hello to my little friend!\"?",
+    "Scarface",
+    "Reservoir Dogs",
+    "Heat",
+    "Goodfellas"
+   ],
+   [
+    "What is the name of the mad scientist who owns Planet Express in Futurama?",
+    "Hubert J. Farnsworth",
+    "Philip J. Fry",
+    "Rick Sanchez",
+    "Ogden Wernstrom"
+   ],
+   [
+    "In \"Star Trek\", what is the Ferengi's First Rule of Acquisition?",
+    "Once you have their money, you never give it back.",
+    "Never place friendship above profit",
+    "Greed is Eternal",
+    "Never allow family to stand in the way of opportunity"
+   ],
+   [
+    "In which year did the British television series \"The Bill\" end?",
+    "2010",
+    "2001",
+    "2007",
+    "2012"
+   ],
+   [
+    "What is the name of the pirate that sings the intro to \"Spongebob Squarepants\"?",
+    "Painty",
+    "Patchy",
+    "Lloyd",
+    "Larry"
+   ]
+  ],
+  "places": [
+   [
+    "Which of the following is not a megadiverse country - one that harbors a high number of the earth's endemic species?",
+    "Thailand",
+    "Peru",
+    "Mexico",
+    "South Africa"
+   ],
+   [
+    "All of the following are towns/villages in the Pacific Island nation of Kiribati EXCEPT:",
+    "Urutora",
+    "Rungata",
+    "London",
+    "Washington"
+   ],
+   [
+    "Santorini is an island belonging to what European Country?",
+    "Greece",
+    "Italy",
+    "Spain",
+    "Turkey"
+   ],
+   [
+    "Which of these places is a location in Cornwall?",
+    "Barcelona",
+    "Madrid",
+    "Alicante",
+    "Lisbon"
+   ],
+   [
+    "What is the capital of Seychelles?",
+    "Victoria",
+    "Luanda",
+    "N'Djamena",
+    "Tripoli"
+   ],
+   [
+    "Which is the world's longest river?",
+    "Nile",
+    "Missouri",
+    "Amazon",
+    "Yangtze"
+   ],
+   [
+    "What year is on the flag of the US state Wisconsin?",
+    "1848",
+    "1634",
+    "1783",
+    "1901"
+   ],
+   [
+    "What is Russia's second-largest city?",
+    "Saint Petersburg",
+    "Minsk",
+    "Nizhny Novgorod",
+    "Vladivostok"
+   ],
+   [
+    "Which of these countries is the smallest by population?",
+    "Norway",
+    "Slovakia",
+    "Finland",
+    "Hong Kong"
+   ],
+   [
+    "What is special about Lake Titicaca?",
+    "Highest navigable lake",
+    "Longest lake in the world",
+    "Deepest lake in the world",
+    "Remains frozen all year round"
+   ],
+   [
+    "What is the name of the capital of Turkey?",
+    "Ankara",
+    "Istanbul",
+    "Izmir",
+    "Bursa"
+   ],
+   [
+    "The derisive acronym \"PIIGS\" refers to which of the following European countries and their economic statuses?",
+    "Portugal, Ireland, Italy, Greece, Spain",
+    "Poland, Iceland, Italy, Greece, Serbia",
+    "Poland, Iceland, Italy, Greenland, Spain",
+    "Portugal, Iceland, Ireland, Greece, Serbia"
+   ],
+   [
+    "Where is the fast food chain \"Panda Express\" headquartered?",
+    "Rosemead, California",
+    "Sacramento, California",
+    "Fresno, California",
+    "San Diego, California"
+   ],
+   [
+    "Which country has the abbreviation \"CH\"?",
+    "Switzerland",
+    "China",
+    "Canada",
+    "No Country"
+   ],
+   [
+    "Where is the Volga River?",
+    "Russia",
+    "Bulgaria",
+    "India",
+    "Sweden"
+   ],
+   [
+    "What is the region conjoining Pakistan, India, and China with unknown leadership called?",
+    "Kashmir",
+    "Andorra",
+    "Gibraltar",
+    "Quin"
+   ],
+   [
+    "What is the capital of Lithuania?",
+    "Vilnius",
+    "Tallinn",
+    "Helsinki",
+    "Riga"
+   ],
+   [
+    "The Japanese district Akihabara is also known by what nickname?",
+    "Electric Town",
+    "Moon Walk River",
+    "Otaku Central",
+    "Big Eyes"
+   ],
+   [
+    "Which of the following geographic features is a ring-shaped coral reef, island, or series of islets?",
+    "Atoll",
+    "Peninsula",
+    "Isthmus",
+    "Delta"
+   ],
+   [
+    "Where is the city of Haarlem located?",
+    "The Netherlands",
+    "Germany",
+    "United States",
+    "Switzerland"
+   ]
+  ],
+  "general": [
+   [
+    "What is the name of the company in Lethal Company?",
+    "The Company",
+    "Planet Scrap Co.",
+    "Lethal Robotics",
+    "Gordian Shipping Co."
+   ],
+   [
+    "Which mountain has the highest peak in Europe?",
+    "Mount Elbrus, Russia",
+    "Shkhara, Georgia",
+    "Mount Ararat, Turkey",
+    "Mont Blanc, France"
+   ],
+   [
+    "What is the German word for \"spoon\"?",
+    "Löffel",
+    "Gabel",
+    "Messer",
+    "Essstäbchen"
+   ],
+   [
+    "Rolex is a company that specializes in what type of product?",
+    "Watches",
+    "Cars",
+    "Computers",
+    "Sports equipment"
+   ],
+   [
+    "To which language family does Kazakh belong?",
+    "Turkic",
+    "Mongolic",
+    "Indo-European",
+    "Uralic"
+   ],
+   [
+    "What did the Spanish autonomous community of Catalonia ban in 2010, that took effect in 2012?",
+    "Bullfighting",
+    "Fiestas",
+    "Flamenco",
+    "Mariachi"
+   ],
+   [
+    "What is the Portuguese word for \"Brazil\"?",
+    "Brasil",
+    "Brazil",
+    "Brasilia",
+    "Brasíl"
+   ],
+   [
+    "The American company \"Campbell's\" is most well known for making what food product?",
+    "Canned soups",
+    "Chocolate",
+    "Soft drinks",
+    "Sausages"
+   ],
+   [
+    "The early part of which decade, did the Goth Subculture begin?",
+    "1980s",
+    "1990s",
+    "2000s",
+    "1970s"
+   ],
+   [
+    "In 2013 how much money was lost by Nigerian scams?",
+    "$12.7 Billion",
+    "$95 Million",
+    "$956 Million",
+    "$2.7 Billion"
+   ],
+   [
+    "If you are traveling at a speed of 80 mph, how long will it take you to drive 80 miles?",
+    "60 minutes",
+    "90 minutes",
+    "30 minutes",
+    "50 minutes"
+   ],
+   [
+    "Who is considered the \"Father of Modern Philosophy\"?",
+    "René Descartes",
+    "Plato",
+    "Albert Einstein",
+    "Antoine Lavoiser"
+   ],
+   [
+    "According to Sherlock Holmes, \"If you eliminate the impossible, whatever remains, however improbable, must be the...\"",
+    "Truth",
+    "Answer",
+    "Cause",
+    "Source"
+   ],
+   [
+    "\"Nephelococcygia\" is the practice of doing what?",
+    "Finding shapes in clouds",
+    "Sleeping with your eyes open",
+    "Breaking glass with your voice",
+    "Swimming in freezing water"
+   ],
+   [
+    "In past times, what would a gentleman keep in his fob pocket?",
+    "Watch",
+    "Money",
+    "Keys",
+    "Notebook"
+   ],
+   [
+    "Where is the train station \"Llanfair­pwllgwyngyll­gogery­chwyrn­drobwll­llan­tysilio­gogo­goch\"?",
+    "Wales",
+    "Moldova",
+    "Czech Republic",
+    "Denmark"
+   ],
+   [
+    "According to the nursery rhyme, what fruit did Little Jack Horner pull out of his Christmas pie?",
+    "Plum",
+    "Apple",
+    "Peach",
+    "Pear"
+   ],
+   [
+    "What is the largest living species of penguin?",
+    "Emperor",
+    "King",
+    "Gentoo",
+    "Adele"
+   ],
+   [
+    "What zodiac sign is represented by a pair of scales?",
+    "Libra",
+    "Aries",
+    "Capricorn",
+    "Sagittarius"
+   ],
+   [
+    "Which of the following is not an Ivy League University?",
+    "Stanford",
+    "University of Pennsylvania",
+    "Harvard",
+    "Princeton"
+   ]
+  ],
+  "science": [
+   [
+    "Which NASA Space Shuttle broke apart during atmospheric re-entry on February 1, 2003?",
+    "Columbia",
+    "Challenger",
+    "Discovery",
+    "Endeavour"
+   ],
+   [
+    "What is the unit of electrical capacitance?",
+    "Farad",
+    "Gauss",
+    "Henry",
+    "Watt"
+   ],
+   [
+    "Which of these bones is hardest to break?",
+    "Femur",
+    "Cranium",
+    "Humerus",
+    "Tibia"
+   ],
+   [
+    "What genetic disease is caused by having an extra Y chromosome (XYY)?",
+    "Jacob's Syndrome",
+    "Klinefelter's Syndrome",
+    "Turner's Syndrome",
+    "Down Syndrome"
+   ],
+   [
+    "What is isobutylphenylpropanoic acid more commonly known as?",
+    "Ibuprofen",
+    "Morphine",
+    "Ketamine",
+    "Aspirin"
+   ],
+   [
+    "Which of the following spacecraft never touched the moon?",
+    "Mariner 4",
+    "Apollo 11",
+    "Luna 2",
+    "SMART-1"
+   ],
+   [
+    "What is the scientific term for 'taste'?",
+    "Gustatory Perception",
+    "Olfaction",
+    "Somatosensation",
+    "Auditory Perception"
+   ],
+   [
+    "How many objects are equivalent to one mole?",
+    "6.022 x 10^23",
+    "6.002 x 10^22",
+    "6.022 x 10^22",
+    "6.002 x 10^23"
+   ],
+   [
+    "Which of these chemical compounds is NOT found in gastric acid?",
+    "Sulfuric acid",
+    "Hydrochloric acid",
+    "Potassium chloride",
+    "Sodium chloride"
    ],
    [
     "How many laws of thermodynamics are there?",
@@ -1103,42 +1068,126 @@
     "Five"
    ],
    [
-    "What does the term \"isolation\" refer to in microbiology?",
-    "The separation of a strain from a natural, mixed population of living microbes",
-    "A lack of nutrition in microenviroments",
-    "The nitrogen level in soil",
-    "Testing effects of certain microorganisms in an isolated enviroments, such as caves"
+    "What cell organelle is known as \"the powerhouse of the cell?\"",
+    "Mitochondria",
+    "Nucleus",
+    "Golgi apparatus",
+    "Endoplasmic reticulum"
    ],
    [
-    "Which noble gas has the lowest atomic number?",
+    "\"The Big Bang Theory\" was first theorized by a priest of what religious ideology?",
+    "Catholic",
+    "Christian",
+    "Jewish",
+    "Islamic"
+   ],
+   [
+    "Deuterium is an isotope of which element?",
+    "Hydrogen",
+    "Nitrogen",
     "Helium",
-    "Neon",
-    "Argon",
-    "Krypton"
+    "Neon"
    ],
    [
-    "What is the Linnean name of the domestic apple tree?",
-    "Malus pumila",
-    "Malus americana",
-    "Pomus domestica",
-    "Appelus delectica"
+    "The medial meniscus forms which part of what joint in the human body?",
+    "Knee",
+    "Elbow",
+    "Ankle",
+    "Shoulder"
    ],
    [
-    "What is the standard SI unit for mass?",
-    "Kilogram",
-    "Tonne",
-    "Pound",
-    "Gram"
+    "Which of the following is NOT a real element?",
+    "Vitrainium",
+    "Praseodymium",
+    "Hassium",
+    "Lutetium"
    ],
    [
-    "What term is best associated with Sigmund Freud?",
-    "Psychoanalysis",
-    "Cognitive-Behavioral Therapy",
-    "Theory of Gravity",
-    "Dialectical Behavior Therapy"
+    "What does CPR, the emergency procedure to assist someone who has suffered cardiac arrest, stand for?",
+    "Cardiopulmonary resuscitation",
+    "Chronic pain relief",
+    "Cancer pain release",
+    "Contraceptive prevalence rate"
+   ],
+   [
+    "Which of the following men does not have a chemical element named after him?",
+    "Sir Isaac Newton",
+    "Albert Einstein",
+    "Niels Bohr",
+    "Enrico Fermi"
+   ],
+   [
+    "Which desert is the only desert in the world where the \"Saguaro\" cactus grows indigenously?",
+    "The Sonoran Desert",
+    "The Gobi Desert",
+    "The Yuma Desert",
+    "The Arabian Desert"
+   ],
+   [
+    "What did Gregory Mendel use to test genetic crossovers?",
+    "Peas",
+    "Cats",
+    "Flowers",
+    "Parrots"
+   ],
+   [
+    "How many teeth does the average adult mouth have (except for wisdom teeth)?",
+    "32",
+    "36",
+    "20",
+    "28"
    ]
   ],
   "history": [
+   [
+    "What is the oldest US state?",
+    "Delaware",
+    "Rhode Island",
+    "Maine",
+    "Virginia"
+   ],
+   [
+    "Who crowned Charlemagne as Holy Roman Emperor on Christmas Day in 800?",
+    "Pope Leo III",
+    "Pope Urban IV",
+    "Pope Stephen V",
+    "Pope Valentine"
+   ],
+   [
+    "In which country was the Statue of Liberty built and exported to the United States of America?",
+    "France",
+    "Germany",
+    "Spain",
+    "England"
+   ],
+   [
+    "One of the deadliest pandemics, the \"Spanish Flu\", killed off what percentage of the human world population at the time?",
+    "3 to 6 percent",
+    "6 to 10 percent",
+    "1 to 3 percent",
+    "less than 1 percent"
+   ],
+   [
+    "Who was the first president born in the independent United States?",
+    "Martin Van Buren",
+    "John Adams",
+    "George Washington",
+    "James Monroe"
+   ],
+   [
+    "Which U.S. president took part in the Potsdam Conference, where the Allies reached a peace settlement with Germany?",
+    "Harry S. Truman",
+    "Dwight D. Eisenhower",
+    "Franklin D. Roosevelt",
+    "Herbert Hoover"
+   ],
+   [
+    "What historical event was Tchaikovsky's 1812 Overture referencing?",
+    "The Napoleonic Wars",
+    "The American War of 1812",
+    "The Russian Revolution",
+    "The Charge of the Light Brigade (Crimean War)"
+   ],
    [
     "Who was Hannibal?",
     "Carthaginian general",
@@ -1147,251 +1196,132 @@
     "Greek philosopher"
    ],
    [
-    "When was the United States National Security Agency established?",
-    "November 4, 1952",
-    "July 26, 1908",
-    "July 1, 1973",
-    "November 25, 2002"
+    "What was the official German currency until 2002?",
+    "Mark",
+    "Frank",
+    "Pound sterling",
+    "Reichtoken"
    ],
    [
-    "Who was the first man to travel into outer space?",
-    "Yuri Gagarin",
-    "Virgil Ivan \"Gus\" Grissom",
-    "Neil Armstrong",
-    "Buzz Aldrin"
+    "Which German field marshal was known as the `Desert Fox`?",
+    "Erwin Rommel",
+    "Ernst Busch",
+    "Wolfram Freiherr von Richthofen",
+    "Wilhelm List"
    ],
    [
-    "Which King of England was faced with the Peasants' Revolt in 1381?",
-    "Richard II",
-    "Edward III",
-    "Edward II",
-    "Henry IV"
+    "Which of these 1900s tanks were designed and built BEFORE the others?",
+    "Renault FT",
+    "M4 Sherman",
+    "Panzer IV",
+    "Cromwell"
    ],
    [
-    "Which country gifted the Statue of Liberty to the United States of America?",
-    "France",
-    "Spain",
-    "England",
-    "Germany"
+    "King Henry VIII was the second monarch of which European royal house?",
+    "Tudor",
+    "York",
+    "Stuart",
+    "Lancaster"
    ],
    [
-    "The fraudelent doctor John R. Brinkley acummulated great fame and wealth in the early 1900s offering what service?",
-    "Goat testicles transplant",
-    "Pig blood transfusion",
-    "Cow liver transplant",
-    "Turkey breast implants"
+    "The Arab Spring was a series of protests and rebellions that began in which of these Arab nations?",
+    "Tunisia",
+    "Morocco",
+    "Syria",
+    "Egypt"
    ],
    [
-    "What is the name given to the series of confrontations between the UK and Iceland over North Atlantic fishing rights?",
-    "The Cod Wars",
-    "The Lobster Wars",
-    "The Halibut Wars",
-    "The Mackerel Wars"
+    "In 1547 who became the 1st Tsar of Russia",
+    "Ivan the Terrible",
+    "Alexis of Russia",
+    "Mikhail Romanov",
+    "Peter the Great"
    ],
    [
-    "How was Socrates executed?",
-    "Poison",
-    "Decapitation",
-    "Firing squad",
-    "Crucifixion"
+    "Which of the following years is commonly referred to as the \"Year Without a Summer\"?",
+    "1816",
+    "1823",
+    "1813",
+    "1808"
    ],
    [
-    "The creator of the Enigma Cypher and Machine was of what nationality?",
-    "German",
-    "American",
-    "British",
-    "Polish"
+    "When was the People's Republic of China founded?",
+    "October 1, 1949",
+    "April 3, 1947",
+    "May 7, 1945",
+    "December 6, 1950"
    ],
    [
-    "What was the real name of the Albanian national leader Skanderbeg?",
-    "Gjergj Kastrioti",
-    "Diturak Zhulati",
-    "Iskander Bejko",
-    "Mirash Krasniki"
+    "The catastrophic nuclear accident that occurred in Ukraine in 1986 occurred at which power plant?",
+    "Chernobyl",
+    "Ignalina",
+    "Mayak",
+    "Kursk"
    ],
    [
-    "The minigun was designed in 1960 by which manufacturer.",
-    "General Electric",
-    "Colt Firearms",
-    "Heckler & Koch",
-    "Sig Sauer"
+    "In the Seven Wonders of the World, which wonder is the only that has survived to this day?",
+    "Great Pyramid of Giza",
+    "Colossus of Rhodes",
+    "Lighthouse of Alexandria",
+    "Statue of Zeus at Olympia"
    ],
    [
-    "Which infamous European traitor was known as \"the last person to enter Parliament with honest intentions\"?",
-    "Guy Fawkes",
-    "Robert Catesby",
-    "Francis Tresham",
-    "Everard Digby"
+    "Who was among those killed in the 2010 Smolensk, Russia plane crash tragedy?",
+    "The Polish President",
+    "Pope John Paul II",
+    "Bang-Ding Ow",
+    "Albert Putin"
    ],
    [
-    "Who was the Prime Minister of Japan when Japan declared war on the US?",
-    "Hideki Tojo",
-    "Michinomiya Hirohito",
-    "Isoroku Yamamoto",
-    "Fumimaro Konoe"
-   ],
-   [
-    "On what street did the 1666 Great Fire of London start?",
-    "Pudding Lane",
-    "Baker Street",
-    "Houses of Parliament",
-    "St Paul's Cathedral"
-   ],
-   [
-    "Joseph Smith was the founder of what religion?",
-    "Mormonism",
-    "Buddhism",
-    "Christianity",
-    "Hinduism"
-   ],
-   [
-    "The original Roman alphabet lacked the following letters EXCEPT:",
-    "X",
-    "W",
-    "U",
-    "J"
-   ],
-   [
-    "When did the Battle of the Bulge end?",
-    "January 25, 1945",
-    "August 6, 1945",
-    "December 7, 1941",
-    "December 16, 1944"
-   ],
-   [
-    "How long did World War II last?",
-    "6 years",
-    "4 years",
-    "5 years",
-    "7 years"
-   ],
-   [
-    "With which Greek philosopher would you associate the phrase, \"I know that I know nothing\"?",
-    "Socrates",
-    "Aristotle",
-    "Plato",
-    "Pythagoras"
-   ],
-   [
-    "What event marked the start of World War II?",
-    "Invasion of Poland (1939)",
-    "Invasion of Russia (1942)",
-    "Battle of Britain (1940)",
-    "Invasion of Normandy (1944)"
+    "The Ottoman Empire was dissolved after their loss in which war?",
+    "World War I",
+    "Crimean War",
+    "Serbian Revolution",
+    "Second Balkan War"
    ]
   ],
   "sport": [
    [
-    "How many players are there in an association football/soccer team?",
-    "11",
-    "10",
-    "9",
-    "8"
+    "How many scoring zones are there on a conventional dart board?",
+    "82",
+    "62",
+    "42",
+    "102"
    ],
    [
-    "Which country won the 2018 FIFA World Cup hosted in Russia?",
-    "France",
-    "Croatia",
-    "Belgium",
-    "England"
+    "What was Sir Donald Bradman's batting average in test matches?",
+    "99.94",
+    "100",
+    "69.51",
+    "44.78"
    ],
    [
-    "Which wrestler won the 2019 Men’s Royal Rumble?",
-    "Seth Rollins",
-    "Braun Strowman",
-    "AJ Styles",
-    "Andrade"
+    "Which year was the third Super Bowl held?",
+    "1969",
+    "1968",
+    "1971",
+    "1970"
    ],
    [
-    "Which city did the former NHL team \"The Nordiques\" originiate from?",
-    "Quebec City",
-    "Houston",
-    "Montreal",
-    "New York"
+    "Who is often called \"the Maestro\" in the men's tennis circuit?",
+    "Roger Federer",
+    "Bill Tilden",
+    "Boris Becker",
+    "Pete Sampras"
    ],
    [
-    "Who won the 2017 Formula One World Drivers' Championship?",
-    "Lewis Hamilton",
-    "Sebastian Vettel",
-    "Nico Rosberg",
-    "Max Verstappen"
+    "Who did Drew Brees pass in all time NFL passing yards in 2018?",
+    "Peyton Manning",
+    "Tom Brady",
+    "Dan Marino",
+    "Joe Montana"
    ],
    [
-    "Which team has won the most Stanley Cups in the NHL?",
-    "Montreal Canadians",
-    "Chicago Blackhawks",
-    "Toronto Maple Leafs",
-    "Detroit Red Wings"
-   ],
-   [
-    "Who won the premier league title in the 2015-2016 season following a fairy tale run?",
-    "Leicester City",
-    "Tottenham Hotspur",
-    "Watford",
-    "Stoke City"
-   ],
-   [
-    "What country hosted the 2014 Winter Olympics?",
-    "Russia",
-    "Canada",
-    "United States",
-    "Germany"
-   ],
-   [
-    "Who won the 2018 Monaco Grand Prix?",
-    "Daniel Ricciardo",
-    "Sebastian Vettel",
-    "Kimi Raikkonen",
-    "Lewis Hamilton"
-   ],
-   [
-    "What is the highest belt you can get in Taekwondo?",
-    "Black",
-    "White",
-    "Red",
-    "Green"
-   ],
-   [
-    "In bowling, what is the term used for getting three consecutive strikes?",
-    "Turkey",
-    "Flamingo",
-    "Birdie",
-    "Eagle"
-   ],
-   [
-    "Which year did Jenson Button won his first ever Formula One World Drivers' Championship?",
-    "2009",
-    "2010",
-    "2007",
-    "2006"
-   ],
-   [
-    "Which of these English football clubs is based in Liverpool?",
-    "Everton",
-    "West Ham United",
-    "Crystal Palace",
-    "Arsenal"
-   ],
-   [
-    "Which of these NHL teams originally played in Atlanta?",
-    "Calgary Flames",
-    "St. Louis Blues",
-    "Minnesota Wild",
-    "Vancouver Canucks"
-   ],
-   [
-    "In what year did Steaua București win the European Cup, actual UEFA Champions League, against FC Barcelona?",
-    "1986",
-    "1990",
-    "1982",
-    "1989"
-   ],
-   [
-    "Who won NFL Super Bowl LI? (51)",
-    "Patriots",
-    "Falcons",
-    "Broncos",
-    "Eagles"
+    "Where was the Games of the XXII Olympiad held?",
+    "Moscow",
+    "Barcelona",
+    "Tokyo",
+    "Los Angeles"
    ],
    [
     "Who won the \"Champions League\" in 1999?",
@@ -1401,76 +1331,104 @@
     "Liverpool"
    ],
    [
-    "Who is regarded as the best Romanian footballer of all time?",
-    "Gheorghe Hagi",
-    "Cristian Chivu",
-    "Nicolae Dobrin",
-    "Gheorghe Popescu"
+    "Which Formula One driver was nicknamed 'The Professor'?",
+    "Alain Prost",
+    "Ayrton Senna",
+    "Niki Lauda",
+    "Emerson Fittipaldi"
    ],
    [
-    "How many soccer players should be on the field at the same time?",
-    "22",
-    "20",
-    "24",
-    "26"
+    "Which boxer was banned for taking a bite out of Evander Holyfield's ear in 1997?",
+    "Mike Tyson",
+    "Roy Jones Jr.",
+    "Evander Holyfield",
+    "Lennox Lewis"
    ],
    [
-    "Which male player won the gold medal of table tennis singles in 2016 Olympics Games?",
-    "Ma Long (China)",
-    "Zhang Jike (China)",
-    "Jun Mizutani (Japan)",
-    "Vladimir Samsonov (Belarus)"
+    "Which player has scored the most goals in the England Premier League (EPL)?",
+    "Alan Shearer",
+    "Wayne Rooney",
+    "Lionel Messi",
+    "Didier Drogba"
+   ],
+   [
+    "In what country were the 2014 Winter Olympics held in the town of Sochi?",
+    "Russia",
+    "South Korea",
+    "Norway",
+    "Canada"
+   ],
+   [
+    "Which of the following Grand Slam tennis tournaments occurs LAST?",
+    "US Open",
+    "French Open",
+    "Wimbledon",
+    "Australian Open"
+   ],
+   [
+    "What sport features the terms love, deuce, match and volley?",
+    "Tennis",
+    "Cricket",
+    "Basketball",
+    "Curling"
+   ],
+   [
+    "Which team won 2014 FIFA World Cup in Brazil?",
+    "Germany",
+    "Argentina",
+    "Brazil",
+    "Netherlands"
+   ],
+   [
+    "Which of these English football clubs is based in Liverpool?",
+    "Everton",
+    "West Ham United",
+    "Crystal Palace",
+    "Arsenal"
+   ],
+   [
+    "Which country won the 2018 FIFA World Cup hosted in Russia?",
+    "France",
+    "Croatia",
+    "Belgium",
+    "England"
+   ],
+   [
+    "Which of the following player scored a hat-trick during their Manchester United debut?",
+    "Wayne Rooney",
+    "Cristiano Ronaldo",
+    "Robin Van Persie",
+    "David Beckham"
+   ],
+   [
+    "Who won the premier league title in the 2015-2016 season following a fairy tale run?",
+    "Leicester City",
+    "Tottenham Hotspur",
+    "Watford",
+    "Stoke City"
+   ],
+   [
+    "Hockey player Wayne Gretzky was born in what Canadian province?",
+    "Ontario",
+    "British Columbia",
+    "Quebec",
+    "Alberta"
+   ],
+   [
+    "What national team won the first UEFA Nations League?",
+    "Portugal",
+    "Netherlands",
+    "England",
+    "Switzerland"
    ]
   ],
   "tech": [
    [
-    "What does the Prt Sc button do?",
-    "Captures what's on the screen and copies it to your clipboard",
-    "Nothing",
-    "Saves a .png file of what's on the screen in your screenshots folder in photos",
-    "Closes all windows"
-   ],
-   [
-    "Who is the original author of the realtime physics engine called PhysX?",
-    "NovodeX",
-    "Ageia",
-    "Nvidia",
-    "AMD"
-   ],
-   [
-    "In computing, what does LAN stand for?",
-    "Local Area Network",
-    "Long Antenna Node",
-    "Light Access Node",
-    "Land Address Navigation"
-   ],
-   [
-    "What is the codename of the eighth generation Intel Core micro-architecture launched in October 2017?",
-    "Coffee Lake",
-    "Sandy Bridge",
-    "Skylake",
-    "Broadwell"
-   ],
-   [
-    "The Windows OS was delevoped by which company?",
-    "Microsoft",
-    "Apple",
-    "Nokia",
-    "IBM"
-   ],
-   [
-    "Which of these is the name for the failed key escrow device introduced by the National Security Agency in 1993?",
-    "Clipper Chip",
-    "Enigma Machine",
-    "Skipjack",
-    "Nautilus"
-   ],
-   [
-    "Which RAID array type is associated with data mirroring?",
-    "RAID 1",
-    "RAID 0",
-    "RAID 10",
-    "RAID 5"
+    ".rs is the top-level domain for what country?",
+    "Serbia",
+    "Romania",
+    "Russia",
+    "Rwanda"
    ],
    [
     "What port does HTTP run on?",
@@ -1480,104 +1438,244 @@
     "23"
    ],
    [
-    "What is the correct term for the metal object in between the CPU and the CPU fan within a computer system?",
-    "Heat Sink",
-    "CPU Vent",
-    "Temperature Decipator",
-    "Heat Vent"
+    "How many values can a single byte represent?",
+    "256",
+    "8",
+    "1",
+    "1024"
    ],
    [
-    "On which day did the World Wide Web go online?",
-    "December 20, 1990",
-    "December 17, 1996",
-    "November 12, 1990",
-    "November 24, 1995"
+    "What does GHz stand for?",
+    "Gigahertz",
+    "Gigahotz",
+    "Gigahetz",
+    "Gigahatz"
    ],
    [
-    "How many Hz does the video standard PAL support?",
-    "50",
-    "59",
-    "60",
-    "25"
+    "On Twitter, what was the original character limit for a Tweet?",
+    "140",
+    "120",
+    "160",
+    "100"
    ],
    [
-    "Who invented the \"Spanning Tree Protocol\"?",
-    "Radia Perlman",
-    "Paul Vixie",
-    "Vint Cerf",
-    "Michael Roberts"
+    "Which coding language was the #1 programming language in terms of usage on GitHub in 2015?",
+    "JavaScript",
+    "C#",
+    "Python",
+    "PHP"
    ],
    [
-    "Generally, which component of a computer draws the most power?",
-    "Video Card",
-    "Hard Drive",
-    "Processor",
-    "Power Supply"
+    "Which one of these is not an official development name for a Ubuntu release?",
+    "Mystic Mansion",
+    "Trusty Tahr",
+    "Utopic Unicorn",
+    "Wily Werewolf"
    ],
    [
-    "What does RAID stand for?",
-    "Redundant Array of Independent Disks",
-    "Rapid Access for Indexed Devices",
-    "Range of Applications with Identical Designs",
-    "Randomized Abstract Identification Description"
+    "Which of these Cherry MX mechanical keyboard switches is both tactile and clicky?",
+    "Cherry MX Blue",
+    "Cherry MX Black",
+    "Cherry MX Red",
+    "Cherry MX Brown"
    ],
    [
-    "Which computer hardware device provides an interface for all other connected devices to communicate?",
-    "Motherboard",
+    "What is the most preferred image format used for logos in the Wikimedia database?",
+    ".svg",
+    ".png",
+    ".jpeg",
+    ".gif"
+   ],
+   [
+    "What was the name of the image that features as the default background wallpaper for Windows XP?",
+    "Bliss",
+    "Azul",
+    "Red moon desert",
+    "Tulips"
+   ],
+   [
+    "Which of the following computer components can be built using only NAND gates?",
+    "ALU",
+    "CPU",
+    "RAM",
+    "Register"
+   ],
+   [
+    "What does SSD stand for?",
+    "Solid State Drive",
+    "Solution Source Disk",
+    "Solid State Disk",
+    "Source Solution Drive"
+   ],
+   [
+    "What does CPU stand for?",
     "Central Processing Unit",
-    "Hard Disk Drive",
-    "Random Access Memory"
+    "Central Process Unit",
+    "Computer Personal Unit",
+    "Central Processor Unit"
    ],
    [
-    "Which of these was the name of a bug found in April 2014 in the publicly available OpenSSL cryptography library?",
-    "Heartbleed",
-    "Shellshock",
-    "Corrupted Blood",
-    "Shellscript"
+    "In networking, what does OSPF stand for?",
+    "Open Shortest Path First",
+    "Order State Part First",
+    "Order Sense Ping Find",
+    "Open Signal Path Finder"
    ],
    [
-    "Which data structure does FILO apply to?",
-    "Stack",
-    "Queue",
-    "Heap",
-    "Tree"
+    "The series of the Intel HD graphics generation succeeding that of the 5000 and 6000 series (Broadwell) is called:",
+    "HD Graphics 500",
+    "HD Graphics 700",
+    "HD Graphics 600",
+    "HD Graphics 7000"
    ],
    [
-    "What was the first Android version specifically optimized for tablets?",
-    "Honeycomb",
-    "Eclair",
-    "Froyo",
-    "Marshmellow"
+    "How long is an IPv6 address?",
+    "128 bits",
+    "32 bits",
+    "64 bits",
+    "128 bytes"
    ],
    [
-    "All of the following programs are classified as raster graphics editors EXCEPT:",
-    "Inkscape",
-    "Paint.NET",
-    "GIMP",
-    "Adobe Photoshop"
+    "In CSS, which of these values CANNOT be used with the \"position\" property?",
+    "center",
+    "static",
+    "absolute",
+    "relative"
    ],
    [
-    "Nvidia's headquarters are based in which Silicon Valley city?",
-    "Santa Clara",
-    "Palo Alto",
-    "Cupertino",
-    "Mountain View"
+    "How many kilobytes in one gigabyte (in decimal)?",
+    "1000000",
+    "1024",
+    "1000",
+    "1048576"
+   ],
+   [
+    "Which of these is the name for the failed key escrow device introduced by the National Security Agency in 1993?",
+    "Clipper Chip",
+    "Enigma Machine",
+    "Skipjack",
+    "Nautilus"
+   ],
+   [
+    "What is the number of keys on a standard Windows Keyboard?",
+    "104",
+    "64",
+    "94",
+    "76"
    ]
   ],
   "gaming": [
    [
-    "Which Grand Theft Auto (GTA) games have the same setting?",
-    "GTA V and GTA San Andreas",
-    "GTA V and GTA Vice City",
-    "GTA IV and GTA San Andreas",
-    "GTA IV and GTA Vice City"
+    "Which one of these nations was added to Civilization V with the \"Gods & Kings\" expansion?",
+    "The Netherlands",
+    "The Zulu",
+    "The Ottomans",
+    "The Kongo"
    ],
    [
-    "In Terraria, which of these items is NOT crafted at a Mythril Anvil?",
-    "Ankh Charm",
-    "Venom Staff",
-    "Sky Fracture",
-    "Orichalcum Tools"
+    "Which Elite Four member from the first generation of Pokémon became the champion in the next generation?",
+    "Lance",
+    "Agatha",
+    "Bruno",
+    "Lorelei"
+   ],
+   [
+    "Which of the following was a map that was in Team Fortress 2 at launch?",
+    "Gravel Pit",
+    "Hoodoo",
+    "Gold Rush",
+    "Upward"
+   ],
+   [
+    "In what year was \"Metal Gear Solid\" released in North America?",
+    "1998",
+    "1987",
+    "2001",
+    "2004"
+   ],
+   [
+    "In the \"Halo\" franchise, in what country is New Mombasa?",
+    "Kenya",
+    "India",
+    "Turkey",
+    "Slovakia"
+   ],
+   [
+    "In the game \"Terraria\", which of these bosses are pre-hardmode bosses?",
+    "Eye of Cthulhu",
+    "Plantera",
+    "Skeletron Prime",
+    "The Destroyer"
+   ],
+   [
+    "Which of the following Pokemon Types was present in the original games, Red and Blue?",
+    "Ice",
+    "Steel",
+    "Dark",
+    "Fairy"
+   ],
+   [
+    "Which of these is not a character in the game, \"Lethal League\"?",
+    "Rex",
+    "Switch",
+    "Candyman",
+    "Sonata"
+   ],
+   [
+    "In the popular MOBA League of Legends, which of the following champions is nicknamed \"the Virtuoso\"?",
+    "Jhin",
+    "Kayle",
+    "Ezreal",
+    "Camille"
+   ],
+   [
+    "What war is Call Of Duty: Black Ops based on?",
+    "Cold War",
+    "WW3",
+    "Vietnam",
+    "WW1"
+   ],
+   [
+    "In the video game \"Team Fortress 2\", which class is able to double jump?",
+    "Scout",
+    "Spy",
+    "Engineer",
+    "Pyro"
+   ],
+   [
+    "What company created and developed the game \"Overwatch\"?",
+    "Blizzard Entertainment",
+    "Valve",
+    "Hi-Rez Studios",
+    "Gearbox Software"
+   ],
+   [
+    "In Dota 2, Wraith King was previously known as...",
+    "Skeleton King",
+    "Reaper King",
+    "Skull King",
+    "Hell King"
+   ],
+   [
+    "In what engine was Titanfall made in?",
+    "Source Engine",
+    "Frostbite 3",
+    "Unreal Engine",
+    "Cryengine"
+   ],
+   [
+    "How many times do you fight Gilgamesh in \"Final Fantasy 5\"?",
+    "6",
+    "4",
+    "5",
+    "3"
+   ],
+   [
+    "Which of the following Call of Duty games was a PS3 launch title?",
+    "Call of Duty 3",
+    "Call of Duty 4: Modern Warfare",
+    "Call of Duty: World at War",
+    "Call of Duty: Roads to Victory"
    ],
    [
     "How much did the indie game \"Cave Story\" cost when it was first released in 2004?",
@@ -1587,123 +1685,25 @@
     "$15 USD"
    ],
    [
-    "Which franchise had a special event hosted in the popular MMORPG Final Fantasy XIV: A Realm Reborn?",
-    "Yo-kai Watch",
-    "Pokémon",
-    "Yu-gi-oh",
-    "Buddyfight"
+    "In Divinity: Original Sin II, what is the name of the skeletal origin character?",
+    "Fane",
+    "Lohse",
+    "The Red Prince",
+    "There are no skeletal origin characters"
    ],
    [
-    "What vault in the video game \"Fallout 3\" is the home of multiple clones named Gary?",
-    "Vault 108",
-    "Vault 101",
-    "Vault 87",
-    "Vault 21"
+    "What was the world's first video game?",
+    "Draughts",
+    "Spacewar!",
+    "Pong",
+    "Space Travel"
    ],
    [
-    "What year did the game \"Overwatch\" enter closed beta?",
-    "2015",
-    "2013",
-    "2011",
-    "2016"
-   ],
-   [
-    "\"Banjo-Kazooie\" originally started its development as a totally different game for the SNES under which codename?",
-    "Project Dream",
-    "Project Ukulele",
-    "Project Land",
-    "Project BK"
-   ],
-   [
-    "Who is the main antagonist of Ori and the Blind Forest?",
-    "Kuro",
-    "Nibel",
-    "Gumo",
-    "King Rammer XII"
-   ],
-   [
-    "What is the full name of the protagonist from the SNES game Clock Tower?",
-    "Jennifer Simpson",
-    "Jennifer Barrows",
-    "Jennifer Cartwright",
-    "Jennifer Maxwell"
-   ],
-   [
-    "In what year was Pokémon Diamond & Pearl released in Japan?",
-    "2006",
-    "2009",
-    "2007",
-    "2008"
-   ],
-   [
-    "Who are the original creators of Rachet & Clank?",
-    "Insomniac Games",
-    "PixelTail Games",
-    "Rare",
-    "Bethesda"
-   ],
-   [
-    "In what year was the game \"Eliminator\" released?",
-    "1998",
-    "2000",
-    "1999",
-    "2001"
-   ],
-   [
-    "In \"Call Of Duty: Zombies\", which map introduced the perk \"PhD Flopper\"?",
-    "Ascension",
-    "Moon",
-    "Call Of The Dead",
-    "Die Rise"
-   ],
-   [
-    "In Animal Crossing, who is the manager of the town shop?",
-    "Tom Nook",
-    "Mr. Resetti",
-    "Gracie",
-    "K.K. Slider"
-   ],
-   [
-    "Who voices the infamous Citadel Station A.I known as S.H.O.D.A.N, in the System Shock games?",
-    "Terri Brosius",
-    "Jennifer Hale",
-    "Jenn Taylor",
-    "Lori Alan"
-   ],
-   [
-    "Which of these is NOT a map included in the game Counter-Strike: Global Offensive?",
-    "Oilrig",
-    "Assault",
-    "Mirage",
-    "Cache"
-   ],
-   [
-    "Which company developed and published Game Dev Tycoon?",
-    "Greenheart Games",
-    "Greenland Games",
-    "The Tycoonists",
-    "MomCorp"
-   ],
-   [
-    "What was the name of the canceled projected by Blizzard Entertainment that would be later become Overwatch?",
-    "Titan",
-    "Omnic",
-    "Omega",
-    "Ghost"
-   ],
-   [
-    "In World of Warcraft lore, who organized the creation of the Paladins?",
-    "Alonsus Faol",
-    "Uther the Lightbringer",
-    "Alexandros Mograine",
-    "Sargeras, The Daemon Lord"
-   ],
-   [
-    "How many metal bars does it take to smith a platebody in the MMO \"RuneScape\"?",
-    "5 bars",
-    "3 bars",
-    "2 bars",
-    "10 bars"
+    "In the game Warframe, what Mastery Rank do you need to have to build the Tigris Prime?",
+    "13",
+    "6",
+    "18",
+    "10"
    ]
   ]
  }
