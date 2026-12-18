@@ -129,7 +129,10 @@ public partial class GameDetailView : UserControl
         if (focusManager == null) return false;
 
         var focused = focusManager.GetFocusedElement() as Control;
-        if (focused is ComboBoxItem || focused is ComboBox { IsDropDownOpen: true }) return false;
+        // ComboBox owns its arrow/Enter handling, both while closed (to open and
+        // change the selection) and while its popup is open. Do not let the
+        // launcher's directional focus navigation steal those key events.
+        if (focused is ComboBox or ComboBoxItem) return false;
         bool inside = focused != null && this.IsVisualAncestorOf(focused);
 
         NavigationDirection? direction = key switch
